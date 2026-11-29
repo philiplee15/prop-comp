@@ -748,6 +748,7 @@ def static_card(card: dict) -> str:
         "A filled O is that strict profile. A U needs the minutes short on more than one recent game, "
         "or a rebound or steal number at least a point above the recent average. "
         "One short night does not mark points, PRA, threes, or assists. "
+        "Assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. "
         "An arrow is a minute ramp, which is a lean, not a star.</p>"
     )
     parts.append(_card_table(

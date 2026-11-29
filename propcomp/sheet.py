@@ -113,7 +113,17 @@ def _guide() -> list[list]:
         [
             "Threes",
             "A 0.5 three is one make. The clear rate means he made at least one, and the 3.5 cushion does not bind. Through Nov 22 that group cashed 19 of 29. Threes at 1.5 and up cashed 36 of 72.",
-            "A 0.5 can stay a star and still miss about one night in three. Do not parlay a three at 1.5 or higher. The higher number does not star.",
+            "A 0.5 can stay a star and still miss about one night in three. Bet it as a single. Do not parlay a three at 1.5 or higher. The higher number does not star.",
+        ],
+        [
+            "Assists",
+            "Ready-star assists cashed 15 of 25 at 2.5 and 15 of 33 at 3.5 and higher.",
+            "A 2.5 can star and stays a single. A 3.5 or higher does not star.",
+        ],
+        [
+            "Parlay",
+            "The parlay is two rebounds or steals, in two different games. A day-to-day tag stays off it.",
+            "A 0.5 three and a 2.5 assist stay singles. Do not pair a player's points with his own PRA.",
         ],
         [
             "Grades",

@@ -1240,18 +1240,53 @@ function rowStarCount(row) {
 function callMark(prop) {
   const call = prop && prop.call;
   if (!call || !call.s) return null;
+  if (prop.c === "ast" && call.s !== "U" && lineNumber(prop) >= 3.5) return null;
   const side = call.s === "U" ? "under" : "over";
   const strength = call.k === "strong" ? "strong" : "lean";
   return makeMark(`call ${side} ${strength}`, call.s, call.why || "");
 }
 
 function threeNote(item) {
-  if (!item || item.code !== "fg3m" || item.posted == null) return "";
-  if (item.posted >= 1.5) return "Threes at 1.5 and up cashed 36 of 72. Leave this out of a parlay.";
-  if (item.posted <= 0.5 && item.ready) {
-    return "One make. The clear rate means he made at least one three. The 3.5 cushion does not bind on 0.5. This group cashed 19 of 29, so about one in three still miss.";
+  if (!item || item.posted == null) return "";
+  if (item.code === "fg3m" && item.posted >= 1.5) return "Threes at 1.5 and up cashed 36 of 72. Leave this out of a parlay.";
+  if (item.code === "fg3m" && item.posted <= 0.5 && item.ready) {
+    return "One make. The clear rate means he made at least one three. The 3.5 cushion does not bind on 0.5. This group cashed 19 of 29, so about one in three still miss. Bet it as a single.";
   }
+  if (item.code === "ast" && item.posted >= 3.5) return "Assists at 3.5 and higher cashed 15 of 33. This does not star.";
+  if (item.code === "ast" && item.posted >= 2.5 && item.ready) return "Assist at 2.5. This can star. Leave it out of the parlay.";
+  if (item.ready && item.avail === "risk" && (item.code === "reb" || item.code === "stl")) return "Day-to-day. Leave it off the parlay.";
   return "";
+}
+
+function postedStars(card) {
+  return (card.stars || []).map((item) => {
+    if (item.code === "ast" && item.posted >= 3.5) {
+      return {
+        ...item,
+        ready: false,
+        note: "Assists at 3.5 and higher cashed 15 of 33. Leave this off the star list.",
+      };
+    }
+    return item;
+  });
+}
+
+function assistOver(item) {
+  const line = Number(String(item.line || "").replace("+", ""));
+  return (item.label === "Assists" || item.code === "ast") && item.side !== "U" && line >= 3.5;
+}
+
+function parlayLegs(stars) {
+  const legs = stars.filter((item) => item.ready && (item.code === "reb" || item.code === "stl") && item.avail !== "risk" && item.posted != null);
+  legs.sort((a, b) => (b.weight - a.weight) || (b.rate - a.rate) || a.name.localeCompare(b.name));
+  const picked = [];
+  const games = new Set();
+  legs.forEach((item) => {
+    if (picked.length >= 2 || games.has(item.game)) return;
+    games.add(item.game);
+    picked.push(item);
+  });
+  return picked;
 }
 
 function lineNumber(prop) {
@@ -1262,6 +1297,7 @@ function lineNumber(prop) {
 function starReason(row, prop) {
   if (!row || row.avail === "out" || !prop || prop.k === "milestone") return "";
   if (prop.c === "fg3m" && lineNumber(prop) >= 1.5) return "";
+  if (prop.c === "ast" && lineNumber(prop) >= 3.5) return "";
   const why = prop.why;
   if (!why || !why.length) return "";
   return Array.isArray(why) ? why.join(" ") : String(why);
@@ -1272,8 +1308,10 @@ function formulaCard(card) {
   section.className = "panel card-block";
   section.open = (state.day.games || []).some((game) => game.status !== "final");
   const summary = document.createElement("summary");
-  const heldThrees = (card.stars || []).filter((item) => item.ready && item.code === "fg3m" && item.posted >= 1.5).length;
-  summary.textContent = card.summary || "Formula card";
+  const stars = postedStars(card);
+  const readyCount = stars.filter((item) => item.ready).length;
+  const heldThrees = stars.filter((item) => item.ready && item.code === "fg3m" && item.posted >= 1.5).length;
+  summary.textContent = `${readyCount} posted number${readyCount === 1 ? "" : "s"} clear every gate.`;
   if (heldThrees) {
     summary.textContent += heldThrees === 1
       ? " 1 three at 1.5 or higher stays off a parlay."
@@ -1282,12 +1320,39 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "Calls are sorted strongest first. A star needs five prior games, an 80% clear rate, the last five median over the number, a cushion under 3.5, and a number that has not risen by a point. A filled O is that same strict profile and has cashed 59% of the time. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
+  note.textContent = "Calls are sorted strongest first. A star needs five prior games, an 80% clear rate, the last five median over the number, a cushion under 3.5, and a number that has not risen by a point. A filled O is that same strict profile and has cashed 59% of the time. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Bet that as a single. Assists at 3.5 and higher cashed 15 of 33 and do not star. An assist at 2.5 can star and stays a single. The parlay is two rebounds or steals in two games. A day-to-day tag stays off it. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
   section.append(note);
-  if ((card.calls || []).length) {
+  const ticket = parlayLegs(stars);
+  const ticketNote = ticket.length === 2
+    ? "Two legs, two games. Rebounds and steals only."
+    : ticket.length === 1
+      ? "One qualifying leg. There is no second game, so this is a single."
+      : "No rebound or steal clears every gate. There is no parlay on this slate.";
+  section.append(cardTable(
+    "Parlay",
+    ticket,
+    ["Player", "Game", "Market", "Line", "Clear"],
+    (item) => [
+      `${item.team} ${item.name}`,
+      item.game,
+      item.label,
+      formatNumber(item.posted),
+      `${Math.round(item.rate * 100)}%`,
+    ],
+  ));
+  const ticketHint = section.lastChild.querySelector(".card-note");
+  if (ticketHint) ticketHint.textContent = ticketNote;
+  else {
+    const hint = document.createElement("p");
+    hint.className = "card-note";
+    hint.textContent = ticketNote;
+    section.lastChild.append(hint);
+  }
+  const calls = (card.calls || []).filter((item) => !assistOver(item));
+  if (calls.length) {
     section.append(cardTable(
       "Path calls",
-      card.calls,
+      calls,
       ["Player", "Game", "Market", "Line", "Call", "Why"],
       (item) => [
         `${item.team} ${item.name}`,
@@ -1301,7 +1366,7 @@ function formulaCard(card) {
   }
   section.append(cardTable(
     "Clear stars",
-    card.stars || [],
+    stars,
     ["Player", "Game", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Status"],
     (item) => {
       const span = statSpan(item.id, item.code, state.date);

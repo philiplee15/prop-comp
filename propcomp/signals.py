@@ -255,6 +255,10 @@ def evaluate_line(
     # A 0.5 is one make. The 3.5 cushion does not bind on it.
     if code == "fg3m" and line >= 1.5:
         return None
+    # Ready-star assists through Nov 28, 2026 cashed 15 of 25 at 2.5 and 15 of 33
+    # at 3.5 and higher. The higher number loses to the juice, so it does not star.
+    if code == "ast" and line >= 3.5:
+        return None
     if not _line_passes(profile, line):
         return None
     margin = profile["avg"] - line
@@ -293,6 +297,8 @@ def market_cap(
     cap = _highest_half(profile)
     if code == "fg3m" and cap is not None and cap >= 1.5:
         cap = 0.5 if _line_passes(profile, 0.5) else None
+    if code == "ast" and cap is not None and cap >= 3.5:
+        cap = 2.5 if _line_passes(profile, 2.5) else None
     if cap is None:
         return None
     return {
@@ -417,7 +423,10 @@ def project_call(
         )
     spiked = code in {"pts", "pra"} and _last_is_spike(rows, code)
     cushion = average - line
+    # Assists at 3.5 and higher cashed 15 of 33. Keep the under path. Do not mark the over.
     if (
+        code != "ast" or line < 3.5
+    ) and (
         not role
         and not spiked
         and middle > line
@@ -819,6 +828,10 @@ def _card_note(code, cap, posted, opened, ready, history) -> str:
             "The 3.5 cushion does not bind on 0.5. This group cashed 19 of 29, so about one in three still miss. "
             "Do not stack it like a rebound."
         )
+    if code == "ast" and posted is not None and posted >= 2.5 and posted < 3.5 and ready:
+        notes.append("An assist at 2.5 can star. Leave it out of the parlay.")
+    if code == "ast" and posted is not None and posted >= 3.5:
+        notes.append("Assists at 3.5 and higher cashed 15 of 33. Leave this off the star list.")
     if code in {"pts", "pra"}:
         notes.append("One points or PRA leg per team. Do not pair a player's points with his own PRA.")
     return " ".join(notes)
@@ -1306,6 +1319,33 @@ def check() -> None:
         raise SystemExit("a 1.5 three should not star")
     if not evaluate_line("fg3m", 0.5, 0.5, made):
         raise SystemExit("a 0.5 three with a steady make should still star")
+    creators = []
+    for index in range(8):
+        creators.append({
+            "game_id": f"a{index}",
+            "slate_date": f"2026-10-{20 + index:02d}",
+            "seconds": 34 * 60,
+            "pts": 22,
+            "reb": 6,
+            "ast": 5,
+            "fg3m": 2,
+            "fg3a": 6,
+            "stl": 1,
+            "blk": 0,
+            "fga": 16,
+            "fgm": 8,
+            "ftm": 2,
+            "fta": 2,
+        })
+    assist_cap = market_cap(creators, "ast")
+    if not assist_cap or assist_cap["cap"] != 2.5:
+        raise SystemExit(f"an assist cap above 2.5 should come down, got {assist_cap}")
+    if evaluate_line("ast", 4.5, 4.5, creators):
+        raise SystemExit("a 4.5 assist line should not star")
+    if project_call("ast", 4.5, None, creators):
+        raise SystemExit("a 4.5 assist line should not be a path-call over")
+    if not evaluate_line("ast", 2.5, 2.5, creators):
+        raise SystemExit("a 2.5 assist line with a tight creator profile should still star")
     cold_games = []
     for index in range(8):
         cold_games.append({
