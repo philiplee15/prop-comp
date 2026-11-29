@@ -834,6 +834,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
             prior = earlier_history(history.get(player_id) or [], game)
             starter = bool(row.get("starter") or row.get("role") == "starter")
             team = row.get("team") or ""
+            night = _game_night(game, team)
             context = {"starter": starter, "spread": spread, "team": team}
             pause = points_pause(prior)
             if pause:
@@ -872,7 +873,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                 if code in HOT_CODES and posted is not None and row.get("avail") != "risk":
                     heat = hot_night(prior, code, posted, starter=starter)
                     if heat:
-                        heats.append(_person(row, matchup, heat))
+                        heats.append(_person(row, matchup, {**heat, **night}))
                 cap = market_cap(prior, code, **context)
                 if not cap:
                     continue
@@ -890,6 +891,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                         matchup,
                         {
                             **cap,
+                            **night,
                             "posted": posted,
                             "ready": ready,
                             "note": note,
@@ -973,6 +975,35 @@ def _person(row: dict, matchup: str, extra: dict) -> dict:
     }
     payload.update(extra)
     return payload
+
+
+def _game_night(game: dict, team: str) -> dict:
+    """Team / opponent records entering the slate, plus that night's spread and total."""
+    away = game.get("away") or ""
+    home = game.get("home") or ""
+    away_record = game.get("away_record") or ""
+    home_record = game.get("home_record") or ""
+    if team == away:
+        record, opp_record = away_record, home_record
+        opp = home
+    elif team == home:
+        record, opp_record = home_record, away_record
+        opp = away
+    else:
+        record, opp_record, opp = "", "", ""
+    records = ""
+    if record or opp_record:
+        team_bit = f"{team} {record}".strip() if record else team
+        opp_bit = f"{opp} {opp_record}".strip() if opp_record else opp
+        records = f"{team_bit} / {opp_bit}".strip(" /")
+    total = game.get("total")
+    return {
+        "record": record,
+        "opp_record": opp_record,
+        "records": records,
+        "spread": game.get("spread") or "",
+        "total": total if total is not None else "",
+    }
 
 
 def _posted_line(row: dict, code: str) -> tuple[float | None, float | None]:

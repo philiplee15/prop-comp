@@ -820,6 +820,33 @@ function slateColdLines() {
 const HOT_CODES = new Set(["pts", "pra", "reb", "ast", "stl"]);
 const HOT_LINE_FLOOR = { pts: 12, pra: 20, reb: 5, ast: 2.5, stl: 1 };
 
+function nightContext(item) {
+  if (item && (item.records || item.spread || item.total !== undefined && item.total !== "")) {
+    return {
+      records: item.records || "",
+      spread: item.spread || "",
+      total: item.total === 0 || item.total ? String(item.total) : "",
+    };
+  }
+  const game = ((state.day && state.day.games) || []).find((entry) => {
+    const matchup = `${entry.away} at ${entry.home}`;
+    return item && (item.game === matchup || (item.team === entry.away || item.team === entry.home));
+  });
+  if (!game) return { records: "", spread: "", total: "" };
+  const team = item.team || "";
+  const record = team === game.away ? game.away_record : team === game.home ? game.home_record : "";
+  const opp = team === game.away ? game.home : team === game.home ? game.away : "";
+  const oppRecord = team === game.away ? game.home_record : team === game.home ? game.away_record : "";
+  const records = [record ? `${team} ${record}` : team, oppRecord ? `${opp} ${oppRecord}` : opp]
+    .filter(Boolean)
+    .join(" / ");
+  return {
+    records,
+    spread: game.spread || "",
+    total: game.total === 0 || game.total ? String(game.total) : "",
+  };
+}
+
 function slateHotNights(card) {
   if (card && Array.isArray(card.heats) && card.heats.length) {
     return card.heats.slice().sort((a, b) => (b.heat - a.heat) || a.name.localeCompare(b.name));
@@ -833,10 +860,19 @@ function slateHotNights(card) {
         if (prop.k === "milestone" || prop.k === "yesno" || !HOT_CODES.has(prop.c)) return;
         const found = hotNight(row.id, prop.c, lineNumber(prop), state.date, starter);
         if (!found) return;
+        const record = row.team === game.away ? game.away_record : game.home_record;
+        const opp = row.team === game.away ? game.home : game.away;
+        const oppRecord = row.team === game.away ? game.home_record : game.away_record;
+        const records = [record ? `${row.team} ${record}` : row.team, oppRecord ? `${opp} ${oppRecord}` : opp]
+          .filter(Boolean)
+          .join(" / ");
         items.push({
           team: row.team,
           name: row.name,
           game: `${game.away} at ${game.home}`,
+          records,
+          spread: game.spread || "",
+          total: game.total == null ? "" : game.total,
           label: prop.m,
           line: prop.line,
           heat: found.heat,
@@ -1512,12 +1548,16 @@ function formulaCard(card) {
   section.append(cardTable(
     "Clear stars",
     stars,
-    ["Player", "Game", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Status"],
+    ["Player", "Game", "Record", "Spread", "Total", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Status"],
     (item) => {
       const span = statSpan(item.id, item.code, state.date);
+      const night = nightContext(item);
       return [
       `${item.team} ${item.name}`,
       item.game,
+      night.records,
+      night.spread,
+      night.total,
       item.label,
       formatNumber(item.cap),
       formatNumber(item.avg),
@@ -1535,10 +1575,15 @@ function formulaCard(card) {
     section.append(cardTable(
       "Hot night",
       hotNights,
-      ["Player", "Game", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Note"],
-      (item) => [
+      ["Player", "Game", "Record", "Spread", "Total", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Note"],
+      (item) => {
+        const night = nightContext(item);
+        return [
         `${item.team} ${item.name}`,
         item.game,
+        night.records,
+        night.spread,
+        night.total,
         item.label,
         formatNumber(item.line),
         formatNumber(item.heat),
@@ -1546,7 +1591,8 @@ function formulaCard(card) {
         formatNumber(item.coil),
         `${Math.round((item.clear_rate || 0) * 100)}%`,
         item.why,
-      ],
+      ];
+      },
     ));
   }
   const coldLines = slateColdLines();

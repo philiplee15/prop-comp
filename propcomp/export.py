@@ -60,9 +60,11 @@ def build(conn) -> None:
     for game in games:
         by_date[game["slate_date"]].append(game)
 
+    standings: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for slate, slate_games in by_date.items():
         payload_games = []
         final_games = 0
+        records = {abbr: f"{wins}-{losses}" for abbr, (wins, losses) in standings.items()}
         for game in slate_games:
             packed = pack_game(
                 game,
@@ -72,6 +74,7 @@ def build(conn) -> None:
                 players,
                 avail_by_game.get(game["id"], []),
                 history,
+                records=records,
             )
             payload_games.append(packed)
             if game["status"] == "final":
@@ -114,6 +117,7 @@ def build(conn) -> None:
                         "under": ou_game_count(packed, "under"),
                     }
                 )
+                apply_result(standings, teams, game)
         dates.append(
             {
                 "date": slate,
@@ -207,9 +211,25 @@ def ou_game_count(packed: dict, result: str) -> int:
     return total
 
 
-def pack_game(game, props, stats, teams, players, avail_rows=None, history=None) -> dict:
+def apply_result(standings: dict, teams: dict, game: dict) -> None:
+    away = abbr(teams, game["away_id"])
+    home = abbr(teams, game["home_id"])
+    away_score = game.get("away_score")
+    home_score = game.get("home_score")
+    if away_score is None or home_score is None or away_score == home_score:
+        return
+    if away_score > home_score:
+        standings[away][0] += 1
+        standings[home][1] += 1
+    else:
+        standings[home][0] += 1
+        standings[away][1] += 1
+
+
+def pack_game(game, props, stats, teams, players, avail_rows=None, history=None, records=None) -> dict:
     avail_rows = avail_rows or []
     history = history or {}
+    records = records or {}
     avail_by_player = {row["player_id"]: row for row in avail_rows}
     upcoming = game["status"] != "final"
     grouped = defaultdict(list)
@@ -311,10 +331,12 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None)
         "id": game["id"],
         "status": game["status"],
         "tip": game["tip_utc"],
-        "away": abbr(teams, game["away_id"]),
-        "home": abbr(teams, game["home_id"]),
+        "away": away,
+        "home": home,
         "away_score": game["away_score"],
         "home_score": game["home_score"],
+        "away_record": records.get(away) or "0-0",
+        "home_record": records.get(home) or "0-0",
         "spread": game["spread"],
         "total": game["total"],
         "note": game["props_note"],
@@ -753,9 +775,12 @@ def static_card(card: dict) -> str:
     )
     parts.append(_card_table(
         card.get("stars") or [],
-        ["Player", "Market", "Cap", "Last 5", "Median", "Clear", "Posted", "Note"],
+        ["Player", "Record", "Spread", "Total", "Market", "Cap", "Last 5", "Median", "Clear", "Posted", "Note"],
         lambda item: [
             f"{item['team']} {item['name']}",
+            item.get("records") or "",
+            item.get("spread") or "",
+            _card_num(item.get("total")) if item.get("total") not in (None, "") else "",
             item.get("label") or "",
             _card_num(item.get("cap")),
             _card_num(item.get("avg")),
@@ -775,9 +800,12 @@ def static_card(card: dict) -> str:
         )
         parts.append(_card_table(
             card["heats"],
-            ["Player", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Why"],
+            ["Player", "Record", "Spread", "Total", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Why"],
             lambda item: [
                 f"{item['team']} {item['name']}",
+                item.get("records") or "",
+                item.get("spread") or "",
+                _card_num(item.get("total")) if item.get("total") not in (None, "") else "",
                 item.get("label") or "",
                 _card_num(item.get("line")),
                 _card_num(item.get("heat")),

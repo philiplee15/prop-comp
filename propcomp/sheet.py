@@ -203,7 +203,7 @@ def _grade_rows(days: list[dict]) -> list[list]:
 
 def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
     header = [
-        "Date", "Section", "Game", "Team", "Player", "Market", "Line", "Call",
+        "Date", "Section", "Game", "Team", "Player", "Record", "Spread", "Total", "Market", "Line", "Call",
         "Last 5 average", "Last 5 median", "Season skew", "Last 5 spread", "Clear", "Detail",
         "Last 10 min", "Low", "High", "Cold line", "Heat", "Hot night",
     ]
@@ -215,6 +215,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             shape = _shape(history.get(item.get("id")) or [], slate, _code(item.get("label")))
             rows.append([
                 slate, "Path call", item.get("game") or "", item.get("team") or "", item.get("name") or "",
+                "", "", "",
                 item.get("label") or "", item.get("line") or "",
                 "Under" if item.get("side") == "U" else "Over",
                 shape["mean"], shape["median"], shape["skew"], shape["spread"], "",
@@ -226,6 +227,8 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             shape = _shape(history.get(item.get("id")) or [], slate, item.get("code"))
             rows.append([
                 slate, "Clear star", item.get("game") or "", item.get("team") or "", item.get("name") or "",
+                item.get("records") or "", item.get("spread") or "",
+                item.get("total") if item.get("total") not in (None, "") else "",
                 item.get("label") or "", item.get("posted") if item.get("posted") is not None else item.get("cap"),
                 "Star" if item.get("ready") else "Cap",
                 shape["mean"], shape["median"], shape["skew"], shape["spread"],
@@ -237,6 +240,8 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             shape = _shape(history.get(item.get("id")) or [], slate, item.get("code"))
             rows.append([
                 slate, "Hot night", item.get("game") or "", item.get("team") or "", item.get("name") or "",
+                item.get("records") or "", item.get("spread") or "",
+                item.get("total") if item.get("total") not in (None, "") else "",
                 item.get("label") or "", item.get("line") if item.get("line") is not None else "",
                 "Look",
                 shape["mean"], shape["median"], shape["skew"], shape["spread"],
@@ -261,6 +266,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             for item in card.get(key) or []:
                 rows.append([
                     slate, section, item.get("game") or "", item.get("team") or "", item.get("name") or "",
+                    "", "", "",
                     item.get("label") or "", item.get("cap") if item.get("cap") is not None else "",
                     "", "", "", "", "", "", item.get("detail") or "",
                     _last_minutes(history.get(item.get("id")) or [], slate),
@@ -289,8 +295,19 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                         continue
                     section = "Hot night" if heat else "Cold line"
                     detail = (heat or found)["why"]
+                    team = player.get("team") or ""
+                    away = game.get("away") or ""
+                    home = game.get("home") or ""
+                    if team == away:
+                        records = f"{team} {game.get('away_record') or ''} / {home} {game.get('home_record') or ''}".strip()
+                    elif team == home:
+                        records = f"{team} {game.get('home_record') or ''} / {away} {game.get('away_record') or ''}".strip()
+                    else:
+                        records = ""
                     rows.append([
-                        slate, section, matchup, player.get("team") or "", player.get("name") or "",
+                        slate, section, matchup, team, player.get("name") or "",
+                        records, game.get("spread") or "",
+                        game.get("total") if game.get("total") is not None else "",
                         LABELS.get(prop.get("c"), prop.get("c")), prop.get("line") or "", "Look",
                         "", "", "", "", _percent((heat or {}).get("clear_rate")), detail,
                         _last_minutes(history.get(player.get("id")) or [], slate),
