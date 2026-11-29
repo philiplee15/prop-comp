@@ -1,12 +1,12 @@
 {
-  "pulled_at": "Sun Nov 29, 4:36 PM ET",
+  "pulled_at": "Sun Nov 29, 4:37 PM ET",
   "slate": "2026-11-29",
   "book": "FanDuel published prices",
   "counts": {
     "games": 10,
     "book": 589,
-    "prizepicks": 554,
-    "matched": 182,
+    "prizepicks": 556,
+    "matched": 185,
     "playable": 6
   },
   "slips": [
@@ -97,7 +97,7 @@
       "label": "6-pick Flex",
       "payout": "25x",
       "bar": 0.5421,
-      "ev": 1.04,
+      "ev": 1.049,
       "same_game": true,
       "legs": [
         {
@@ -115,7 +115,7 @@
           "stat_label": "Points",
           "line": 2.5,
           "side": "over",
-          "fair": 0.5458,
+          "fair": 0.5511,
           "game": "Orlando Magic @ Detroit Pistons"
         },
         {
@@ -146,13 +146,13 @@
           "game": "Phoenix Suns @ Utah Jazz"
         },
         {
-          "player": "Devin Booker",
-          "team": "PHX",
-          "stat_label": "Assists",
-          "line": 5.5,
-          "side": "under",
+          "player": "Ja'Kobe Walter",
+          "team": "TOR",
+          "stat_label": "Rebounds",
+          "line": 3.5,
+          "side": "over",
           "fair": 0.5428,
-          "game": "Phoenix Suns @ Utah Jazz"
+          "game": "Denver Nuggets @ Toronto Raptors"
         }
       ]
     },
@@ -161,7 +161,7 @@
       "label": "5-pick Flex",
       "payout": "10x",
       "bar": 0.5425,
-      "ev": 1.03,
+      "ev": 1.038,
       "same_game": true,
       "legs": [
         {
@@ -179,7 +179,7 @@
           "stat_label": "Points",
           "line": 2.5,
           "side": "over",
-          "fair": 0.5458,
+          "fair": 0.5511,
           "game": "Orlando Magic @ Detroit Pistons"
         },
         {
@@ -237,6 +237,29 @@
       "playable": true
     },
     {
+      "player": "Kevin Huerter",
+      "team": "DET",
+      "stat": "pts",
+      "stat_label": "Points",
+      "line": 2.5,
+      "side": "over",
+      "fair": 0.5511,
+      "over": -144,
+      "under": 108,
+      "game": "Orlando Magic @ Detroit Pistons",
+      "event_id": "36365392",
+      "tip": "Sun 6:10 PM ET",
+      "clears": [
+        "6-flex",
+        "5-flex",
+        "6-power",
+        "5-power",
+        "3-power",
+        "4-flex"
+      ],
+      "playable": true
+    },
+    {
       "player": "Ace Bailey",
       "team": "UTA",
       "stat": "pts",
@@ -256,44 +279,6 @@
       "playable": true
     },
     {
-      "player": "Kevin Huerter",
-      "team": "DET",
-      "stat": "pts",
-      "stat_label": "Points",
-      "line": 2.5,
-      "side": "over",
-      "fair": 0.5458,
-      "over": -140,
-      "under": 106,
-      "game": "Orlando Magic @ Detroit Pistons",
-      "event_id": "36365392",
-      "tip": "Sun 6:10 PM ET",
-      "clears": [
-        "6-flex",
-        "5-flex"
-      ],
-      "playable": true
-    },
-    {
-      "player": "Devin Booker",
-      "team": "PHX",
-      "stat": "ast",
-      "stat_label": "Assists",
-      "line": 5.5,
-      "side": "under",
-      "fair": 0.5428,
-      "over": 106,
-      "under": -136,
-      "game": "Phoenix Suns @ Utah Jazz",
-      "event_id": "36365387",
-      "tip": "Sun 5:10 PM ET",
-      "clears": [
-        "6-flex",
-        "5-flex"
-      ],
-      "playable": true
-    },
-    {
       "player": "Immanuel Quickley",
       "team": "TOR",
       "stat": "pts",
@@ -303,6 +288,25 @@
       "fair": 0.5428,
       "over": 106,
       "under": -136,
+      "game": "Denver Nuggets @ Toronto Raptors",
+      "event_id": "36365390",
+      "tip": "Sun 6:10 PM ET",
+      "clears": [
+        "6-flex",
+        "5-flex"
+      ],
+      "playable": true
+    },
+    {
+      "player": "Ja'Kobe Walter",
+      "team": "TOR",
+      "stat": "reb",
+      "stat_label": "Rebounds",
+      "line": 3.5,
+      "side": "over",
+      "fair": 0.5428,
+      "over": -136,
+      "under": 106,
       "game": "Denver Nuggets @ Toronto Raptors",
       "event_id": "36365390",
       "tip": "Sun 6:10 PM ET",
@@ -412,18 +416,18 @@
       "playable": false
     },
     {
-      "player": "Dyson Daniels",
-      "team": "ATL",
+      "player": "Oso Ighodaro",
+      "team": "PHX",
       "stat": "ast",
       "stat_label": "Assists",
-      "line": 5.5,
-      "side": "under",
-      "fair": 0.5331,
-      "over": 102,
-      "under": -130,
-      "game": "Atlanta Hawks @ New York Knicks",
-      "event_id": "36365383",
-      "tip": "Sun 6:10 PM ET",
+      "line": 2.5,
+      "side": "over",
+      "fair": 0.5372,
+      "over": -132,
+      "under": 104,
+      "game": "Phoenix Suns @ Utah Jazz",
+      "event_id": "36365387",
+      "tip": "Sun 5:10 PM ET",
       "clears": [],
       "playable": false
     }
