@@ -1,13 +1,13 @@
 {
-  "pulled_at": "Sun Nov 29, 6:01 AM ET",
+  "pulled_at": "Sun Nov 29, 6:37 AM ET",
   "slate": "2026-11-29",
   "book": "FanDuel published prices",
   "counts": {
     "games": 10,
     "book": 631,
-    "prizepicks": 714,
-    "matched": 292,
-    "playable": 5
+    "prizepicks": 713,
+    "matched": 282,
+    "playable": 3
   },
   "slips": [
     {
@@ -93,11 +93,11 @@
   ],
   "cards": [
     {
-      "id": "5-flex",
-      "label": "5-pick Flex",
-      "payout": "10x",
-      "bar": 0.5425,
-      "ev": 1.088,
+      "id": "3-power",
+      "label": "3-pick Power",
+      "payout": "6x",
+      "bar": 0.5503,
+      "ev": 1.049,
       "same_game": false,
       "legs": [
         {
@@ -117,15 +117,6 @@
           "side": "over",
           "fair": 0.5548,
           "game": "Orlando Magic @ Detroit Pistons"
-        },
-        {
-          "player": "Stephon Castle",
-          "team": "SAS",
-          "stat_label": "Points",
-          "line": 3.5,
-          "side": "over",
-          "fair": 0.5548,
-          "game": "Boston Celtics @ San Antonio Spurs"
         },
         {
           "player": "Bam Adebayo",
@@ -135,52 +126,6 @@
           "side": "over",
           "fair": 0.5511,
           "game": "Miami Heat @ Cleveland Cavaliers"
-        },
-        {
-          "player": "Karl-Anthony Towns",
-          "team": "NYK",
-          "stat_label": "Points",
-          "line": 5.5,
-          "side": "under",
-          "fair": 0.5458,
-          "game": "Atlanta Hawks @ New York Knicks"
-        }
-      ]
-    },
-    {
-      "id": "3-power",
-      "label": "3-pick Power",
-      "payout": "6x",
-      "bar": 0.5503,
-      "ev": 1.056,
-      "same_game": false,
-      "legs": [
-        {
-          "player": "Miles Bridges",
-          "team": "PHX",
-          "stat_label": "Rebounds",
-          "line": 6.5,
-          "side": "under",
-          "fair": 0.5717,
-          "game": "Phoenix Suns @ Utah Jazz"
-        },
-        {
-          "player": "Kevin Huerter",
-          "team": "DET",
-          "stat_label": "Points",
-          "line": 2.5,
-          "side": "over",
-          "fair": 0.5548,
-          "game": "Orlando Magic @ Detroit Pistons"
-        },
-        {
-          "player": "Stephon Castle",
-          "team": "SAS",
-          "stat_label": "Points",
-          "line": 3.5,
-          "side": "over",
-          "fair": 0.5548,
-          "game": "Boston Celtics @ San Antonio Spurs"
         }
       ]
     }
@@ -234,29 +179,6 @@
       "playable": true
     },
     {
-      "player": "Stephon Castle",
-      "team": "SAS",
-      "stat": "pts",
-      "stat_label": "Points",
-      "line": 3.5,
-      "side": "over",
-      "fair": 0.5548,
-      "over": -146,
-      "under": 110,
-      "game": "Boston Celtics @ San Antonio Spurs",
-      "event_id": "36365385",
-      "tip": "Sun 4:10 PM ET",
-      "clears": [
-        "6-flex",
-        "5-flex",
-        "6-power",
-        "5-power",
-        "3-power",
-        "4-flex"
-      ],
-      "playable": true
-    },
-    {
       "player": "Bam Adebayo",
       "team": "MIA",
       "stat": "reb",
@@ -276,25 +198,6 @@
         "5-power",
         "3-power",
         "4-flex"
-      ],
-      "playable": true
-    },
-    {
-      "player": "Karl-Anthony Towns",
-      "team": "NYK",
-      "stat": "pts",
-      "stat_label": "Points",
-      "line": 5.5,
-      "side": "under",
-      "fair": 0.5458,
-      "over": 106,
-      "under": -140,
-      "game": "Atlanta Hawks @ New York Knicks",
-      "event_id": "36365383",
-      "tip": "Sun 6:10 PM ET",
-      "clears": [
-        "6-flex",
-        "5-flex"
       ],
       "playable": true
     },
@@ -327,38 +230,6 @@
       "game": "Phoenix Suns @ Utah Jazz",
       "event_id": "36365387",
       "tip": "Sun 5:10 PM ET",
-      "clears": [],
-      "playable": false
-    },
-    {
-      "player": "Daniss Jenkins",
-      "team": "DET",
-      "stat": "pts",
-      "stat_label": "Points",
-      "line": 17.5,
-      "side": "under",
-      "fair": 0.5419,
-      "over": 104,
-      "under": -138,
-      "game": "Orlando Magic @ Detroit Pistons",
-      "event_id": "36365392",
-      "tip": "Sun 6:10 PM ET",
-      "clears": [],
-      "playable": false
-    },
-    {
-      "player": "Darius Acuff Jr.",
-      "team": "SAC",
-      "stat": "ast",
-      "stat_label": "Assists",
-      "line": 6.5,
-      "side": "under",
-      "fair": 0.5419,
-      "over": 104,
-      "under": -138,
-      "game": "Minnesota Timberwolves @ Sacramento Kings",
-      "event_id": "36365389",
-      "tip": "Sun 9:10 PM ET",
       "clears": [],
       "playable": false
     },
@@ -407,6 +278,70 @@
       "game": "Denver Nuggets @ Toronto Raptors",
       "event_id": "36365390",
       "tip": "Sun 6:10 PM ET",
+      "clears": [],
+      "playable": false
+    },
+    {
+      "player": "Allen Graves",
+      "team": "TOR",
+      "stat": "reb",
+      "stat_label": "Rebounds",
+      "line": 5.5,
+      "side": "under",
+      "fair": 0.5379,
+      "over": 102,
+      "under": -136,
+      "game": "Denver Nuggets @ Toronto Raptors",
+      "event_id": "36365390",
+      "tip": "Sun 6:10 PM ET",
+      "clears": [],
+      "playable": false
+    },
+    {
+      "player": "Daniss Jenkins",
+      "team": "DET",
+      "stat": "pts",
+      "stat_label": "Points",
+      "line": 17.5,
+      "side": "under",
+      "fair": 0.5379,
+      "over": 102,
+      "under": -136,
+      "game": "Orlando Magic @ Detroit Pistons",
+      "event_id": "36365392",
+      "tip": "Sun 6:10 PM ET",
+      "clears": [],
+      "playable": false
+    },
+    {
+      "player": "Darius Acuff Jr.",
+      "team": "SAC",
+      "stat": "ast",
+      "stat_label": "Assists",
+      "line": 6.5,
+      "side": "under",
+      "fair": 0.5379,
+      "over": 102,
+      "under": -136,
+      "game": "Minnesota Timberwolves @ Sacramento Kings",
+      "event_id": "36365389",
+      "tip": "Sun 9:10 PM ET",
+      "clears": [],
+      "playable": false
+    },
+    {
+      "player": "Jaden McDaniels",
+      "team": "MIN",
+      "stat": "fg3m",
+      "stat_label": "Threes",
+      "line": 1.5,
+      "side": "over",
+      "fair": 0.5379,
+      "over": -136,
+      "under": 102,
+      "game": "Minnesota Timberwolves @ Sacramento Kings",
+      "event_id": "36365389",
+      "tip": "Sun 9:10 PM ET",
       "clears": [],
       "playable": false
     }
