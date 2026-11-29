@@ -765,6 +765,28 @@ def static_card(card: dict) -> str:
             item.get("note") or "",
         ],
     ))
+    if card.get("heats"):
+        parts.append("<h3>Hot night</h3>")
+        parts.append(
+            "<p class=\"card-note\">Upside look, separate from clear stars. Starter, 30-minute base, "
+            "stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, "
+            "and either a wider season spread or a 2.5 SD ceiling. Holdout after Nov 15 cashed 96 of 167 "
+            "and cleared by a full last-five SD on 54 of 167. Use next to cleared gates for parlays.</p>"
+        )
+        parts.append(_card_table(
+            card["heats"],
+            ["Player", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Why"],
+            lambda item: [
+                f"{item['team']} {item['name']}",
+                item.get("label") or "",
+                _card_num(item.get("line")),
+                _card_num(item.get("heat")),
+                _card_num(item.get("ceil_z")),
+                _card_num(item.get("coil")),
+                f"{round((item.get('clear_rate') or 0) * 100)}%",
+                item.get("why") or "",
+            ],
+        ))
     if card.get("pauses"):
         parts.append("<h3>Points paused</h3>")
         parts.append(_card_table(

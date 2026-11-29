@@ -817,6 +817,151 @@ function slateColdLines() {
   return items;
 }
 
+const HOT_CODES = new Set(["pts", "pra", "reb", "ast", "stl"]);
+const HOT_LINE_FLOOR = { pts: 12, pra: 20, reb: 5, ast: 2.5, stl: 1 };
+
+function slateHotNights(card) {
+  if (card && Array.isArray(card.heats) && card.heats.length) {
+    return card.heats.slice().sort((a, b) => (b.heat - a.heat) || a.name.localeCompare(b.name));
+  }
+  const items = [];
+  (state.day.games || []).forEach((game) => {
+    (game.rows || []).forEach((row) => {
+      if (row.avail === "out" || row.avail === "risk") return;
+      const starter = !!(row.starter || row.role === "starter");
+      (row.props || []).forEach((prop) => {
+        if (prop.k === "milestone" || prop.k === "yesno" || !HOT_CODES.has(prop.c)) return;
+        const found = hotNight(row.id, prop.c, lineNumber(prop), state.date, starter);
+        if (!found) return;
+        items.push({
+          team: row.team,
+          name: row.name,
+          game: `${game.away} at ${game.home}`,
+          label: prop.m,
+          line: prop.line,
+          heat: found.heat,
+          ceil_z: found.ceil_z,
+          coil: found.coil,
+          clear_rate: found.clear_rate,
+          why: found.why,
+        });
+      });
+    });
+  });
+  items.sort((a, b) => (b.heat - a.heat) || a.name.localeCompare(b.name));
+  return items.slice(0, 24);
+}
+
+function hotNight(playerId, code, line, slate, starter) {
+  if (!starter || !Number.isFinite(line) || !HOT_CODES.has(code)) return null;
+  if (line < (HOT_LINE_FLOOR[code] || 0)) return null;
+  const box = (state.logs && state.logs[playerId] && state.logs[playerId].box) || [];
+  const prior = box.filter((row) => row[0] < slate);
+  if (prior.length < 8) return null;
+  const valueOf = (row) => {
+    if (code === "pra") return Number(row[1]) + Number(row[2]) + Number(row[3]);
+    const index = BOX_INDEX[code];
+    return index == null ? null : Number(row[index]);
+  };
+  const values = prior.map(valueOf).filter((value) => Number.isFinite(value));
+  if (values.length < 8) return null;
+  const recent = values.slice(-5);
+  const l5Avg = recent.reduce((sum, value) => sum + value, 0) / recent.length;
+  const l5Sd = sampleSd(recent);
+  const seasonSd = sampleSd(values);
+  if (!(l5Sd > 0) || !(seasonSd > 0)) return null;
+  const sample = values.slice(-10);
+  const hi10 = Math.max(...sample);
+  const ceilZ = (hi10 - line) / l5Sd;
+  const coil = seasonSd / l5Sd;
+  const cushion = l5Avg - line;
+  const clearRate = values.filter((value) => value > line).length / values.length;
+  const minuteByDate = new Map();
+  ((state.logs[playerId] && state.logs[playerId].min) || []).forEach((row) => {
+    if (row[0] < slate && Number.isFinite(Number(row[3]))) minuteByDate.set(row[0], Number(row[3]));
+  });
+  const minutes = prior.map((row) => minuteByDate.get(row[0])).filter((value) => Number.isFinite(value));
+  if (minutes.length < 8) return null;
+  const minWindow = minutes.slice(-10);
+  const min10 = minWindow.reduce((sum, value) => sum + value, 0) / minWindow.length;
+  const min5 = minutes.slice(-5);
+  const minCv = sampleSd(min5) / (min5.reduce((sum, value) => sum + value, 0) / min5.length || 1);
+  if (min10 < 30 || minCv > 0.18 || ceilZ < 2 || clearRate < 0.5 || cushion < -1) return null;
+  if (coil < 1.1 && ceilZ < 2.5) return null;
+  if (code === "pts" || code === "pra") {
+    const fgas = prior.map((row) => Number(row[7])).filter((value) => Number.isFinite(value));
+    if (fgas.length < 5) return null;
+    const fga5 = fgas.slice(-5).reduce((sum, value) => sum + value, 0) / 5;
+    const fgaSeason = fgas.reduce((sum, value) => sum + value, 0) / fgas.length;
+    if (fga5 < 12 || !(fgaSeason > 0) || fga5 / fgaSeason < 0.9) return null;
+  }
+  const heat = heatScoreFromParts({
+    ceilZ,
+    coil,
+    starter: true,
+    min10,
+    minCv,
+    clearRate,
+    cushion,
+    p90Z: percentileZ(values, line, seasonSd, 0.9),
+    fga5: code === "pts" || code === "pra"
+      ? prior.slice(-5).map((row) => Number(row[7])).filter((value) => Number.isFinite(value))
+      : null,
+    fgaHold: code === "pts" || code === "pra",
+    code,
+  });
+  return {
+    heat,
+    ceil_z: ceilZ,
+    coil,
+    clear_rate: clearRate,
+    why: `Hot night look. Heat ${formatNumber(heat)}. Last-10 high ${formatNumber(hi10)} sits ${formatNumber(ceilZ)} last-five SDs above ${formatNumber(line)}. Season spread is ${formatNumber(coil)}x the recent spread. Minutes base ${formatNumber(min10)}, clear rate ${Math.round(clearRate * 100)}%. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. It is a look for outsized upside, not a clear star.`,
+  };
+}
+
+function sampleSd(values) {
+  if (!values || values.length < 2) return 0;
+  const center = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const variance = values.reduce((sum, value) => sum + (value - center) ** 2, 0) / (values.length - 1);
+  return Math.sqrt(variance);
+}
+
+function percentileZ(values, line, seasonSd, fraction) {
+  if (!values.length || !(seasonSd > 0)) return 0;
+  const ordered = values.slice().sort((a, b) => a - b);
+  const index = (ordered.length - 1) * fraction;
+  const low = Math.floor(index);
+  const high = Math.min(low + 1, ordered.length - 1);
+  const weight = index - low;
+  const point = ordered[low] * (1 - weight) + ordered[high] * weight;
+  return (point - line) / seasonSd;
+}
+
+function heatScoreFromParts(parts) {
+  let score = 0;
+  score += Math.min(Math.max(parts.ceilZ - 1, 0) / 2, 1.5) * 0.34;
+  score += Math.min(Math.max(parts.coil - 1, 0) / 0.5, 1) * 0.18;
+  let role = 0;
+  if (parts.starter) role += 0.4;
+  if (parts.min10 >= 30) role += 0.3;
+  if (parts.min10 >= 32) role += 0.15;
+  if (parts.minCv <= 0.12) role += 0.15;
+  score += Math.min(role, 1) * 0.16;
+  if (parts.clearRate >= 0.5) score += Math.min((parts.clearRate - 0.45) / 0.25, 1) * 0.14;
+  if (parts.cushion >= -1 && parts.cushion <= 2.5) score += 0.1;
+  else if (parts.cushion > 2.5) score += 0.04;
+  if (parts.p90Z >= 1) score += Math.min(parts.p90Z / 2, 1) * 0.08;
+  if (parts.code === "pts" || parts.code === "pra") {
+    const fgas = parts.fga5 || [];
+    if (fgas.length) {
+      const fga5 = fgas.reduce((sum, value) => sum + value, 0) / fgas.length;
+      if (fga5 >= 12) score += 0.06;
+      else if (fga5 >= 10) score += 0.03;
+    }
+  }
+  return Math.round(score * 1000) / 1000;
+}
+
 function trailingAverage(series, code) {
   const sample = [];
   for (let index = series.length - 1; index >= 0 && sample.length < 5; index -= 1) {
@@ -1320,7 +1465,7 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "Calls are sorted strongest first. A star needs five prior games, an 80% clear rate, the last five median over the number, a cushion under 3.5, and a number that has not risen by a point. A filled O is that same strict profile and has cashed 59% of the time. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Bet that as a single. Assists at 3.5 and higher cashed 15 of 33 and do not star. An assist at 2.5 can star and stays a single. The parlay is two rebounds or steals in two games. A day-to-day tag stays off it. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
+  note.textContent = "Calls are sorted strongest first. A star needs five prior games, an 80% clear rate, the last five median over the number, a cushion under 3.5, and a number that has not risen by a point. A filled O is that same strict profile and has cashed 59% of the time. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Bet that as a single. Assists at 3.5 and higher cashed 15 of 33 and do not star. An assist at 2.5 can star and stays a single. The parlay is two rebounds or steals in two games. A day-to-day tag stays off it. Hot night is a separate upside look: starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, and a meaningful line floor. Points and PRA also need shot volume to hold. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. Pair those with clear stars when you want outsized margin. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
   section.append(note);
   const ticket = parlayLegs(stars);
   const ticketNote = ticket.length === 2
@@ -1385,6 +1530,25 @@ function formulaCard(card) {
     ];
     },
   ));
+  const hotNights = slateHotNights(card);
+  if (hotNights.length) {
+    section.append(cardTable(
+      "Hot night",
+      hotNights,
+      ["Player", "Game", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Note"],
+      (item) => [
+        `${item.team} ${item.name}`,
+        item.game,
+        item.label,
+        formatNumber(item.line),
+        formatNumber(item.heat),
+        formatNumber(item.ceil_z),
+        formatNumber(item.coil),
+        `${Math.round((item.clear_rate || 0) * 100)}%`,
+        item.why,
+      ],
+    ));
+  }
   const coldLines = slateColdLines();
   if (coldLines.length) {
     section.append(cardTable(

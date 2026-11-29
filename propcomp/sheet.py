@@ -13,7 +13,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from propcomp.db import DOCS, connect
-from propcomp.signals import cold_line
+from propcomp.signals import cold_line, heat_score, hot_night
 
 CORE = ("pts", "reb", "ast", "fg3m", "pra", "stl", "blk")
 LABELS = {
@@ -90,7 +90,7 @@ def _guide() -> list[list]:
         [
             "Where this comes from",
             "These tabs are rewritten when the board syncs. Open the tab, filter a column, and the rows match the site.",
-            "Use Board for tonight's card. Use Lines to search a player. Use Logs for the box score. Use Pairs before you stack teammates.",
+            "Use Board for tonight's card. Use Lines to search a player or filter Hot night / Heat. Use Logs for the box score. Use Pairs before you stack teammates.",
         ],
         [
             "Mean and median",
@@ -162,6 +162,11 @@ def _guide() -> list[list]:
             "The last three games sit under his longer mean, the minutes and the attempts held, and the posted number followed the cold stretch down. Through Nov 23 this cashed 13 of 23.",
             "It is a look on the board, marked cold. It is not a star and it does not raise the hit rate of the book.",
         ],
+        [
+            "Hot night",
+            "A separate upside look from clear stars. Starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, and a meaningful line floor (points 12, PRA 20, reb 5, ast 2.5, steals 1). Points and PRA also need recent shot volume to hold. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167.",
+            "Use it next to clear stars when building a parlay. Scan Heat on Lines, or the Hot night section on Board. It is a look for an outsized clear, not an 80% gate.",
+        ],
     ]
 
 
@@ -200,7 +205,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
     header = [
         "Date", "Section", "Game", "Team", "Player", "Market", "Line", "Call",
         "Last 5 average", "Last 5 median", "Season skew", "Last 5 spread", "Clear", "Detail",
-        "Last 10 min", "Low", "High", "Cold line",
+        "Last 10 min", "Low", "High", "Cold line", "Heat", "Hot night",
     ]
     rows = [header]
     for day in days:
@@ -228,6 +233,25 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                 _last_minutes(history.get(item.get("id")) or [], slate),
                 *_extra(history.get(item.get("id")) or [], slate, item.get("code"), item.get("posted")),
             ])
+        for item in card.get("heats") or []:
+            shape = _shape(history.get(item.get("id")) or [], slate, item.get("code"))
+            rows.append([
+                slate, "Hot night", item.get("game") or "", item.get("team") or "", item.get("name") or "",
+                item.get("label") or "", item.get("line") if item.get("line") is not None else "",
+                "Look",
+                shape["mean"], shape["median"], shape["skew"], shape["spread"],
+                _percent(item.get("clear_rate")), item.get("why") or "",
+                _last_minutes(history.get(item.get("id")) or [], slate),
+                *_extra(
+                    history.get(item.get("id")) or [],
+                    slate,
+                    item.get("code"),
+                    item.get("line"),
+                    starter=bool(item.get("starter")),
+                    heat_value=item.get("heat"),
+                    hot_mark=True,
+                ),
+            ])
         for section, key in (
             ("Points paused", "pauses"),
             ("Minute ramp", "ramps"),
@@ -244,7 +268,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                 ])
         listed = {
             (item.get("id"), item.get("code") or _code(item.get("label")))
-            for item in (card.get("calls") or []) + (card.get("stars") or [])
+            for item in (card.get("calls") or []) + (card.get("stars") or []) + (card.get("heats") or [])
         }
         for game in day.get("games") or []:
             matchup = f"{game.get('away')} at {game.get('home')}"
@@ -252,20 +276,34 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                 if player.get("avail") == "out":
                     continue
                 prior = [item for item in history.get(player.get("id")) or [] if item["slate_date"] < slate]
+                starter = bool(player.get("starter") or player.get("role") == "starter")
                 for prop in player.get("props") or []:
                     if prop.get("k") != "ou" or prop.get("c") not in CORE:
                         continue
                     if (player.get("id"), prop.get("c")) in listed:
                         continue
-                    found = cold_line(prior, prop.get("c"), _number(prop.get("line")))
-                    if not found:
+                    line = _number(prop.get("line"))
+                    found = cold_line(prior, prop.get("c"), line)
+                    heat = hot_night(prior, prop.get("c"), line, starter=starter) if player.get("avail") != "risk" else None
+                    if not found and not heat:
                         continue
+                    section = "Hot night" if heat else "Cold line"
+                    detail = (heat or found)["why"]
                     rows.append([
-                        slate, "Cold line", matchup, player.get("team") or "", player.get("name") or "",
+                        slate, section, matchup, player.get("team") or "", player.get("name") or "",
                         LABELS.get(prop.get("c"), prop.get("c")), prop.get("line") or "", "Look",
-                        "", "", "", "", "", found["why"],
+                        "", "", "", "", _percent((heat or {}).get("clear_rate")), detail,
                         _last_minutes(history.get(player.get("id")) or [], slate),
-                        *_extra(prior, slate, prop.get("c"), prop.get("line"), already_prior=True),
+                        *_extra(
+                            prior,
+                            slate,
+                            prop.get("c"),
+                            prop.get("line"),
+                            already_prior=True,
+                            starter=starter,
+                            heat_value=(heat or {}).get("heat"),
+                            hot_mark=bool(heat),
+                        ),
                     ])
     return rows
 
@@ -274,7 +312,7 @@ def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
     header = [
         "Date", "Game", "Team", "Opponent", "Player", "Pos", "Market", "Line",
         "Result", "Actual", "Over by", "Last 5 average", "Last 5 median", "Season skew", "Last 5 spread", "Season clear",
-        "Last 10 min", "Low", "High", "Cold line",
+        "Last 10 min", "Low", "High", "Cold line", "Heat", "Hot night",
     ]
     rows = [header]
     for day in days:
@@ -283,6 +321,7 @@ def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             matchup = f"{game.get('away')} at {game.get('home')}"
             for row in game.get("rows") or []:
                 prior = [item for item in history.get(row.get("id")) or [] if item["slate_date"] < slate]
+                starter = bool(row.get("starter") or row.get("role") == "starter")
                 for prop in row.get("props") or []:
                     if prop.get("k") != "ou" or prop.get("c") not in CORE:
                         continue
@@ -298,7 +337,14 @@ def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                         _over_by(line, actual),
                         shape["mean"], shape["median"], shape["skew"], shape["spread"], shape["clear"],
                         _last_minutes(history.get(row.get("id")) or [], slate),
-                        *_extra(prior, slate, prop.get("c"), prop.get("line"), already_prior=True),
+                        *_extra(
+                            prior,
+                            slate,
+                            prop.get("c"),
+                            prop.get("line"),
+                            already_prior=True,
+                            starter=starter and row.get("avail") != "risk",
+                        ),
                     ])
     return rows
 
@@ -569,11 +615,33 @@ def _over_rows(line_rows: list[list], floor: float = 0.3) -> list[list]:
     return kept
 
 
-def _extra(games: list[dict], slate: str, code: str | None, line, already_prior: bool = False) -> list:
+def _extra(
+    games: list[dict],
+    slate: str,
+    code: str | None,
+    line,
+    already_prior: bool = False,
+    *,
+    starter: bool = False,
+    heat_value=None,
+    hot_mark: bool | None = None,
+) -> list:
     low, high = _stat_span(games, slate, code, already_prior=already_prior)
     prior = games if already_prior else [game for game in games if game["slate_date"] < slate]
     found = cold_line(prior, code, _number(line)) if code else None
-    return [_count_text(low), _count_text(high), "yes" if found else ""]
+    heat = heat_value
+    marked = hot_mark
+    if heat is None and code:
+        heat = heat_score(prior, code, _number(line), starter=starter)
+    if marked is None and code:
+        marked = bool(hot_night(prior, code, _number(line), starter=starter))
+    return [
+        _count_text(low),
+        _count_text(high),
+        "yes" if found else "",
+        heat if heat is not None else "",
+        "yes" if marked else "",
+    ]
 
 
 def _stat_span(games: list[dict], slate: str, code: str | None, already_prior: bool = False) -> tuple:

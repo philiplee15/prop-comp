@@ -57,6 +57,23 @@ PRIOR_GAMES = 5
 # mean, and the posted number had to follow that short stretch down.
 COLD_FLOORS = {"pts": 3.0, "reb": 1.5, "ast": 1.0, "fg3m": 0.6, "pra": 4.0, "stl": 0.5}
 COLD_VOLUME = {"pts": "fga", "pra": "fga", "fg3m": "fg3a"}
+# Hot night is a separate look from clear stars. Walk-forward after Nov 15, 2026:
+# starter + 30-minute base + ceiling room of 2 last-five SDs above the line + 50% season
+# clear + cushion not worse than -1 + (season SD coil or a 2.5 SD ceiling) + market floors
+# cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. Base breakout ~20%.
+HOT_CODES = {"pts", "pra", "reb", "ast", "stl"}
+HOT_LINE_FLOOR = {"pts": 12.0, "pra": 20.0, "reb": 5.0, "ast": 2.5, "stl": 1.0}
+HOT_MIN_GAMES = 8
+HOT_MIN_MINUTES = 30.0
+HOT_CLEAR_FLOOR = 0.50
+HOT_CEIL_Z = 2.0
+HOT_CEIL_Z_SOFT = 2.5
+HOT_COIL = 1.10
+HOT_CUSHION_FLOOR = -1.0
+HOT_MIN_CV = 0.18
+HOT_FGA_FLOOR = 12.0
+HOT_FGA_HOLD = 0.90
+HOT_HEAT_MARK = 0.70
 
 
 def stat_value(game: dict, code: str) -> float | None:
@@ -146,6 +163,163 @@ def cold_line(history: list[dict], code: str, line: float | None) -> dict | None
             "This group cashed 13 of 23. It is a look, not a star."
         ),
     }
+
+
+def hot_night(
+    history: list[dict],
+    code: str,
+    line: float | None,
+    *,
+    starter: bool = False,
+) -> dict | None:
+    """Posted number with outsized upside relative to recent spread — not a clear star."""
+    shape = _heat_shape(history, code, line)
+    if shape is None or not starter:
+        return None
+    if line < HOT_LINE_FLOOR.get(code, 0):
+        return None
+    if shape["min10"] < HOT_MIN_MINUTES or shape["min_cv"] > HOT_MIN_CV:
+        return None
+    if shape["ceil_z"] < HOT_CEIL_Z:
+        return None
+    if shape["clear_rate"] < HOT_CLEAR_FLOOR or shape["cushion"] < HOT_CUSHION_FLOOR:
+        return None
+    if shape["coil"] < HOT_COIL and shape["ceil_z"] < HOT_CEIL_Z_SOFT:
+        return None
+    if code in {"pts", "pra"}:
+        if shape["fga5"] is None or shape["fga5"] < HOT_FGA_FLOOR:
+            return None
+        if shape["fga_hold"] < HOT_FGA_HOLD:
+            return None
+    heat = _heat_from_shape(shape, code)
+    return {
+        "code": code,
+        "label": MARKET_LABEL.get(code, code),
+        "line": line,
+        "heat": heat,
+        "ceil_z": round(shape["ceil_z"], 2),
+        "coil": round(shape["coil"], 2),
+        "clear_rate": round(shape["clear_rate"], 3),
+        "cushion": round(shape["cushion"], 2),
+        "min10": round(shape["min10"], 1),
+        "hi10": shape["hi10"],
+        "l5_sd": round(shape["l5_sd"], 2),
+        "why": (
+            f"Hot night look. Heat {_number(heat)}. "
+            f"Last-10 high {_number(shape['hi10'])} sits {_number(shape['ceil_z'])} last-five SDs "
+            f"above {_number(line)}. Season spread is {_number(shape['coil'])}x the recent spread. "
+            f"Minutes base {_number(shape['min10'])}, clear rate {round(shape['clear_rate'] * 100)}%. "
+            "Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. "
+            "It is a look for outsized upside, not a clear star."
+        ),
+    }
+
+
+def heat_score(
+    history: list[dict],
+    code: str,
+    line: float | None,
+    *,
+    starter: bool = False,
+) -> float | None:
+    """Continuous upside score used to rank hot-night looks."""
+    shape = _heat_shape(history, code, line)
+    if shape is None:
+        return None
+    return _heat_from_shape(shape, code, starter=starter)
+
+
+def _heat_shape(history: list[dict], code: str, line: float | None) -> dict | None:
+    if line is None or code not in HOT_CODES:
+        return None
+    rows = played_rows(history)
+    if len(rows) < HOT_MIN_GAMES:
+        return None
+    values = []
+    for game in rows:
+        value = stat_value(game, code)
+        if value is None:
+            continue
+        values.append(float(value))
+    if len(values) < HOT_MIN_GAMES:
+        return None
+    recent = values[-5:]
+    l5_avg = mean(recent)
+    l5_sd = pstdev(recent)
+    season_sd = pstdev(values)
+    if l5_avg is None or l5_sd <= 0 or season_sd <= 0:
+        return None
+    sample = values[-10:] if len(values) >= 10 else values
+    hi10 = max(sample)
+    minutes = _all_minutes(rows)
+    if len(minutes) < HOT_MIN_GAMES:
+        return None
+    min_window = minutes[-10:] if len(minutes) >= 10 else minutes
+    min10 = mean(min_window) or 0.0
+    min5 = minutes[-5:]
+    min_cv = (pstdev(min5) / (mean(min5) or 1.0)) if len(min5) >= 3 else 1.0
+    fgas = _all_numbers(rows, "fga")
+    fga5 = mean(fgas[-5:]) if len(fgas) >= 5 else None
+    fga_season = mean(fgas) if fgas else None
+    fga_hold = (fga5 / fga_season) if fga5 is not None and fga_season else 1.0
+    clear_rate = sum(1 for value in values if value > line) / len(values)
+    return {
+        "l5_avg": l5_avg,
+        "l5_sd": l5_sd,
+        "season_sd": season_sd,
+        "hi10": hi10,
+        "ceil_z": (hi10 - line) / l5_sd,
+        "coil": season_sd / l5_sd,
+        "cushion": l5_avg - line,
+        "clear_rate": clear_rate,
+        "min10": min10,
+        "min_cv": min_cv,
+        "fga5": fga5,
+        "fga_hold": fga_hold or 0.0,
+        "p90_z": _percentile_z(values, line, season_sd, 0.9),
+    }
+
+
+def _percentile_z(values: list[float], line: float, season_sd: float, fraction: float) -> float:
+    if not values or season_sd <= 0:
+        return 0.0
+    ordered = sorted(values)
+    index = (len(ordered) - 1) * fraction
+    low = int(index)
+    high = min(low + 1, len(ordered) - 1)
+    weight = index - low
+    point = ordered[low] * (1 - weight) + ordered[high] * weight
+    return (point - line) / season_sd
+
+
+def _heat_from_shape(shape: dict, code: str, *, starter: bool = True) -> float:
+    score = 0.0
+    score += min(max(shape["ceil_z"] - 1.0, 0.0) / 2.0, 1.5) * 0.34
+    score += min(max(shape["coil"] - 1.0, 0.0) / 0.5, 1.0) * 0.18
+    role = 0.0
+    if starter:
+        role += 0.4
+    if shape["min10"] >= 30:
+        role += 0.3
+    if shape["min10"] >= 32:
+        role += 0.15
+    if shape["min_cv"] <= 0.12:
+        role += 0.15
+    score += min(role, 1.0) * 0.16
+    if shape["clear_rate"] >= 0.50:
+        score += min((shape["clear_rate"] - 0.45) / 0.25, 1.0) * 0.14
+    if HOT_CUSHION_FLOOR <= shape["cushion"] <= 2.5:
+        score += 0.10
+    elif shape["cushion"] > 2.5:
+        score += 0.04
+    if shape["p90_z"] >= 1.0:
+        score += min(shape["p90_z"] / 2.0, 1.0) * 0.08
+    if code in {"pts", "pra"}:
+        if (shape["fga5"] or 0) >= HOT_FGA_FLOOR and shape["fga_hold"] >= HOT_FGA_HOLD:
+            score += 0.06
+        elif (shape["fga5"] or 0) >= 10:
+            score += 0.03
+    return round(score, 3)
 
 
 def _box_value(game: dict, key: str) -> float | None:
@@ -648,6 +822,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
     ramps = []
     ceilings = []
     held = []
+    heats = []
     for game in games:
         spread = game.get("spread")
         matchup = f"{game.get('away')} at {game.get('home')}"
@@ -693,10 +868,14 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                         )
                     )
             for code in ("reb", "stl", "pts", "pra", "fg3m", "ast"):
+                posted, opened = _posted_line(row, code)
+                if code in HOT_CODES and posted is not None and row.get("avail") != "risk":
+                    heat = hot_night(prior, code, posted, starter=starter)
+                    if heat:
+                        heats.append(_person(row, matchup, heat))
                 cap = market_cap(prior, code, **context)
                 if not cap:
                     continue
-                posted, opened = _posted_line(row, code)
                 decision = None
                 if posted is not None:
                     decision = evaluate_line(code, posted, opened, prior, **context)
@@ -723,12 +902,14 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
     ramps.sort(key=lambda item: item["name"])
     ceilings.sort(key=lambda item: (-item["score"], item["name"]))
     held.sort(key=lambda item: item["name"])
+    heats.sort(key=lambda item: (-item.get("heat") or 0, item["name"], item.get("code") or ""))
     ready = sum(1 for item in stars if item.get("ready"))
     calls = _strong_calls(games)
     return {
         "summary": f"{ready} posted number{'s' if ready != 1 else ''} clear every gate.",
         "stars": stars,
         "calls": calls,
+        "heats": heats[:24],
         "pauses": pauses,
         "ramps": ramps,
         "ceilings": ceilings[:12],
@@ -1380,3 +1561,28 @@ def check() -> None:
         game["seconds"] = 10 * 60
     if cold_line(short_minutes, "fg3m", 2.5):
         raise SystemExit("a cold stretch with lost minutes should stay unmarked")
+    hot_games = []
+    # High sits earlier in the last ten so the recent five stay tight while ceiling room is large.
+    for index, points in enumerate((34, 22, 21, 23, 22, 20, 21, 22)):
+        hot_games.append({
+            "game_id": f"h{index}",
+            "slate_date": f"2026-10-{index + 1:02d}",
+            "seconds": 34 * 60,
+            "pts": points,
+            "reb": 6,
+            "ast": 5,
+            "fg3m": 2,
+            "fg3a": 6,
+            "fga": 16,
+            "stl": 1,
+            "blk": 0,
+        })
+    hot = hot_night(hot_games, "pts", 19.5, starter=True)
+    if not hot or hot["heat"] < HOT_HEAT_MARK:
+        raise SystemExit(f"a starter with a tall high above the line should be a hot night, got {hot}")
+    if hot_night(hot_games, "pts", 19.5, starter=False):
+        raise SystemExit("a bench player should not get the hot-night gate")
+    if hot_night(hot_games, "pts", 30.5, starter=True):
+        raise SystemExit("a line above the demonstrated high should stay unmarked")
+    if hot_night(hot_games, "fg3m", 1.5, starter=True):
+        raise SystemExit("threes stay off the hot-night gate")
