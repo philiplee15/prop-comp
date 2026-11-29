@@ -36,7 +36,9 @@ def publish(conn) -> None:
     SHEET.mkdir(parents=True, exist_ok=True)
     _write(SHEET / "guide.csv", _guide())
     _write(SHEET / "board.csv", _board_rows(days, history))
-    _write(SHEET / "lines.csv", _line_rows(days, history))
+    line_rows = _line_rows(days, history)
+    _write(SHEET / "lines.csv", line_rows)
+    _write(SHEET / "overs.csv", _over_rows(line_rows))
     _write(SHEET / "logs.csv", _log_rows(history, names))
     pair_rows = _pair_rows(history, names)
     _write(SHEET / "pairs.csv", pair_rows)
@@ -88,7 +90,7 @@ def _guide() -> list[list]:
         [
             "Where this comes from",
             "These tabs are rewritten when the board syncs. Open the tab, filter a column, and the rows match the site.",
-            "Use Board for tonight's card. Use Lines to search a player. Use Logs for the box score. Use Pairs before you stack teammates.",
+            "Use Board for tonight's card. Use Lines to search a player. Use 30% overs for big clears. Use Logs for the box score. Use Pairs before you stack teammates.",
         ],
         [
             "Mean and median",
@@ -149,6 +151,11 @@ def _guide() -> list[list]:
             "Low and high",
             "The lowest and highest of that stat over the last 10 played games, or fewer when that is all he has played.",
             "Read it beside the line. It does not move a star.",
+        ],
+        [
+            "Over by",
+            "How far the actual sat above the posted number, as a fraction of that number. 0.3 means 30% over. The 30% overs tab keeps only those clears.",
+            "Open 30% overs for the filtered list. On Lines, filter Over by for 0.3 and up. Blank means the game is not graded yet.",
         ],
         [
             "Cold line",
@@ -266,7 +273,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
 def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
     header = [
         "Date", "Game", "Team", "Opponent", "Player", "Pos", "Market", "Line",
-        "Result", "Actual", "Last 5 average", "Last 5 median", "Season skew", "Last 5 spread", "Season clear",
+        "Result", "Actual", "Over by", "Last 5 average", "Last 5 median", "Season skew", "Last 5 spread", "Season clear",
         "Last 10 min", "Low", "High", "Cold line",
     ]
     rows = [header]
@@ -281,10 +288,14 @@ def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                         continue
                     shape = _shape(prior, slate, prop.get("c"), line=_number(prop.get("line")), already_prior=True)
                     opponent = game.get("home") if row.get("team") == game.get("away") else game.get("away")
+                    line = prop.get("line")
+                    actual = prop.get("act")
                     rows.append([
                         slate, matchup, row.get("team") or "", opponent or "", row.get("name") or "",
                         row.get("pos") or "", LABELS.get(prop.get("c"), prop.get("c")),
-                        prop.get("line") or "", prop.get("r") or "", prop.get("act") if prop.get("act") is not None else "",
+                        line if line is not None else "", prop.get("r") or "",
+                        actual if actual is not None else "",
+                        _over_by(line, actual),
                         shape["mean"], shape["median"], shape["skew"], shape["spread"], shape["clear"],
                         _last_minutes(history.get(row.get("id")) or [], slate),
                         *_extra(prior, slate, prop.get("c"), prop.get("line"), already_prior=True),
@@ -522,6 +533,40 @@ def _percent(rate) -> str:
     if rate is None:
         return ""
     return f"{round(float(rate) * 100)}%"
+
+
+def _over_by(line, actual):
+    """How far actual sat above the posted number, as a fraction of the line."""
+    try:
+        posted = float(line)
+        value = float(actual)
+    except (TypeError, ValueError):
+        return ""
+    if posted <= 0:
+        return ""
+    return round((value - posted) / posted, 3)
+
+
+def _over_rows(line_rows: list[list], floor: float = 0.3) -> list[list]:
+    """Lines where the player cleared the number by at least ``floor`` (30% by default)."""
+    if not line_rows:
+        return []
+    header = line_rows[0]
+    try:
+        over_i = header.index("Over by")
+    except ValueError:
+        return [header]
+    kept = [header]
+    body = []
+    for row in line_rows[1:]:
+        try:
+            if float(row[over_i]) >= floor:
+                body.append(row)
+        except (TypeError, ValueError, IndexError):
+            continue
+    body.sort(key=lambda row: (-float(row[over_i]), str(row[0]), str(row[4])))
+    kept.extend(body)
+    return kept
 
 
 def _extra(games: list[dict], slate: str, code: str | None, line, already_prior: bool = False) -> list:
