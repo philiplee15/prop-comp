@@ -132,8 +132,8 @@ def _guide() -> list[list]:
         ],
         [
             "Refresh",
-            "Google Sheets caches an IMPORTDATA pull. The files themselves update with the board.",
-            "If a tab looks old, reload the sheet. A new board sync publishes the next file about once an hour from 9am to 1am Eastern.",
+            "The sheet copies these files about once an hour. The files themselves update with the board.",
+            "A new board sync publishes the next file about once an hour from 9am to 1am Eastern. The sheet follows on the next hour.",
         ],
         [
             "Low and high",
