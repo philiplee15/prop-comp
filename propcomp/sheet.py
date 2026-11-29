@@ -90,7 +90,7 @@ def _guide() -> list[list]:
         [
             "Where this comes from",
             "These tabs are rewritten when the board syncs. Open the tab, filter a column, and the rows match the site.",
-            "Use Board for tonight's card. Use Lines to search a player. Use 30% overs for big clears. Use Logs for the box score. Use Pairs before you stack teammates.",
+            "Use Board for tonight's card. Use Lines to search a player. Use Logs for the box score. Use Pairs before you stack teammates.",
         ],
         [
             "Mean and median",
@@ -154,8 +154,8 @@ def _guide() -> list[list]:
         ],
         [
             "Over by",
-            "How far the actual sat above the posted number, as a fraction of that number. 0.3 means 30% over. The 30% overs tab keeps only those clears.",
-            "Open 30% overs for the filtered list. On Lines, filter Over by for 0.3 and up. Blank means the game is not graded yet.",
+            "On Lines, how far the actual sat above the posted number, as a fraction of that number. 0.3 means 30% over. Rows that clear by 30% or more are highlighted green.",
+            "Scan the green rows for big clears. Filter Over by for 0.3 and up once that column is on the tab. Blank means the game is not graded yet.",
         ],
         [
             "Cold line",
