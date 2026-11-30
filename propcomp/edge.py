@@ -154,6 +154,10 @@ def check_math() -> None:
         raise RuntimeError("stat names did not map")
     if stat_code("Pts + Ast") is not None or stat_code("Rebounds") != "reb":
         raise RuntimeError("combo stats did not stay separate from single stats")
+    if stat_code("Two Pointers Made") is not None or stat_code("Pts in the Paint") is not None:
+        raise RuntimeError("specialty scoring markets must not map to points")
+    if stat_code("3-PT Attempted") is not None or stat_code("Defensive Rebounds") is not None:
+        raise RuntimeError("attempt and split-rebound markets must stay off the board")
 
 
 def request_json(url: str, headers: dict, retries: int = 4) -> dict:
@@ -189,6 +193,9 @@ def stat_code(label: str) -> str | None:
     text = " ".join((label or "").lower().replace("+", " ").replace("-", " ").split())
     if any(word in text for word in ("quarter", "half", "period")):
         return None
+    # Specialty counting markets must not collide with full-game Points / Rebounds / Threes.
+    if any(word in text for word in ("pointer", "paint", "dunk", "attempt", "offensive", "defensive")):
+        return None
     tokens = set(text.split())
     has_points = "point" in text or bool(tokens & {"pt", "pts"})
     has_rebounds = "rebound" in text or bool(tokens & {"reb", "rebs"})
@@ -204,6 +211,24 @@ def stat_code(label: str) -> str | None:
     if has_assists and not has_points and not has_rebounds:
         return "ast"
     return None
+
+
+def main_book_lines(book: list[dict]) -> list[dict]:
+    """Keep one FanDuel number per player/stat/game: the line closest to a coin flip.
+
+    Alternate ladders (2.5, 4.5, …) otherwise match specialty PrizePicks markets that
+    happen to share a number, and those show up as nonsense Points props on Edge.
+    """
+    groups: dict[tuple, list] = {}
+    for line in book:
+        key = (line["name_key"], line["stat"], line["event_id"])
+        groups.setdefault(key, []).append(line)
+    kept = []
+    for group in groups.values():
+        kept.append(
+            min(group, key=lambda item: abs(devig(item["over"], item["under"])[0] - 0.5))
+        )
+    return kept
 
 
 def parse_time(value: str | None) -> datetime | None:
@@ -508,8 +533,8 @@ def board(now: datetime | None = None) -> dict:
     day = slate_of(events, moment)
     events = [event for event in events if event["start"].astimezone(ET).date() == day]
     print(f"Reading {len(events)} games for {day.isoformat()}", flush=True)
-    book = book_lines(events)
-    print(f"Sportsbook lines: {len(book)}", flush=True)
+    book = main_book_lines(book_lines(events))
+    print(f"Sportsbook lines: {len(book)} (main lines only)", flush=True)
     picks = prizepicks_lines(day)
     print(f"PrizePicks lines: {len(picks)}", flush=True)
     slips = slip_table()

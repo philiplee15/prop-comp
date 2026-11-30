@@ -42,9 +42,8 @@ STAR_CODES = {code for code, weight in MARKET_WEIGHT.items() if weight > 0}
 
 POSITIONS = ("pg", "sg", "sf", "pf", "c")
 
-# Walk-forward after Nov 15, 2026: 65% clear + 4.5 cushion with matchup screens
-# cashed about 56% on starters (n≈317) vs ~57% on the old 80% gate (n≈84).
-CLEAR_RATE = 0.65
+# Clear stars require a 75% season clear rate plus the cushion / matchup screens.
+CLEAR_RATE = 0.75
 CUSHION_MAX = 4.5
 MOVE_MAX = 1.0
 SPIKE_GAP = 12.0
@@ -1858,7 +1857,7 @@ def check() -> None:
             "fgm": 8,
         })
     if project_call("pts", 15.0, None, soft):
-        raise SystemExit("a sub-65% clear rate should not get an over mark")
+        raise SystemExit("a sub-75% clear rate should not get an over mark")
     tossup = project_call("pts", 20.5, None, steady)
     if tossup:
         raise SystemExit("a number a half point over a flat average should stay unmarked")
