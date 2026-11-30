@@ -68,6 +68,7 @@ def _history(conn, teams: dict[str, str]) -> dict[str, list[dict]]:
         item = dict(row)
         item["team"] = teams.get(item["team_id"]) or ""
         opponent_id = item["away_id"] if item["team_id"] == item["home_id"] else item["home_id"]
+        item["opp_id"] = opponent_id
         item["opponent"] = teams.get(opponent_id) or ""
         item["home"] = "home" if item["team_id"] == item["home_id"] else "away"
         item["pra"] = _sum(item["pts"], item["reb"], item["ast"])
@@ -164,8 +165,18 @@ def _guide() -> list[list]:
         ],
         [
             "Hot night",
-            "A separate upside look from clear stars. Starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, and a meaningful line floor (points 12, PRA 20, reb 5, ast 2.5, steals 1). Points and PRA also need recent shot volume to hold. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167.",
-            "Use it next to clear stars when building a parlay. Scan Heat on Lines, or the Hot night section on Board. It is a look for an outsized clear, not an 80% gate.",
+            "A separate upside look from clear stars. Starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, and a meaningful line floor (points 12, PRA 20, reb 5, ast 2.5, steals 1). Points and PRA also need recent shot volume to hold. Opponent H2H and role absorbers can block or boost. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167.",
+            "Use it next to clear stars when building a parlay. Scan Heat on Lines, or the Hot night section on Board. It is a look for an outsized clear, not a 65% gate.",
+        ],
+        [
+            "Clear stars",
+            "Five prior games, 65% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring.",
+            "Read Matchup on the board. A star that fails H2H or faces a role soaker stays off even when the season profile looks clean.",
+        ],
+        [
+            "Matchup",
+            "Every prior game vs this opponent feeds H2H. Role leaders on the other team (rebounds, assists) are checked against his recent average. Team spread and entering records mark dominant vs dog scripts. History covers upsets when H2H still clears.",
+            "Treat a matchup block as final. Prefer overs where H2H and role equity line up with the number.",
         ],
     ]
 
@@ -283,6 +294,24 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                     continue
                 prior = [item for item in history.get(player.get("id")) or [] if item["slate_date"] < slate]
                 starter = bool(player.get("starter") or player.get("role") == "starter")
+                team = player.get("team") or ""
+                away = game.get("away") or ""
+                home = game.get("home") or ""
+                opp_abbr = home if team == away else away if team == home else ""
+                team_record = game.get("away_record") if team == away else game.get("home_record") if team == home else ""
+                opp_record = game.get("home_record") if team == away else game.get("away_record") if team == home else ""
+                opp_id = game.get("home_id") if team == away else game.get("away_id") if team == home else None
+                heat_kwargs = {
+                    "starter": starter,
+                    "opp_id": str(opp_id) if opp_id else None,
+                    "opp_abbr": opp_abbr or None,
+                    "slate": slate,
+                    "all_history": history,
+                    "spread": game.get("spread"),
+                    "team": team,
+                    "team_record": team_record or "",
+                    "opp_record": opp_record or "",
+                }
                 for prop in player.get("props") or []:
                     if prop.get("k") != "ou" or prop.get("c") not in CORE:
                         continue
@@ -290,14 +319,15 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                         continue
                     line = _number(prop.get("line"))
                     found = cold_line(prior, prop.get("c"), line)
-                    heat = hot_night(prior, prop.get("c"), line, starter=starter) if player.get("avail") != "risk" else None
+                    heat = (
+                        hot_night(prior, prop.get("c"), line, **heat_kwargs)
+                        if player.get("avail") != "risk"
+                        else None
+                    )
                     if not found and not heat:
                         continue
                     section = "Hot night" if heat else "Cold line"
                     detail = (heat or found)["why"]
-                    team = player.get("team") or ""
-                    away = game.get("away") or ""
-                    home = game.get("home") or ""
                     if team == away:
                         records = f"{team} {game.get('away_record') or ''} / {home} {game.get('home_record') or ''}".strip()
                     elif team == home:
@@ -339,15 +369,31 @@ def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             for row in game.get("rows") or []:
                 prior = [item for item in history.get(row.get("id")) or [] if item["slate_date"] < slate]
                 starter = bool(row.get("starter") or row.get("role") == "starter")
+                team = row.get("team") or ""
+                away = game.get("away") or ""
+                home = game.get("home") or ""
+                opponent = home if team == away else away
+                team_record = game.get("away_record") if team == away else game.get("home_record") if team == home else ""
+                opp_record = game.get("home_record") if team == away else game.get("away_record") if team == home else ""
+                opp_id = game.get("home_id") if team == away else game.get("away_id") if team == home else None
+                matchup_kwargs = {
+                    "opp_id": str(opp_id) if opp_id else None,
+                    "opp_abbr": opponent or None,
+                    "slate": slate,
+                    "all_history": history,
+                    "spread": game.get("spread"),
+                    "team": team,
+                    "team_record": team_record or "",
+                    "opp_record": opp_record or "",
+                }
                 for prop in row.get("props") or []:
                     if prop.get("k") != "ou" or prop.get("c") not in CORE:
                         continue
                     shape = _shape(prior, slate, prop.get("c"), line=_number(prop.get("line")), already_prior=True)
-                    opponent = game.get("home") if row.get("team") == game.get("away") else game.get("away")
                     line = prop.get("line")
                     actual = prop.get("act")
                     rows.append([
-                        slate, matchup, row.get("team") or "", opponent or "", row.get("name") or "",
+                        slate, matchup, team, opponent or "", row.get("name") or "",
                         row.get("pos") or "", LABELS.get(prop.get("c"), prop.get("c")),
                         line if line is not None else "", prop.get("r") or "",
                         actual if actual is not None else "",
@@ -361,6 +407,7 @@ def _line_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                             prop.get("line"),
                             already_prior=True,
                             starter=starter and row.get("avail") != "risk",
+                            matchup=matchup_kwargs,
                         ),
                     ])
     return rows
@@ -642,16 +689,18 @@ def _extra(
     starter: bool = False,
     heat_value=None,
     hot_mark: bool | None = None,
+    matchup: dict | None = None,
 ) -> list:
     low, high = _stat_span(games, slate, code, already_prior=already_prior)
     prior = games if already_prior else [game for game in games if game["slate_date"] < slate]
     found = cold_line(prior, code, _number(line)) if code else None
     heat = heat_value
     marked = hot_mark
+    heat_kwargs = {"starter": starter, **(matchup or {})}
     if heat is None and code:
         heat = heat_score(prior, code, _number(line), starter=starter)
     if marked is None and code:
-        marked = bool(hot_night(prior, code, _number(line), starter=starter))
+        marked = bool(hot_night(prior, code, _number(line), **heat_kwargs))
     return [
         _count_text(low),
         _count_text(high),

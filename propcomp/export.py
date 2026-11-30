@@ -36,14 +36,20 @@ def build(conn) -> None:
     history = defaultdict(list)
     for row in conn.execute(
         """
-        SELECT pg.*, g.slate_date, g.tip_utc
+        SELECT pg.*, g.slate_date, g.tip_utc, g.home_id, g.away_id
         FROM player_games pg
         JOIN games g ON g.id = pg.game_id
         WHERE g.status='final' AND pg.seconds > 0
         ORDER BY g.slate_date DESC, g.tip_utc DESC
         """
     ):
-        history[row["player_id"]].append(dict(row))
+        item = dict(row)
+        if item.get("team_id") and item.get("home_id") and item.get("away_id"):
+            opp_id = item["away_id"] if item["team_id"] == item["home_id"] else item["home_id"]
+            item["opp_id"] = opp_id
+            item["team"] = abbr(teams, item["team_id"])
+            item["opponent"] = abbr(teams, opp_id)
+        history[item["player_id"]].append(item)
 
     day_dir = DOCS / "data" / "days"
     day_dir.mkdir(parents=True, exist_ok=True)
@@ -232,6 +238,8 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None,
     records = records or {}
     avail_by_player = {row["player_id"]: row for row in avail_rows}
     upcoming = game["status"] != "final"
+    away = abbr(teams, game["away_id"])
+    home = abbr(teams, game["home_id"])
     grouped = defaultdict(list)
     for prop in props:
         grouped[prop["player_id"]].append(prop)
@@ -256,6 +264,14 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None,
             star_candidates.append((packed, prop.get("line_num"), open_num))
         if star_candidates and avail.get("status") != "out":
             starter = avail.get("role") == "starter" or bool(stat.get("starter"))
+            opp_id = None
+            if team_id and game.get("home_id") and game.get("away_id"):
+                opp_id = (
+                    game["away_id"] if str(team_id) == str(game["home_id"]) else game["home_id"]
+                )
+            opp_abbr = home if team == away else away if team == home else ""
+            team_record = records.get(team) or ""
+            opp_record = records.get(opp_abbr) or ""
             choices = {
                 (item["code"], item["line"]): item["why"]
                 for item in qualifying_stars(
@@ -264,6 +280,12 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None,
                     starter=starter,
                     spread=game.get("spread"),
                     team=team,
+                    opp_id=str(opp_id) if opp_id else None,
+                    opp_abbr=opp_abbr or None,
+                    slate=game.get("slate_date") or "",
+                    all_history=history,
+                    team_record=team_record,
+                    opp_record=opp_record,
                 )
             }
             for packed, line, open_num in star_candidates:
@@ -313,8 +335,6 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None,
                 "props": sorted(packed_props, key=lambda item: (item["k"], item["m"], item.get("line") or "")),
             }
         )
-    away = abbr(teams, game["away_id"])
-    home = abbr(teams, game["home_id"])
     if upcoming:
         for avail in avail_rows:
             player_id = avail["player_id"]
@@ -331,8 +351,11 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None,
         "id": game["id"],
         "status": game["status"],
         "tip": game["tip_utc"],
+        "slate_date": game.get("slate_date") or "",
         "away": away,
         "home": home,
+        "away_id": game.get("away_id"),
+        "home_id": game.get("home_id"),
         "away_score": game["away_score"],
         "home_score": game["home_score"],
         "away_record": records.get(away) or "0-0",

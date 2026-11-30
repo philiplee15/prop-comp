@@ -42,8 +42,10 @@ STAR_CODES = {code for code, weight in MARKET_WEIGHT.items() if weight > 0}
 
 POSITIONS = ("pg", "sg", "sf", "pf", "c")
 
-CLEAR_RATE = 0.80
-CUSHION_MAX = 3.5
+# Walk-forward after Nov 15, 2026: 65% clear + 4.5 cushion with matchup screens
+# cashed about 56% on starters (n≈317) vs ~57% on the old 80% gate (n≈84).
+CLEAR_RATE = 0.65
+CUSHION_MAX = 4.5
 MOVE_MAX = 1.0
 SPIKE_GAP = 12.0
 MAKE_TAX_MAX = 2.0
@@ -52,6 +54,11 @@ VOID_MINUTES = 12.0
 RAMP_MINUTES = 24.0
 SCRIPT_SPREAD = -8.0
 PRIOR_GAMES = 5
+# Head-to-head and role absorbers are hard screens. A Sabonis / Wembanyama board
+# soaks rebounds; a player who has sat under this number against this opponent is out.
+MATCHUP_H2H_BUFFER = 0.5
+ROLE_ABSORBER_GAP = {"reb": 3.0, "ast": 4.5}
+ROLE_ABSORBER_FLOOR = {"reb": 10.0, "ast": 7.0}
 # A cold line is a look, not a star. Through Nov 23, 2026 the rule below cashed 13 of 23.
 # Minutes and attempt volume had to hold, the last three games had to sit under the longer
 # mean, and the posted number had to follow that short stretch down.
@@ -171,6 +178,14 @@ def hot_night(
     line: float | None,
     *,
     starter: bool = False,
+    opp_id: str | None = None,
+    opp_abbr: str | None = None,
+    slate: str | None = None,
+    all_history: dict | None = None,
+    spread: str | None = None,
+    team: str | None = None,
+    team_record: str | None = None,
+    opp_record: str | None = None,
 ) -> dict | None:
     """Posted number with outsized upside relative to recent spread — not a clear star."""
     shape = _heat_shape(history, code, line)
@@ -191,12 +206,29 @@ def hot_night(
             return None
         if shape["fga_hold"] < HOT_FGA_HOLD:
             return None
-    heat = _heat_from_shape(shape, code)
+    rows = played_rows(history)
+    matchup = matchup_equity(
+        code,
+        line,
+        rows,
+        opp_id=opp_id,
+        opp_abbr=opp_abbr,
+        slate=slate,
+        all_history=all_history,
+        spread=spread,
+        team=team,
+        team_record=team_record,
+        opp_record=opp_record,
+    )
+    if matchup.get("block"):
+        return None
+    heat = _heat_from_shape(shape, code) + float(matchup.get("boost") or 0)
+    matchup_bit = f" {matchup['summary']}" if matchup.get("summary") else ""
     return {
         "code": code,
         "label": MARKET_LABEL.get(code, code),
         "line": line,
-        "heat": heat,
+        "heat": round(heat, 3),
         "ceil_z": round(shape["ceil_z"], 2),
         "coil": round(shape["coil"], 2),
         "clear_rate": round(shape["clear_rate"], 3),
@@ -204,11 +236,17 @@ def hot_night(
         "min10": round(shape["min10"], 1),
         "hi10": shape["hi10"],
         "l5_sd": round(shape["l5_sd"], 2),
+        "matchup": matchup.get("summary") or "",
+        "h2h_avg": matchup.get("h2h_avg"),
+        "h2h_n": matchup.get("h2h_n") or 0,
+        "absorber": matchup.get("absorber"),
+        "role_gap": matchup.get("role_gap"),
         "why": (
             f"Hot night look. Heat {_number(heat)}. "
             f"Last-10 high {_number(shape['hi10'])} sits {_number(shape['ceil_z'])} last-five SDs "
             f"above {_number(line)}. Season spread is {_number(shape['coil'])}x the recent spread. "
-            f"Minutes base {_number(shape['min10'])}, clear rate {round(shape['clear_rate'] * 100)}%. "
+            f"Minutes base {_number(shape['min10'])}, clear rate {round(shape['clear_rate'] * 100)}%."
+            f"{matchup_bit} "
             "Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. "
             "It is a look for outsized upside, not a clear star."
         ),
@@ -376,6 +414,12 @@ def qualifying_stars(
     starter: bool = False,
     spread: str | None = None,
     team: str | None = None,
+    opp_id: str | None = None,
+    opp_abbr: str | None = None,
+    slate: str | None = None,
+    all_history: dict | None = None,
+    team_record: str | None = None,
+    opp_record: str | None = None,
 ) -> list[dict]:
     """Posted numbers that pass every clear-star gate."""
     found = []
@@ -391,6 +435,12 @@ def qualifying_stars(
             starter=starter,
             spread=spread,
             team=team,
+            opp_id=opp_id,
+            opp_abbr=opp_abbr,
+            slate=slate,
+            all_history=all_history,
+            team_record=team_record,
+            opp_record=opp_record,
         )
         if decision and decision["star"]:
             found.append(decision)
@@ -413,6 +463,12 @@ def evaluate_line(
     starter: bool = False,
     spread: str | None = None,
     team: str | None = None,
+    opp_id: str | None = None,
+    opp_abbr: str | None = None,
+    slate: str | None = None,
+    all_history: dict | None = None,
+    team_record: str | None = None,
+    opp_record: str | None = None,
 ) -> dict | None:
     if line is None or code not in MARKET_WEIGHT or MARKET_WEIGHT[code] <= 0:
         return None
@@ -435,8 +491,24 @@ def evaluate_line(
         return None
     if not _line_passes(profile, line):
         return None
+    matchup = matchup_equity(
+        code,
+        line,
+        rows,
+        opp_id=opp_id,
+        opp_abbr=opp_abbr,
+        slate=slate,
+        all_history=all_history,
+        spread=spread,
+        team=team,
+        team_record=team_record,
+        opp_record=opp_record,
+    )
+    if matchup.get("block"):
+        return None
     margin = profile["avg"] - line
-    why = _why(code, line, open_line, profile, margin)
+    why = _why(code, line, open_line, profile, margin, matchup=matchup)
+    weight = MARKET_WEIGHT[code] + float(matchup.get("boost") or 0)
     return {
         "code": code,
         "line": line,
@@ -446,9 +518,14 @@ def evaluate_line(
         "clears": profile["clears"],
         "played": profile["played"],
         "rate": profile["rate"],
-        "weight": MARKET_WEIGHT[code],
+        "weight": weight,
         "star": True,
         "why": [why],
+        "matchup": matchup.get("summary") or "",
+        "h2h_avg": matchup.get("h2h_avg"),
+        "h2h_n": matchup.get("h2h_n") or 0,
+        "absorber": matchup.get("absorber"),
+        "role_gap": matchup.get("role_gap"),
     }
 
 
@@ -459,6 +536,12 @@ def market_cap(
     starter: bool = False,
     spread: str | None = None,
     team: str | None = None,
+    opp_id: str | None = None,
+    opp_abbr: str | None = None,
+    slate: str | None = None,
+    all_history: dict | None = None,
+    team_record: str | None = None,
+    opp_record: str | None = None,
 ) -> dict | None:
     if code not in MARKET_WEIGHT or MARKET_WEIGHT[code] <= 0:
         return None
@@ -475,6 +558,21 @@ def market_cap(
         cap = 2.5 if _line_passes(profile, 2.5) else None
     if cap is None:
         return None
+    matchup = matchup_equity(
+        code,
+        cap,
+        rows,
+        opp_id=opp_id,
+        opp_abbr=opp_abbr,
+        slate=slate,
+        all_history=all_history,
+        spread=spread,
+        team=team,
+        team_record=team_record,
+        opp_record=opp_record,
+    )
+    if matchup.get("block"):
+        return None
     return {
         "code": code,
         "label": MARKET_LABEL.get(code, code),
@@ -484,8 +582,255 @@ def market_cap(
         "clears": profile["clears"],
         "played": profile["played"],
         "rate": round(profile["rate"], 3),
-        "weight": MARKET_WEIGHT[code],
+        "weight": MARKET_WEIGHT[code] + float(matchup.get("boost") or 0),
+        "matchup": matchup.get("summary") or "",
+        "h2h_avg": matchup.get("h2h_avg"),
+        "h2h_n": matchup.get("h2h_n") or 0,
+        "absorber": matchup.get("absorber"),
+        "role_gap": matchup.get("role_gap"),
     }
+
+
+def matchup_equity(
+    code: str,
+    line: float,
+    player_rows: list[dict],
+    *,
+    opp_id: str | None = None,
+    opp_abbr: str | None = None,
+    slate: str | None = None,
+    all_history: dict | None = None,
+    spread: str | None = None,
+    team: str | None = None,
+    team_record: str | None = None,
+    opp_record: str | None = None,
+) -> dict:
+    """Opponent and role screens: H2H, team dominance, rebound/assist absorbers."""
+    empty = {
+        "block": False,
+        "boost": 0.0,
+        "h2h_n": 0,
+        "h2h_avg": None,
+        "h2h_clear": None,
+        "absorber": None,
+        "role_gap": None,
+        "summary": "",
+    }
+    if line is None:
+        return empty
+    h2h_vals = []
+    for game in player_rows:
+        if not _same_opponent(game, opp_id, opp_abbr):
+            continue
+        if slate and (game.get("slate_date") or "") >= slate:
+            continue
+        value = stat_value(game, code)
+        if value is None:
+            continue
+        h2h_vals.append(float(value))
+    h2h_avg = mean(h2h_vals) if h2h_vals else None
+    h2h_clear = (
+        sum(1 for value in h2h_vals if value > line) / len(h2h_vals) if h2h_vals else None
+    )
+    my_vals = []
+    for game in player_rows[-8:]:
+        value = stat_value(game, code)
+        if value is not None:
+            my_vals.append(float(value))
+    my_avg = mean(my_vals)
+    absorber = _opp_role_leader(all_history or {}, opp_id, opp_abbr, code, slate)
+    role_gap = (absorber - my_avg) if absorber is not None and my_avg is not None else None
+    bits = []
+    block = False
+    boost = 0.0
+    if h2h_avg is not None:
+        bits.append(
+            f"H2H {len(h2h_vals)} game{'s' if len(h2h_vals) != 1 else ''}: "
+            f"avg {_number(h2h_avg)} vs {_number(line)}"
+            + (f" ({round(h2h_clear * 100)}% clear)" if h2h_clear is not None else "")
+        )
+        if h2h_avg + MATCHUP_H2H_BUFFER < line:
+            block = True
+            bits.append("blocked: under this number against this opponent.")
+        elif h2h_avg >= line + 1:
+            boost += 0.15
+            bits.append("H2H supports the over.")
+        elif h2h_clear is not None and h2h_clear >= 0.67 and len(h2h_vals) >= 2:
+            boost += 0.1
+            bits.append("clears this foe often.")
+    edge = _matchup_dominance(code, spread, team, team_record, opp_record)
+    if edge.get("bit"):
+        bits.append(edge["bit"])
+    boost += float(edge.get("boost") or 0)
+    if edge.get("block"):
+        block = True
+    if code in ROLE_ABSORBER_GAP and absorber is not None and role_gap is not None:
+        bits.append(
+            f"Opp role leader avg {_number(absorber)} "
+            f"({_number(role_gap)} vs his recent {_number(my_avg)})"
+        )
+        floor = ROLE_ABSORBER_FLOOR.get(code, 0)
+        if absorber >= floor and role_gap >= ROLE_ABSORBER_GAP[code]:
+            block = True
+            bits.append("blocked: opponent role soaks this stat.")
+        elif role_gap <= -2:
+            boost += 0.15
+            bits.append("he is the role absorber in this matchup.")
+    return {
+        "block": block,
+        "boost": boost,
+        "h2h_n": len(h2h_vals),
+        "h2h_avg": round(h2h_avg, 2) if h2h_avg is not None else None,
+        "h2h_clear": round(h2h_clear, 3) if h2h_clear is not None else None,
+        "absorber": round(absorber, 2) if absorber is not None else None,
+        "role_gap": round(role_gap, 2) if role_gap is not None else None,
+        "summary": " ".join(bits),
+    }
+
+
+def _matchup_dominance(
+    code: str,
+    spread: str | None,
+    team: str | None,
+    team_record: str | None,
+    opp_record: str | None,
+) -> dict:
+    """Favorite / better record get scoring equity; huge dogs stay off volume overs."""
+    result = {"boost": 0.0, "block": False, "bit": ""}
+    number = team_spread(spread, team)
+    win_gap = _record_win_gap(team_record, opp_record)
+    if code in {"pts", "pra"}:
+        if number is not None and number <= -6:
+            result["boost"] += 0.15
+            result["bit"] = f"dominant side (spread {_number(number)})."
+        elif number is not None and number >= 10:
+            result["block"] = True
+            result["bit"] = f"blocked: heavy underdog spread {_number(number)} on a volume over."
+        elif number is not None and number >= 6:
+            result["bit"] = f"underdog spread {_number(number)}; need H2H or role to carry."
+        if win_gap is not None and win_gap >= 0.25 and (number is None or number <= 0):
+            result["boost"] += 0.05
+            if not result["bit"]:
+                result["bit"] = "stronger record entering the slate."
+    elif code in {"reb", "ast", "stl"} and number is not None and number <= -8:
+        result["boost"] += 0.05
+        result["bit"] = f"favorite script (spread {_number(number)})."
+    return result
+
+
+def _record_win_gap(team_record: str | None, opp_record: str | None) -> float | None:
+    mine = _parse_record(team_record)
+    theirs = _parse_record(opp_record)
+    if mine is None or theirs is None:
+        return None
+    return mine - theirs
+
+
+def _parse_record(text: str | None) -> float | None:
+    if not text or "-" not in str(text):
+        return None
+    parts = str(text).strip().split("-")
+    if len(parts) < 2:
+        return None
+    try:
+        wins = float(parts[0])
+        losses = float(parts[1])
+    except ValueError:
+        return None
+    total = wins + losses
+    if total <= 0:
+        return None
+    return wins / total
+
+
+def _same_opponent(game: dict, opp_id: str | None, opp_abbr: str | None) -> bool:
+    if opp_id:
+        if game.get("opp_id") == opp_id:
+            return True
+        team_id = game.get("team_id")
+        home_id = game.get("home_id")
+        away_id = game.get("away_id")
+        if team_id and home_id and away_id:
+            computed = away_id if team_id == home_id else home_id
+            if computed == opp_id:
+                return True
+    if opp_abbr and game.get("opponent") == opp_abbr:
+        return True
+    return False
+
+
+def _opp_role_leader(
+    all_history: dict,
+    opp_id: str | None,
+    opp_abbr: str | None,
+    code: str,
+    slate: str | None,
+) -> float | None:
+    if not all_history or code not in FIELDS:
+        return None
+    best = None
+    for games in all_history.values():
+        prior = []
+        for game in games:
+            date = game.get("slate_date") or ""
+            if slate and date >= slate:
+                continue
+            prior.append(game)
+        if len(prior) < 3:
+            continue
+        last = prior[-1]
+        on_opp = False
+        if opp_id and last.get("team_id") == opp_id:
+            on_opp = True
+        if opp_abbr and (last.get("team") == opp_abbr or last.get("team_id") == opp_abbr):
+            on_opp = True
+        if not on_opp:
+            continue
+        values = []
+        for game in prior[-8:]:
+            value = stat_value(game, code)
+            if value is None:
+                continue
+            values.append(float(value))
+        if len(values) < 3:
+            continue
+        avg = mean(values)
+        if avg is None:
+            continue
+        if best is None or avg > best:
+            best = avg
+    return best
+
+
+def _opponent_id_from_game(
+    game: dict,
+    team: str,
+    history: dict | None = None,
+) -> str | None:
+    home_id = game.get("home_id")
+    away_id = game.get("away_id")
+    if home_id and away_id:
+        if team == game.get("away"):
+            return str(home_id)
+        if team == game.get("home"):
+            return str(away_id)
+    opp_abbr = game.get("home") if team == game.get("away") else game.get("away")
+    if not opp_abbr or not history:
+        return None
+    for games in history.values():
+        for item in games:
+            if item.get("team") == opp_abbr and item.get("team_id"):
+                return str(item["team_id"])
+    return None
+
+
+def _opponent_id_from_history(prior: list[dict], team: str) -> str | None:
+    """Unused for tonight's foe; kept so call sites can fall through to the game."""
+    return None
+
+
+def _slate_from_game(game: dict) -> str:
+    return game.get("slate_date") or (game.get("tip") or "")[:10]
 
 
 DIP_FLOOR = {"pts": 8, "pra": 10, "reb": 3.5, "ast": 3, "fg3m": 2, "stl": 1.5, "blk": 1.5}
@@ -827,6 +1172,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
         spread = game.get("spread")
         matchup = f"{game.get('away')} at {game.get('home')}"
         missing = _missing_production(game, history)
+        slate = game.get("slate_date") or ""
         for row in game.get("rows") or []:
             if row.get("avail") == "out":
                 continue
@@ -835,7 +1181,19 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
             starter = bool(row.get("starter") or row.get("role") == "starter")
             team = row.get("team") or ""
             night = _game_night(game, team)
-            context = {"starter": starter, "spread": spread, "team": team}
+            opp_abbr = game.get("home") if team == game.get("away") else game.get("away")
+            opp_id = _opponent_id_from_game(game, team, history)
+            context = {
+                "starter": starter,
+                "spread": spread,
+                "team": team,
+                "opp_id": opp_id,
+                "opp_abbr": opp_abbr,
+                "slate": slate or _slate_from_game(game),
+                "all_history": history,
+                "team_record": night.get("record") or "",
+                "opp_record": night.get("opp_record") or "",
+            }
             pause = points_pause(prior)
             if pause:
                 pauses.append(_person(row, matchup, {"detail": pause}))
@@ -871,7 +1229,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
             for code in ("reb", "stl", "pts", "pra", "fg3m", "ast"):
                 posted, opened = _posted_line(row, code)
                 if code in HOT_CODES and posted is not None and row.get("avail") != "risk":
-                    heat = hot_night(prior, code, posted, starter=starter)
+                    heat = hot_night(prior, code, posted, **{**context, "starter": starter})
                     if heat:
                         heats.append(_person(row, matchup, {**heat, **night}))
                 cap = market_cap(prior, code, **context)
@@ -882,6 +1240,10 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                     decision = evaluate_line(code, posted, opened, prior, **context)
                 ready = bool(decision and decision["star"])
                 note = _card_note(code, cap, posted, opened, ready, prior)
+                if ready and decision and decision.get("matchup"):
+                    note = f"{note} {decision['matchup']}"
+                elif cap.get("matchup"):
+                    note = f"{note} {cap['matchup']}"
                 if row.get("avail") == "risk" and row.get("avail_note"):
                     label = row.get("avail_label") or "At risk"
                     note = f"{label}: {row['avail_note']}. {note}"
@@ -895,6 +1257,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                             "posted": posted,
                             "ready": ready,
                             "note": note,
+                            "matchup": (decision or cap).get("matchup") or "",
                         },
                     )
                 )
@@ -1137,7 +1500,15 @@ def _highest_half(profile: dict) -> float | None:
     return None
 
 
-def _why(code: str, line: float, open_line: float | None, profile: dict, margin: float) -> str:
+def _why(
+    code: str,
+    line: float,
+    open_line: float | None,
+    profile: dict,
+    margin: float,
+    *,
+    matchup: dict | None = None,
+) -> str:
     label = MARKET_LABEL.get(code, code)
     bits = [
         f"{label} clear star, weight {_number(MARKET_WEIGHT[code])}.",
@@ -1151,6 +1522,8 @@ def _why(code: str, line: float, open_line: float | None, profile: dict, margin:
     moved = _moved(line, open_line)
     if open_line is not None and moved > 0:
         bits.append(f"Opened {_number(open_line)} and has not risen by a point.")
+    if matchup and matchup.get("summary"):
+        bits.append(matchup["summary"])
     if code == "pts" and margin < 1:
         bits.append("Within a point of his average. Do not stack it. The make is the whole bet.")
     if code in {"pts", "pra"}:
@@ -1468,9 +1841,9 @@ def check() -> None:
         })
     over_call = project_call("pts", 17.5, None, steady)
     if not over_call or over_call["s"] != "O" or over_call["k"] != "strong":
-        raise SystemExit(f"a number under a steady 80% profile should be a strong over, got {over_call}")
+        raise SystemExit(f"a number under a steady clear profile should be a strong over, got {over_call}")
     soft = []
-    for index, points in enumerate((20, 20, 20, 20, 12, 20, 12, 20)):
+    for index, points in enumerate((20, 20, 20, 20, 12, 12, 12, 20)):
         soft.append({
             "game_id": f"m{index}",
             "slate_date": f"2026-10-{10 + index:02d}",
@@ -1485,7 +1858,7 @@ def check() -> None:
             "fgm": 8,
         })
     if project_call("pts", 15.0, None, soft):
-        raise SystemExit("a 75% clear rate should not get an over mark")
+        raise SystemExit("a sub-65% clear rate should not get an over mark")
     tossup = project_call("pts", 20.5, None, steady)
     if tossup:
         raise SystemExit("a number a half point over a flat average should stay unmarked")
@@ -1617,3 +1990,108 @@ def check() -> None:
         raise SystemExit("a line above the demonstrated high should stay unmarked")
     if hot_night(hot_games, "fg3m", 1.5, starter=True):
         raise SystemExit("threes stay off the hot-night gate")
+    # Season profile clears 5.5 boards; H2H vs SAC sits under that number.
+    h2h_rows = []
+    for index in range(8):
+        h2h_rows.append({
+            "game_id": f"m{index}",
+            "slate_date": f"2026-10-{index + 1:02d}",
+            "seconds": 32 * 60,
+            "pts": 14,
+            "reb": 8,
+            "ast": 3,
+            "fg3m": 1,
+            "stl": 1,
+            "blk": 0,
+            "fga": 12,
+            "opp_id": "other",
+            "opponent": "OTH",
+        })
+    for index, boards in enumerate((3, 2, 4)):
+        h2h_rows.append({
+            "game_id": f"msac{index}",
+            "slate_date": f"2026-10-{index + 20:02d}",
+            "seconds": 32 * 60,
+            "pts": 12,
+            "reb": boards,
+            "ast": 2,
+            "fg3m": 1,
+            "stl": 1,
+            "blk": 0,
+            "fga": 11,
+            "opp_id": "sac",
+            "opponent": "SAC",
+        })
+    for index in range(5):
+        h2h_rows.append({
+            "game_id": f"mlate{index}",
+            "slate_date": f"2026-11-{index + 1:02d}",
+            "seconds": 32 * 60,
+            "pts": 14,
+            "reb": 8,
+            "ast": 3,
+            "fg3m": 1,
+            "stl": 1,
+            "blk": 0,
+            "fga": 12,
+            "opp_id": "other",
+            "opponent": "OTH",
+        })
+    clean = evaluate_line("reb", 5.5, 5.5, h2h_rows)
+    if not clean or not clean["star"]:
+        raise SystemExit("season rebound profile should still star without the SAC matchup")
+    if evaluate_line("reb", 5.5, 5.5, h2h_rows, opp_id="sac", opp_abbr="SAC", slate="2026-11-20"):
+        raise SystemExit("H2H under the rebound number should block the star")
+    soak = {
+        "sabonis": [
+            {
+                "game_id": f"sab{index}",
+                "slate_date": f"2026-11-{index + 1:02d}",
+                "seconds": 34 * 60,
+                "team_id": "sac",
+                "team": "SAC",
+                "pts": 18,
+                "reb": 12,
+                "ast": 6,
+                "fg3m": 0,
+                "stl": 1,
+                "blk": 0,
+            }
+            for index in range(8)
+        ]
+    }
+    # Same season boards, no weak H2H sample — absorber alone should block.
+    season_only = [game for game in h2h_rows if game.get("opp_id") != "sac"]
+    blocked = matchup_equity(
+        "reb",
+        5.5,
+        season_only,
+        opp_id="sac",
+        opp_abbr="SAC",
+        slate="2026-11-20",
+        all_history=soak,
+    )
+    if not blocked.get("block"):
+        raise SystemExit("a Sabonis-level rebound absorber should block the matchup")
+    dog = matchup_equity(
+        "pts",
+        18.5,
+        h2h_rows,
+        spread="OTH -12.0",
+        team="MIN",
+        team_record="8-12",
+        opp_record="14-6",
+    )
+    if not dog.get("block"):
+        raise SystemExit("a heavy underdog volume over should block")
+    fav = matchup_equity(
+        "pts",
+        18.5,
+        h2h_rows,
+        spread="MIN -7.5",
+        team="MIN",
+        team_record="14-6",
+        opp_record="8-12",
+    )
+    if fav.get("boost", 0) <= 0:
+        raise SystemExit("a dominant favorite should gain matchup weight")

@@ -305,7 +305,7 @@ function paintBoard() {
   bar.append(heading, count, actions);
   const key = document.createElement("p");
   key.className = "keyline";
-  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 80% with the median over the number. Hover a mark for the reason.";
+  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate, including opponent H2H and role absorbers. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 65% with the median over the number. Hover a mark for the reason.";
   app.append(bar, key);
   if (state.day && state.day.card) app.append(formulaCard(state.day.card));
   let visible = 0;
@@ -1501,7 +1501,7 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "Calls are sorted strongest first. A star needs five prior games, an 80% clear rate, the last five median over the number, a cushion under 3.5, and a number that has not risen by a point. A filled O is that same strict profile and has cashed 59% of the time. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Bet that as a single. Assists at 3.5 and higher cashed 15 of 33 and do not star. An assist at 2.5 can star and stays a single. The parlay is two rebounds or steals in two games. A day-to-day tag stays off it. Hot night is a separate upside look: starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, and a meaningful line floor. Points and PRA also need shot volume to hold. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. Pair those with clear stars when you want outsized margin. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
+  note.textContent = "Calls are sorted strongest first. A star needs five prior games, a 65% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team (Sabonis, Wembanyama) blocks. Favorites and better records get weight on scoring; heavy dogs stay off volume overs unless H2H carries them. A filled O is that same profile. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Bet that as a single. Assists at 3.5 and higher cashed 15 of 33 and do not star. An assist at 2.5 can star and stays a single. The parlay is two rebounds or steals in two games. A day-to-day tag stays off it. Hot night is a separate upside look: starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, a meaningful line floor, plus the same matchup screens. Points and PRA also need shot volume to hold. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. Pair those with clear stars when you want outsized margin. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
   section.append(note);
   const ticket = parlayLegs(stars);
   const ticketNote = ticket.length === 2
@@ -1548,7 +1548,7 @@ function formulaCard(card) {
   section.append(cardTable(
     "Clear stars",
     stars,
-    ["Player", "Game", "Record", "Spread", "Total", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Status"],
+    ["Player", "Game", "Record", "Spread", "Total", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Matchup", "Status"],
     (item) => {
       const span = statSpan(item.id, item.code, state.date);
       const night = nightContext(item);
@@ -1566,6 +1566,7 @@ function formulaCard(card) {
       span ? formatNumber(span.low) : "",
       span ? formatNumber(span.high) : "",
       item.posted == null ? "waiting" : formatNumber(item.posted),
+      item.matchup || "",
       threeNote(item) || item.note || "",
     ];
     },
@@ -1575,7 +1576,7 @@ function formulaCard(card) {
     section.append(cardTable(
       "Hot night",
       hotNights,
-      ["Player", "Game", "Record", "Spread", "Total", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Note"],
+      ["Player", "Game", "Record", "Spread", "Total", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Matchup", "Note"],
       (item) => {
         const night = nightContext(item);
         return [
@@ -1590,6 +1591,7 @@ function formulaCard(card) {
         formatNumber(item.ceil_z),
         formatNumber(item.coil),
         `${Math.round((item.clear_rate || 0) * 100)}%`,
+        item.matchup || "",
         item.why,
       ];
       },
