@@ -660,19 +660,19 @@ function paintPlayer() {
           ? `Last ${trend.n}: ${trend.hits} hit`
           : `Last ${trend.n} average ${trend.avg.toFixed(1)}`);
       }
-      if (upcoming) parts.push(`${shortDate(upcoming.date)} line ${formatNumber(upcoming.line)}`);
+      if (upcoming) parts.push(`${shortDate(upcoming.date)}${oppText(upcoming.opp)} line ${formatNumber(upcoming.line)}`);
       note.textContent = parts.join(" · ");
       card.append(note);
     }
     const readout = document.createElement("p");
     readout.className = "hover-readout";
     readout.textContent = upcoming
-      ? `${shortDate(upcoming.date)} line ${formatNumber(upcoming.line)} is the open point on the right.`
-      : "Hover a point to see the value.";
+      ? `${shortDate(upcoming.date)}${oppText(upcoming.opp)} line ${formatNumber(upcoming.line)} is the open point on the right.`
+      : "Hover a point to see the value and opponent.";
     if (market.code !== "dd" && market.code !== "first" && (series.length || upcoming)) {
-      card.append(lineChart(series, trend ? trend.avg : null, readout, upcoming, {line: "line", actual: "actual"}));
+      card.append(lineChart(series, trend ? trend.avg : null, readout, upcoming, {line: "line", actual: "actual"}, null, state.playerId));
     }
-    card.append(readout, resultStrip(series, market.code, upcoming));
+    card.append(readout, resultStrip(series, market.code, upcoming, state.playerId));
     charts.append(card);
   });
   if (!charts.querySelector(".panel")) {
@@ -714,16 +714,31 @@ function appendMinutesChart(charts, series) {
   card.append(note);
   const readout = document.createElement("p");
   readout.className = "hover-readout";
-  readout.textContent = "Hover a point to see the minutes.";
+  readout.textContent = "Hover a point to see the minutes and opponent.";
   card.append(
-    lineChart(series, trend ? trend.avg : null, readout, null, {line: "expected", actual: "played"}, lastTen ? lastTen.avg : null),
+    lineChart(series, trend ? trend.avg : null, readout, null, {line: "expected", actual: "played"}, lastTen ? lastTen.avg : null, state.playerId),
     readout,
-    resultStrip(series, "min", null),
+    resultStrip(series, "min", null, state.playerId),
   );
   charts.append(card);
 }
 
-function lineChart(series, average, readout, upcoming, names, extra) {
+function opponentFor(playerId, date) {
+  if (!playerId || !date || !state.logs) return "";
+  const log = state.logs[playerId] || {};
+  if (log.opp && log.opp[date]) return log.opp[date];
+  const box = log.box || [];
+  for (let index = box.length - 1; index >= 0; index -= 1) {
+    if (box[index][0] === date && box[index][9]) return box[index][9];
+  }
+  return "";
+}
+
+function oppText(opp) {
+  return opp ? ` vs ${opp}` : "";
+}
+
+function lineChart(series, average, readout, upcoming, names, extra, playerId) {
   const lineName = (names && names.line) || "line";
   const actualName = (names && names.actual) || "actual";
   const values = [];
@@ -738,35 +753,49 @@ function lineChart(series, average, readout, upcoming, names, extra) {
   if (upcoming) values.push(upcoming.line);
   const svg = svgEl("svg");
   svg.classList.add("chart");
-  svg.setAttribute("viewBox", "0 0 640 140");
+  svg.setAttribute("viewBox", "0 0 640 168");
   const count = series.length + (upcoming ? 1 : 0);
   if (values.length < 2 || count < 1) return svg;
   const low = Math.min(...values);
   const high = Math.max(...values);
   const width = 640;
-  const height = 140;
+  const height = 168;
+  const top = 12;
+  const bottom = 36;
   const step = count === 1 ? 0 : (width - 24) / (count - 1);
   const yFor = (value) => {
-    if (high === low) return height / 2;
-    return height - 16 - ((value - low) / (high - low)) * (height - 32);
+    if (high === low) return (top + height - bottom) / 2;
+    return height - bottom - ((value - low) / (high - low)) * (height - top - bottom);
   };
   const line = [];
   const actual = [];
   const dots = [];
+  const labelEvery = count > 14 ? 2 : 1;
   series.forEach((row, index) => {
     const x = 12 + index * step;
+    const opp = opponentFor(playerId, row[0]);
     if (row[1] !== null && row[1] !== "") {
       const y = yFor(Number(row[1]));
       line.push(`${x},${y}`);
-      dots.push(dot(x, y, paintColor("--accent"), `${shortDate(row[0])} ${lineName} ${formatNumber(row[1])}`, readout));
+      dots.push(dot(x, y, paintColor("--accent"), `${shortDate(row[0])}${oppText(opp)} ${lineName} ${formatNumber(row[1])}`, readout));
     }
     if (row[3] !== null && row[3] !== undefined && row[3] !== "") {
       const y = yFor(Number(row[3]));
       actual.push(`${x},${y}`);
       const detail = row[1] !== null && row[1] !== ""
-        ? `${shortDate(row[0])} ${actualName} ${formatNumber(row[3])}, ${lineName} ${formatNumber(row[1])}`
-        : `${shortDate(row[0])} ${actualName} ${formatNumber(row[3])}`;
+        ? `${shortDate(row[0])}${oppText(opp)} ${actualName} ${formatNumber(row[3])}, ${lineName} ${formatNumber(row[1])}`
+        : `${shortDate(row[0])}${oppText(opp)} ${actualName} ${formatNumber(row[3])}`;
       dots.push(dot(x, y, paintColor("--ink"), detail, readout));
+    }
+    if (index % labelEvery === 0 || index === count - 1 - (upcoming ? 1 : 0)) {
+      const label = svgEl("text");
+      label.setAttribute("x", String(x));
+      label.setAttribute("y", String(height - 12));
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("fill", paintColor("--muted"));
+      label.setAttribute("font-size", "10");
+      label.textContent = opp || shortDate(row[0]).split(" ")[1] || "";
+      svg.append(label);
     }
   });
   if (upcoming) {
@@ -780,9 +809,18 @@ function lineChart(series, average, readout, upcoming, names, extra) {
     ring.setAttribute("fill", paintColor("--surface"));
     ring.setAttribute("stroke", paintColor("--accent"));
     ring.setAttribute("stroke-width", "2");
-    const label = `${shortDate(upcoming.date)} line ${formatNumber(upcoming.line)}, not played`;
+    const opp = upcoming.opp || "";
+    const label = `${shortDate(upcoming.date)}${oppText(opp)} line ${formatNumber(upcoming.line)}, not played`;
     dots.push(ring);
     dots.push(dot(x, y, paintColor("--accent"), label, readout));
+    const axis = svgEl("text");
+    axis.setAttribute("x", String(x));
+    axis.setAttribute("y", String(height - 12));
+    axis.setAttribute("text-anchor", "middle");
+    axis.setAttribute("fill", paintColor("--accent"));
+    axis.setAttribute("font-size", "10");
+    axis.textContent = opp || shortDate(upcoming.date).split(" ")[1] || "";
+    svg.append(axis);
   }
   if (line.length) svg.append(poly(line.join(" "), paintColor("--accent"), "4 4"));
   if (actual.length) svg.append(poly(actual.join(" "), paintColor("--ink"), ""));
@@ -1121,20 +1159,23 @@ function trailingAverage(series, code) {
   return { avg: total / finite.length, n: finite.length, hits: total };
 }
 
-function resultStrip(series, code, upcoming) {
+function resultStrip(series, code, upcoming, playerId) {
   const strip = document.createElement("div");
   strip.className = "strip";
   series.forEach((row) => {
     const button = document.createElement("button");
     button.type = "button";
     const mark = code === "min" ? null : (code === "dd" || code === "first" ? row[1] : row[4]);
-    button.textContent = shortDate(row[0]).split(" ")[1];
+    const opp = opponentFor(playerId, row[0]);
+    button.textContent = opp || shortDate(row[0]).split(" ")[1];
     if (code === "min") {
       button.classList.add("min");
-      button.title = `${row[0]} played ${formatNumber(row[3])}`;
+      button.title = `${row[0]}${oppText(opp)} played ${formatNumber(row[3])}`;
     } else {
       button.classList.add(mark === "o" || mark === "y" ? "hit" : "miss");
-      button.title = code === "dd" || code === "first" ? `${row[0]} ${mark}` : `${row[0]} line ${row[1]} actual ${row[3]}`;
+      button.title = code === "dd" || code === "first"
+        ? `${row[0]}${oppText(opp)} ${mark}`
+        : `${row[0]}${oppText(opp)} line ${row[1]} actual ${row[3]}`;
     }
     button.addEventListener("click", () => selectDate(row[0]));
     strip.append(button);
@@ -1143,8 +1184,9 @@ function resultStrip(series, code, upcoming) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "open-line";
-    button.textContent = shortDate(upcoming.date).split(" ")[1];
-    button.title = `${upcoming.date} line ${formatNumber(upcoming.line)}, not played`;
+    const opp = upcoming.opp || "";
+    button.textContent = opp || shortDate(upcoming.date).split(" ")[1];
+    button.title = `${upcoming.date}${oppText(opp)} line ${formatNumber(upcoming.line)}, not played`;
     button.addEventListener("click", () => selectDate(upcoming.date));
     strip.append(button);
   }
@@ -1187,7 +1229,8 @@ function openLine(playerId, code, series) {
       const prop = (row.props || []).find((item) => item.c === code && item.k !== "milestone" && item.line !== "");
       const line = prop ? Number(prop.line) : NaN;
       if (!Number.isFinite(line)) continue;
-      return { date, line, matchup: `${game.away} at ${game.home}` };
+      const opp = row.team === game.away ? game.home : row.team === game.home ? game.away : "";
+      return { date, line, opp, matchup: `${game.away} at ${game.home}` };
     }
   }
   return null;

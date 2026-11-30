@@ -468,9 +468,13 @@ def _attach_box_logs(logs, history) -> None:
             key=lambda row: (row["slate_date"] or "", row["tip_utc"] or "", row["game_id"] or ""),
         )
         series = []
+        opp = {}
         for row in ordered:
             if (row["seconds"] or 0) <= 0 or row["pts"] is None:
                 continue
+            opponent = row.get("opponent") or ""
+            if opponent and row.get("slate_date"):
+                opp[row["slate_date"]] = opponent
             series.append([
                 row["slate_date"],
                 row["pts"],
@@ -481,9 +485,13 @@ def _attach_box_logs(logs, history) -> None:
                 row["blk"],
                 row["fga"],
                 row["fg3a"],
+                opponent,
             ])
+        bucket = logs.setdefault(player_id, {})
         if series:
-            logs.setdefault(player_id, {})["box"] = series
+            bucket["box"] = series
+        if opp:
+            bucket["opp"] = opp
 
 
 def write_json(path, payload) -> None:
