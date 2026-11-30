@@ -24,9 +24,8 @@ const state = {
   edgeStat: "all",
   shares: null,
   shareTab: "charts",
-  shareStat: "all",
-  shareLines: { pts: true, reb: true, ast: true, pra: true },
-  shareChartPlayer: {},
+  shareStat: "pts",
+  sharePlayerOn: {},
   playerIndex: null,
   lookups: null,
 };
@@ -1809,11 +1808,15 @@ const SHARE_TABS = [
   ["opp", "Vs opponent"],
   ["absorb", "When out"],
 ];
-const SHARE_LINE_META = [
-  { code: "pts", label: "Points", color: "--accent" },
-  { code: "reb", label: "Rebounds", color: "--good" },
-  { code: "ast", label: "Assists", color: "--warn" },
-  { code: "pra", label: "PRA", color: "--ink" },
+const SHARE_STAT_OPTIONS = [
+  ["pts", "Points"],
+  ["reb", "Rebounds"],
+  ["ast", "Assists"],
+  ["pra", "PRA"],
+];
+const SHARE_PLAYER_COLORS = [
+  "#3c82f6", "#3dbe86", "#e2b15a", "#e36b6b", "#a78bfa",
+  "#22d3ee", "#f472b6", "#94a3b8", "#34d399", "#fbbf24",
 ];
 
 async function showShares() {
@@ -1829,20 +1832,30 @@ async function showShares() {
     app.append(note);
     return;
   }
-  tools.append(
-    labeled("Section", select(SHARE_TABS, state.shareTab || "proj", (value) => {
+  const chartMode = (state.shareTab || "charts") === "charts";
+  const toolsRow = [
+    labeled("Section", select(SHARE_TABS, state.shareTab || "charts", (value) => {
       state.shareTab = value;
       remember();
-      paintShares();
+      showShares();
     })),
-    labeled("Stat", select(
+  ];
+  if (chartMode) {
+    toolsRow.push(labeled("Stat", select(SHARE_STAT_OPTIONS, state.shareStat === "all" ? "pts" : state.shareStat, (value) => {
+      state.shareStat = value;
+      paintShares();
+    })));
+  } else {
+    toolsRow.push(labeled("Stat", select(
       [["all", "All"], ["pts", "Points"], ["reb", "Rebounds"], ["ast", "Assists"]],
       state.shareStat,
       (value) => {
         state.shareStat = value;
         paintShares();
       },
-    )),
+    )));
+  }
+  toolsRow.push(
     labeled("Team", teamSelect()),
     labeled("Player", input(state.query, "Search a player", (value) => {
       state.query = value;
@@ -1850,6 +1863,7 @@ async function showShares() {
       paintShares();
     })),
   );
+  tools.append(...toolsRow);
   paintShares();
 }
 
@@ -1883,6 +1897,8 @@ function paintShares() {
 
 function paintShareCharts(board) {
   const charts = board.charts || [];
+  const stat = state.shareStat === "all" ? "pts" : (state.shareStat || "pts");
+  const statLabel = (SHARE_STAT_OPTIONS.find((item) => item[0] === stat) || ["pts", "Points"])[1];
   const filtered = charts.filter((block) => !state.team || block.team === state.team);
   if (!filtered.length) {
     const empty = document.createElement("p");
@@ -1896,32 +1912,11 @@ function paintShareCharts(board) {
 
   const legend = document.createElement("section");
   legend.className = "panel";
-  legend.append(edgeHeading("Share vs opponent"));
+  legend.append(edgeHeading(`${statLabel} share by teammate`));
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "One chart per team. X is the opponent for each played game. Y is that player's cut of team points, rebounds, assists, and PRA. Toggle a line off to isolate a stat. Open rings are projected shares for upcoming games; filled points are finals. A new final adds the next point on the next refresh.";
+  note.textContent = "One chart per team. Each line is a teammate's cut of that counting stat. X is the opponent for each team game. Toggle players on or off to compare proportions. Open rings are projected shares for upcoming games; filled points are finals. A new final adds the next point on the next refresh.";
   legend.append(note);
-  const toggles = document.createElement("div");
-  toggles.className = "share-toggles";
-  SHARE_LINE_META.forEach((meta) => {
-    const label = document.createElement("label");
-    label.className = "share-toggle";
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = state.shareLines[meta.code] !== false;
-    box.addEventListener("change", () => {
-      state.shareLines[meta.code] = box.checked;
-      paintShares();
-    });
-    const swatch = document.createElement("span");
-    swatch.className = "share-swatch";
-    swatch.style.background = paintColor(meta.color);
-    const text = document.createElement("span");
-    text.textContent = meta.label;
-    label.append(box, swatch, text);
-    toggles.append(label);
-  });
-  legend.append(toggles);
   app.append(legend);
 
   const query = (state.query || "").toLowerCase();
@@ -1931,80 +1926,91 @@ function paintShareCharts(board) {
       players = players.filter((player) => player.name.toLowerCase().includes(query));
       if (!players.length) return;
     }
+    if (!state.sharePlayerOn[block.team]) state.sharePlayerOn[block.team] = {};
+    const onMap = state.sharePlayerOn[block.team];
+    // Default: top 5 by mean points share stay on.
+    players.forEach((player, index) => {
+      if (onMap[player.id] == null) onMap[player.id] = index < 5;
+    });
+
     const card = document.createElement("section");
     card.className = "panel share-chart-card";
     const heading = document.createElement("h2");
-    heading.textContent = block.team;
+    heading.textContent = `${block.team} · ${statLabel}`;
     card.append(heading);
 
-    const chosenId = state.shareChartPlayer[block.team] || (players[0] && players[0].id) || "";
-    const selected = players.find((player) => player.id === chosenId) || players[0];
-    if (!selected) return;
-    state.shareChartPlayer[block.team] = selected.id;
-
-    const toolsRow = document.createElement("div");
-    toolsRow.className = "share-chart-tools";
-    toolsRow.append(labeled("Player", select(
-      players.map((player) => [player.id, player.name]),
-      selected.id,
-      (value) => {
-        state.shareChartPlayer[block.team] = value;
+    const toggles = document.createElement("div");
+    toggles.className = "share-toggles";
+    players.forEach((player, index) => {
+      const color = SHARE_PLAYER_COLORS[index % SHARE_PLAYER_COLORS.length];
+      const label = document.createElement("label");
+      label.className = "share-toggle";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = onMap[player.id] !== false;
+      box.addEventListener("change", () => {
+        onMap[player.id] = box.checked;
         paintShares();
-      },
-    )));
-    card.append(toolsRow);
+      });
+      const swatch = document.createElement("span");
+      swatch.className = "share-swatch";
+      swatch.style.background = color;
+      const text = document.createElement("span");
+      text.textContent = player.name;
+      label.append(box, swatch, text);
+      toggles.append(label);
+    });
+    card.append(toggles);
 
+    const active = players.filter((player) => onMap[player.id] !== false);
     const readout = document.createElement("p");
     readout.className = "hover-readout";
-    readout.textContent = "Hover a point for the opponent and share.";
+    readout.textContent = "Hover a point for the opponent and each player's share.";
     const meta = document.createElement("p");
     meta.className = "card-note";
-    const upcomingCount = (selected.upcoming || []).length;
-    meta.textContent = upcomingCount
-      ? `${selected.games} finals · ${upcomingCount} projected game${upcomingCount === 1 ? "" : "s"} ahead`
-      : `${selected.games} finals · no upcoming projection yet`;
-    card.append(meta, shareRatioChart(selected, readout), readout);
+    const finals = (block.games || []).filter((game) => game.kind !== "proj").length;
+    const upcoming = (block.games || []).filter((game) => game.kind === "proj").length;
+    meta.textContent = upcoming
+      ? `${finals} finals · ${upcoming} projected · ${active.length} player line${active.length === 1 ? "" : "s"} on`
+      : `${finals} finals · ${active.length} player line${active.length === 1 ? "" : "s"} on`;
+    card.append(meta, teamShareChart(block, players, active, stat, statLabel, readout), readout);
     app.append(card);
   });
 }
 
-function shareRatioChart(player, readout) {
-  const actual = player.series || [];
-  const upcoming = player.upcoming || [];
-  const points = actual.concat(upcoming.map((item) => ({ ...item, projected: true })));
+function teamShareChart(block, players, active, stat, statLabel, readout) {
+  const games = block.games || [];
   const svg = svgEl("svg");
   svg.classList.add("chart", "share-chart");
-  svg.setAttribute("viewBox", "0 0 720 220");
+  svg.setAttribute("viewBox", "0 0 720 240");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${player.name} share ratios by opponent`);
+  svg.setAttribute("aria-label", `${block.team} ${statLabel} share by player`);
 
-  const active = SHARE_LINE_META.filter((meta) => state.shareLines[meta.code] !== false);
-  if (!points.length || !active.length) {
+  if (!games.length || !active.length) {
     const empty = svgEl("text");
     empty.setAttribute("x", "24");
-    empty.setAttribute("y", "112");
+    empty.setAttribute("y", "120");
     empty.setAttribute("fill", paintColor("--muted"));
-    empty.textContent = active.length ? "No games yet for this player." : "Turn on at least one line.";
+    empty.textContent = active.length ? "No games yet for this team." : "Turn on at least one player.";
     svg.append(empty);
     return svg;
   }
 
   const values = [];
-  points.forEach((point) => {
-    active.forEach((meta) => {
-      const value = Number(point[meta.code]);
-      if (Number.isFinite(value)) values.push(value);
+  active.forEach((player) => {
+    ((player.series && player.series[stat]) || []).forEach((value) => {
+      if (value != null && Number.isFinite(Number(value))) values.push(Number(value));
     });
   });
-  const low = Math.min(0, ...values);
-  const high = Math.max(0.05, ...values);
+  const low = 0;
+  const high = Math.max(0.08, ...(values.length ? values : [0.08]));
   const width = 720;
-  const height = 220;
+  const height = 240;
   const left = 44;
   const right = 16;
   const top = 18;
-  const bottom = 42;
-  const count = points.length;
+  const bottom = 48;
+  const count = games.length;
   const step = count === 1 ? 0 : (width - left - right) / (count - 1);
   const yFor = (value) => {
     if (high === low) return (top + height - bottom) / 2;
@@ -2012,7 +2018,7 @@ function shareRatioChart(player, readout) {
   };
   const xFor = (index) => left + index * step;
 
-  [0, 0.1, 0.2, 0.3, 0.4].filter((mark) => mark >= low && mark <= high + 0.0001).forEach((mark) => {
+  [0, 0.1, 0.2, 0.3, 0.4, 0.5].filter((mark) => mark <= high + 0.0001).forEach((mark) => {
     const y = yFor(mark);
     const guide = svgEl("line");
     guide.setAttribute("x1", String(left));
@@ -2033,42 +2039,75 @@ function shareRatioChart(player, readout) {
   });
 
   const labelEvery = count > 16 ? 2 : 1;
-  points.forEach((point, index) => {
+  games.forEach((game, index) => {
     if (index % labelEvery !== 0 && index !== count - 1) return;
     const label = svgEl("text");
     label.setAttribute("x", String(xFor(index)));
-    label.setAttribute("y", String(height - 14));
+    label.setAttribute("y", String(height - 16));
     label.setAttribute("text-anchor", "middle");
-    label.setAttribute("fill", point.projected ? paintColor("--accent") : paintColor("--muted"));
+    label.setAttribute("fill", game.kind === "proj" ? paintColor("--accent") : paintColor("--muted"));
     label.setAttribute("font-size", "11");
-    label.textContent = point.opp || shortDate(point.date);
+    label.textContent = game.opp || shortDate(game.date);
     svg.append(label);
   });
 
-  active.forEach((meta) => {
-    const color = paintColor(meta.color);
+  active.forEach((player) => {
+    const index = players.findIndex((item) => item.id === player.id);
+    const color = SHARE_PLAYER_COLORS[(index < 0 ? 0 : index) % SHARE_PLAYER_COLORS.length];
+    const series = (player.series && player.series[stat]) || [];
     const actualPts = [];
     const projPts = [];
-    points.forEach((point, index) => {
-      const value = Number(point[meta.code]);
-      if (!Number.isFinite(value)) return;
-      const x = xFor(index);
-      const y = yFor(value);
-      if (point.projected) projPts.push({ x, y, point, value });
-      else actualPts.push({ x, y, point, value });
+    series.forEach((value, gameIndex) => {
+      if (value == null || !Number.isFinite(Number(value))) return;
+      const point = {
+        x: xFor(gameIndex),
+        y: yFor(Number(value)),
+        value: Number(value),
+        game: games[gameIndex],
+      };
+      if (games[gameIndex] && games[gameIndex].kind === "proj") projPts.push(point);
+      else actualPts.push(point);
     });
-    if (actualPts.length) {
-      svg.append(poly(actualPts.map((item) => `${item.x},${item.y}`).join(" "), color, ""));
-    }
-    if (actualPts.length && projPts.length) {
-      const bridge = [actualPts[actualPts.length - 1], projPts[0]];
-      svg.append(poly(bridge.map((item) => `${item.x},${item.y}`).join(" "), color, "5 4"));
-    }
-    if (projPts.length > 1) {
-      svg.append(poly(projPts.map((item) => `${item.x},${item.y}`).join(" "), color, "5 4"));
-    }
+
+    const segments = [];
+    let current = [];
+    series.forEach((value, gameIndex) => {
+      if (value == null || !Number.isFinite(Number(value))) {
+        if (current.length) segments.push(current);
+        current = [];
+        return;
+      }
+      current.push({
+        x: xFor(gameIndex),
+        y: yFor(Number(value)),
+        projected: games[gameIndex] && games[gameIndex].kind === "proj",
+      });
+    });
+    if (current.length) segments.push(current);
+
+    segments.forEach((segment) => {
+      const solid = [];
+      const dashed = [];
+      segment.forEach((point, index) => {
+        if (point.projected) {
+          if (!dashed.length && solid.length) dashed.push(solid[solid.length - 1]);
+          dashed.push(point);
+        } else {
+          solid.push(point);
+        }
+      });
+      if (solid.length > 1) {
+        svg.append(poly(solid.map((item) => `${item.x},${item.y}`).join(" "), color, ""));
+      } else if (solid.length === 1 && dashed.length) {
+        // bridge handled via dashed start
+      }
+      if (dashed.length > 1) {
+        svg.append(poly(dashed.map((item) => `${item.x},${item.y}`).join(" "), color, "5 4"));
+      }
+    });
+
     actualPts.forEach((item) => {
-      const detail = `${shortDate(item.point.date)} vs ${item.point.opp}: ${meta.label} ${pctShare(item.value)}`;
+      const detail = `${block.team} ${shortDate(item.game.date)} vs ${item.game.opp}: ${player.name} ${statLabel} ${pctShare(item.value)}`;
       svg.append(dot(item.x, item.y, color, detail, readout));
     });
     projPts.forEach((item) => {
@@ -2079,7 +2118,7 @@ function shareRatioChart(player, readout) {
       ring.setAttribute("fill", paintColor("--surface"));
       ring.setAttribute("stroke", color);
       ring.setAttribute("stroke-width", "2");
-      const detail = `${shortDate(item.point.date)} vs ${item.point.opp} projected ${meta.label} ${pctShare(item.value)}${item.point.drivers ? ` · ${item.point.drivers}` : ""}`;
+      const detail = `${block.team} ${shortDate(item.game.date)} vs ${item.game.opp} projected: ${player.name} ${statLabel} ${pctShare(item.value)}`;
       const title = svgEl("title");
       title.textContent = detail;
       ring.append(title);

@@ -900,98 +900,87 @@ def _proj_payload(projections: list[dict]) -> dict:
 
 
 def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str, str]) -> list[dict]:
-    """One chart block per team: rotation players with actual + projected share points."""
-    by_player: dict[str, list] = defaultdict(list)
-    team_of: dict[str, str] = {}
+    """One chart per team: teammates aligned on the same game axis so shares can be compared."""
+    by_team_games: dict[str, dict] = defaultdict(dict)
+    by_team_player: dict[str, dict] = defaultdict(lambda: defaultdict(dict))
+    minutes: dict[str, list] = defaultdict(list)
+
     for row in shares:
-        by_player[row["player_id"]].append(row)
-        team_of[row["player_id"]] = row["team"]
+        team = row["team"]
+        key = (row["slate_date"], row["game_id"])
+        by_team_games[team][key] = {
+            "date": row["slate_date"],
+            "opp": row["opponent"],
+            "game_id": row["game_id"],
+            "kind": "actual",
+        }
+        by_team_player[team][row["player_id"]][key] = {
+            "pts": round(row["share_pts"], 4),
+            "reb": round(row["share_reb"], 4),
+            "ast": round(row["share_ast"], 4),
+            "pra": round(row["share_pra"], 4),
+        }
+        minutes[row["player_id"]].append((row.get("seconds") or 0) / 60)
 
-    proj_by_player: dict[str, list] = defaultdict(list)
+    proj_keys: dict[str, dict] = defaultdict(dict)
     for item in projections:
-        proj_by_player[item["player_id"]].append(item)
-        team_of[item["player_id"]] = item["team"]
-
-    teams: dict[str, list] = defaultdict(list)
-    for player_id, games in by_player.items():
-        if len(games) < 3:
-            continue
-        mean_pts = statistics.mean(game["share_pts"] for game in games)
-        mean_min = statistics.mean((game.get("seconds") or 0) / 60 for game in games)
-        if mean_pts < 0.05 and mean_min < 18:
-            continue
-        team = team_of.get(player_id) or games[0]["team"]
-        series = [
-            {
-                "date": game["slate_date"],
-                "opp": game["opponent"],
-                "home": game["home"],
-                "pts": round(game["share_pts"], 4),
-                "reb": round(game["share_reb"], 4),
-                "ast": round(game["share_ast"], 4),
-                "pra": round(game["share_pra"], 4),
-                "kind": "actual",
-            }
-            for game in games
-        ]
-        upcoming = [
-            {
-                "date": item["date"],
-                "opp": item["opponent"],
-                "pts": item["pts"],
-                "reb": item["reb"],
-                "ast": item["ast"],
-                "pra": item.get("pra") or 0,
-                "kind": "proj",
-                "drivers": item["drivers"],
-            }
-            for item in proj_by_player.get(player_id, [])
-        ]
-        teams[team].append(
-            {
-                "id": player_id,
-                "name": names.get(player_id) or player_id,
-                "games": len(games),
-                "mean_pts": round(mean_pts, 4),
-                "series": series,
-                "upcoming": upcoming,
-            }
-        )
-
-    # Include projected-only active players who cleared the roster filter via projections.
-    for player_id, items in proj_by_player.items():
-        if player_id in by_player:
-            continue
-        team = items[0]["team"]
-        if items[0]["pts"] < 0.05:
-            continue
-        teams[team].append(
-            {
-                "id": player_id,
-                "name": names.get(player_id) or player_id,
-                "games": 0,
-                "mean_pts": items[0]["pts"],
-                "series": [],
-                "upcoming": [
-                    {
-                        "date": item["date"],
-                        "opp": item["opponent"],
-                        "pts": item["pts"],
-                        "reb": item["reb"],
-                        "ast": item["ast"],
-                        "pra": item.get("pra") or 0,
-                        "kind": "proj",
-                        "drivers": item["drivers"],
-                    }
-                    for item in items
-                ],
-            }
-        )
+        team = item["team"]
+        key = (item["date"], item["game_id"])
+        proj_keys[team][key] = {
+            "date": item["date"],
+            "opp": item["opponent"],
+            "game_id": item["game_id"],
+            "kind": "proj",
+        }
+        by_team_player[team][item["player_id"]][key] = {
+            "pts": round(item["pts"], 4),
+            "reb": round(item["reb"], 4),
+            "ast": round(item["ast"], 4),
+            "pra": round(item.get("pra") or 0, 4),
+            "drivers": item["drivers"],
+        }
 
     chart_rows = []
-    for team in sorted(teams):
-        players = sorted(teams[team], key=lambda item: (-item["mean_pts"], item["name"]))
-        chart_rows.append({"team": team, "players": players[:12]})
+    for team in sorted(set(by_team_games) | set(proj_keys)):
+        actual_keys = sorted(by_team_games.get(team, {}), key=lambda item: (item[0], item[1]))
+        upcoming_keys = sorted(proj_keys.get(team, {}), key=lambda item: (item[0], item[1]))
+        axis = actual_keys + upcoming_keys
+        if not axis:
+            continue
+        games = [
+            (by_team_games[team] if key in by_team_games.get(team, {}) else proj_keys[team])[key]
+            for key in axis
+        ]
+
+        players = []
+        for player_id, points in by_team_player.get(team, {}).items():
+            actual_vals = [points[key]["pts"] for key in actual_keys if key in points]
+            if len(actual_vals) < 3 and not any(key in points for key in upcoming_keys):
+                continue
+            mean_pts = statistics.mean(actual_vals) if actual_vals else 0.0
+            mean_min = statistics.mean(minutes.get(player_id) or [0])
+            if mean_pts < 0.05 and mean_min < 18 and len(actual_vals) >= 3:
+                continue
+            if not actual_vals and max((points[key]["pts"] for key in upcoming_keys if key in points), default=0) < 0.05:
+                continue
+            series = {code: [] for code in CHART_STATS}
+            for key in axis:
+                point = points.get(key)
+                for code in CHART_STATS:
+                    series[code].append(None if point is None else point.get(code))
+            players.append(
+                {
+                    "id": player_id,
+                    "name": names.get(player_id) or player_id,
+                    "games": len(actual_vals),
+                    "mean_pts": round(mean_pts, 4),
+                    "series": series,
+                }
+            )
+        players = sorted(players, key=lambda item: (-item["mean_pts"], item["name"]))[:10]
+        if not players:
+            continue
+        chart_rows.append({"team": team, "games": games, "players": players})
     return chart_rows
 
 
