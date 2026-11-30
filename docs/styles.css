@@ -182,6 +182,56 @@ h2, h3 { margin: 0 0 10px; }
 
 .field input, .field select { min-width: 160px; color: var(--ink); }
 
+.player-search {
+  position: relative;
+  width: min(320px, 100%);
+}
+
+.player-search input {
+  width: 100%;
+  min-width: 220px;
+}
+
+.player-search-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.player-search-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.player-search-option:hover,
+.player-search-option.active {
+  background: var(--good-bg);
+}
+
+.player-search-option.on {
+  font-weight: 650;
+}
+
+.player-search-empty {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--muted);
+}
+
 .check {
   flex-direction: row;
   align-items: center;
@@ -565,6 +615,7 @@ ul { margin: 8px 0 0; padding-left: 18px; }
   .tabs button, .tabs a { flex: 0 0 auto; }
   .tools { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
   .field input, .field select, .check { width: 100%; min-width: 0; }
+  .player-search, .player-search input { width: 100%; min-width: 0; }
   .tools .field.wide, .check { grid-column: 1 / -1; }
   .check { padding-bottom: 0; }
   .game { padding: 12px; }

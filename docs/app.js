@@ -510,15 +510,114 @@ async function showPlayer() {
   }
   if (!state.season) state.season = await fetchJson("data/season.json");
   const people = state.season.players.slice().sort((left, right) => left.name.localeCompare(right.name));
-  tools.append(labeled("Player", select(people.map((player) => [player.id, `${player.team} ${player.name}`]), state.playerId, (value) => {
-    state.playerId = value;
-    state.chart = "";
-    remember();
-    paintPlayer();
-  })));
+  tools.append(labeled("Player", playerSearch(people), "wide"));
   await loadLineDays();
   if (state.view !== "player") return;
   paintPlayer();
+}
+
+function playerSearch(people) {
+  const wrap = document.createElement("div");
+  wrap.className = "player-search";
+  const field = document.createElement("input");
+  field.type = "search";
+  field.autocomplete = "off";
+  field.spellcheck = false;
+  field.placeholder = "Search a player";
+  const current = people.find((player) => player.id === state.playerId);
+  field.value = current ? `${current.team} ${current.name}` : "";
+  const list = document.createElement("div");
+  list.className = "player-search-list";
+  list.hidden = true;
+
+  const close = () => {
+    list.hidden = true;
+    list.replaceChildren();
+  };
+
+  const openMatches = (query) => {
+    const needle = query.trim().toLowerCase();
+    const matches = people
+      .filter((player) => {
+        if (!needle) return true;
+        const label = `${player.team} ${player.name}`.toLowerCase();
+        return label.includes(needle) || player.name.toLowerCase().includes(needle) || player.team.toLowerCase() === needle;
+      })
+      .slice(0, 12);
+    list.replaceChildren();
+    if (!matches.length) {
+      const empty = document.createElement("p");
+      empty.className = "player-search-empty";
+      empty.textContent = "No players match.";
+      list.append(empty);
+      list.hidden = false;
+      return;
+    }
+    matches.forEach((player, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "player-search-option";
+      if (player.id === state.playerId) button.classList.add("on");
+      if (index === 0) button.classList.add("active");
+      button.textContent = `${player.team} ${player.name}`;
+      button.addEventListener("mousedown", (event) => {
+        event.preventDefault();
+        pickPlayer(player);
+      });
+      list.append(button);
+    });
+    list.hidden = false;
+  };
+
+  const pickPlayer = (player) => {
+    state.playerId = player.id;
+    state.chart = "";
+    field.value = `${player.team} ${player.name}`;
+    close();
+    remember();
+    paintPlayer();
+  };
+
+  field.addEventListener("focus", () => {
+    openMatches(field.value === (current ? `${current.team} ${current.name}` : "") ? "" : field.value);
+    if (field.value && current && field.value === `${current.team} ${current.name}`) {
+      field.select();
+    }
+  });
+  field.addEventListener("input", () => openMatches(field.value));
+  field.addEventListener("keydown", (event) => {
+    const options = [...list.querySelectorAll(".player-search-option")];
+    if (!options.length && event.key !== "Escape") return;
+    const active = list.querySelector(".player-search-option.active");
+    const index = options.indexOf(active);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const next = options[Math.min(options.length - 1, Math.max(0, index) + 1)] || options[0];
+      options.forEach((item) => item.classList.remove("active"));
+      if (next) next.classList.add("active");
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = options[Math.max(0, index - 1)] || options[0];
+      options.forEach((item) => item.classList.remove("active"));
+      if (next) next.classList.add("active");
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const chosen = active || options[0];
+      if (!chosen) return;
+      const label = chosen.textContent;
+      const player = people.find((item) => `${item.team} ${item.name}` === label);
+      if (player) pickPlayer(player);
+    } else if (event.key === "Escape") {
+      close();
+      field.blur();
+    }
+  });
+  field.addEventListener("blur", () => {
+    window.setTimeout(close, 120);
+  });
+
+  wrap.append(field, list);
+  return wrap;
 }
 
 function paintPlayer() {
