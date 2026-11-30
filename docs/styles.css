@@ -591,3 +591,22 @@ td.edge-text, th.edge-text {
 .edge-play { color: var(--good); font-weight: 650; }
 
 .edge-short { color: var(--warn); }
+
+.share-together { color: var(--good); font-weight: 650; }
+
+.share-inverse { color: var(--warn); font-weight: 650; }
+
+.share-risk { color: var(--warn); }
+
+.share-read { max-width: 28rem; }
+
+.share-finding {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.share-finding h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}

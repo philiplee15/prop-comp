@@ -22,6 +22,9 @@ const state = {
   checking: false,
   edge: null,
   edgeStat: "all",
+  shares: null,
+  shareTab: "proj",
+  shareStat: "all",
   playerIndex: null,
   lookups: null,
 };
@@ -137,6 +140,11 @@ function readPath(raw) {
     state.view = "season";
   } else if (head === "edge") {
     state.view = "edge";
+  } else if (head === "shares") {
+    state.view = "shares";
+    if (parts[1] === "links" || parts[1] === "opp" || parts[1] === "absorb" || parts[1] === "proj" || parts[1] === "findings") {
+      state.shareTab = parts[1];
+    }
   } else if (head === "player") {
     state.view = "player";
     state.playerId = parts[1] || "";
@@ -172,6 +180,7 @@ function place() {
   let path = "/board";
   if (state.view === "season") path = "/season";
   else if (state.view === "edge") path = "/edge";
+  else if (state.view === "shares") path = `/shares/${state.shareTab || "proj"}`;
   else if (state.view === "player") {
     path = state.playerId ? `/player/${state.playerId}` : "/player";
     if (state.playerId && state.chart) path += `/${state.chart}`;
@@ -209,10 +218,11 @@ async function setView(view) {
   document.querySelectorAll("#tabs button").forEach((button) => {
     button.classList.toggle("on", button.dataset.view === view);
   });
-  dates.hidden = view === "season" || view === "player" || view === "edge";
+  dates.hidden = view === "season" || view === "player" || view === "edge" || view === "shares";
   if (view === "board") await showBoard();
   if (view === "season") await showSeason();
   if (view === "player") await showPlayer();
+  if (view === "shares") await showShares();
   if (view === "edge") await showEdge();
 }
 
@@ -1268,6 +1278,7 @@ function teamSelect() {
     remember();
     if (state.view === "board") paintBoard();
     if (state.view === "season") paintSeason();
+    if (state.view === "shares") paintShares();
   });
 }
 
@@ -1368,6 +1379,10 @@ function paintMeta() {
     document.title = `${name}${chart} · Prop Comp`;
   } else if (state.view === "season") {
     document.title = "Season · Prop Comp";
+  } else if (state.view === "shares") {
+    document.title = "Shares · Prop Comp";
+  } else if (state.view === "edge") {
+    document.title = "Edge · Prop Comp";
   } else {
     document.title = "Prop Comp";
   }
@@ -1784,6 +1799,297 @@ function svgEl(name) {
 }
 
 const EDGE_SLIPS = ["6-flex", "5-flex", "6-power", "5-power", "3-power", "4-power", "2-power"];
+const SHARE_TABS = [
+  ["proj", "Tonight"],
+  ["findings", "Findings"],
+  ["links", "Teammate links"],
+  ["opp", "Vs opponent"],
+  ["absorb", "When out"],
+];
+
+async function showShares() {
+  tools.replaceChildren();
+  app.textContent = "Loading team share mixes.";
+  try {
+    state.shares = await fetchJson("data/shares.json", true);
+  } catch (error) {
+    app.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "keyline";
+    note.textContent = "Share tables are not published yet. The next board sync will add them.";
+    app.append(note);
+    return;
+  }
+  tools.append(
+    labeled("Section", select(SHARE_TABS, state.shareTab || "proj", (value) => {
+      state.shareTab = value;
+      remember();
+      paintShares();
+    })),
+    labeled("Stat", select(
+      [["all", "All"], ["pts", "Points"], ["reb", "Rebounds"], ["ast", "Assists"]],
+      state.shareStat,
+      (value) => {
+        state.shareStat = value;
+        paintShares();
+      },
+    )),
+    labeled("Team", teamSelect()),
+    labeled("Player", input(state.query, "Search a player", (value) => {
+      state.query = value;
+      remember(true);
+      paintShares();
+    })),
+  );
+  paintShares();
+}
+
+function paintShares() {
+  const board = state.shares;
+  if (!board) return;
+  paintMeta();
+  app.replaceChildren();
+  const intro = document.createElement("section");
+  intro.className = "panel";
+  intro.append(edgeHeading("Team share of points, rebounds, assists"));
+  const note = document.createElement("p");
+  note.className = "card-note";
+  const counts = board.counts || {};
+  note.textContent = `Each number is a player's cut of his team's total that night, not the raw box alone. Backtested across ${counts.player_games || 0} player-games. ${counts.links || 0} teammate share links, ${counts.opponent_effects || 0} opponent shifts, ${counts.absence_effects || 0} absence absorptions, ${counts.projections || 0} upcoming projections. Updated ${stamp(board.generated_at)}.`;
+  intro.append(note);
+  const how = document.createElement("p");
+  how.className = "card-note";
+  how.textContent = "Projections start from season share, nudge for a significant opponent effect, add absorption when a teammate is tagged out, then renormalize so active players sum to 100% per stat. The mix should move with the opponent and who is available.";
+  intro.append(how);
+  app.append(intro);
+
+  const tab = state.shareTab || "proj";
+  if (tab === "findings") paintShareFindings(board);
+  else if (tab === "links") paintShareLinks(board);
+  else if (tab === "opp") paintShareOpp(board);
+  else if (tab === "absorb") paintShareAbsorb(board);
+  else paintShareProj(board);
+}
+
+function paintShareFindings(board) {
+  const section = document.createElement("section");
+  section.className = "panel";
+  section.append(edgeHeading("Strong patterns across the league"));
+  const findings = board.findings || [];
+  if (!findings.length) {
+    const empty = document.createElement("p");
+    empty.className = "card-note";
+    empty.textContent = "No strong patterns cleared the significance gates yet.";
+    section.append(empty);
+  } else {
+    findings.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "share-finding";
+      const title = document.createElement("h3");
+      title.textContent = `${item.title} (${item.count})`;
+      const detail = document.createElement("p");
+      detail.className = "card-note";
+      detail.textContent = item.detail;
+      card.append(title, detail);
+      section.append(card);
+    });
+  }
+  app.append(section);
+}
+
+function paintShareLinks(board) {
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap panel";
+  wrap.append(edgeHeading("Teammate share correlations"));
+  const table = document.createElement("table");
+  const head = document.createElement("tr");
+  ["Team", "Player A", "Player B", "Stat", "Games", "r", "Read"].forEach((label) => {
+    addCell(head, "th", label).classList.add("edge-text");
+  });
+  const thead = document.createElement("thead");
+  thead.append(head);
+  const tbody = document.createElement("tbody");
+  const rows = (board.links || []).filter((item) => shareMatches(item.team, `${item.a} ${item.b}`, item.stat));
+  rows.forEach((item) => {
+    const row = document.createElement("tr");
+    addCell(row, "td", item.team).classList.add("edge-text");
+    addCell(row, "td", item.a).classList.add("name");
+    addCell(row, "td", item.b).classList.add("name");
+    addCell(row, "td", item.stat_label || item.stat).classList.add("edge-text");
+    addCell(row, "td", String(item.games)).classList.add("edge-text");
+    const corr = addCell(row, "td", Number(item.r).toFixed(2));
+    corr.classList.add(item.r < 0 ? "share-inverse" : "share-together");
+    addCell(row, "td", item.read).classList.add("edge-text", "share-read");
+    tbody.append(row);
+  });
+  if (!rows.length) {
+    const row = document.createElement("tr");
+    const cell = addCell(row, "td", "No links match this filter.");
+    cell.colSpan = 7;
+    cell.classList.add("edge-text");
+    tbody.append(row);
+  }
+  table.append(thead, tbody);
+  wrap.append(table);
+  app.append(wrap);
+}
+
+function paintShareOpp(board) {
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap panel";
+  wrap.append(edgeHeading("Share vs a specific opponent"));
+  const table = document.createElement("table");
+  const head = document.createElement("tr");
+  ["Player", "Team", "Opp", "Stat", "Games", "Vs", "Else", "Δ", "z", "Read"].forEach((label) => {
+    addCell(head, "th", label).classList.add("edge-text");
+  });
+  const thead = document.createElement("thead");
+  thead.append(head);
+  const tbody = document.createElement("tbody");
+  const rows = (board.opponent || []).filter((item) => shareMatches(item.team, item.player, item.stat));
+  rows.forEach((item) => {
+    const row = document.createElement("tr");
+    addCell(row, "td", item.player).classList.add("name");
+    addCell(row, "td", item.team).classList.add("edge-text");
+    addCell(row, "td", item.opponent).classList.add("edge-text");
+    addCell(row, "td", item.stat_label || item.stat).classList.add("edge-text");
+    addCell(row, "td", String(item.games)).classList.add("edge-text");
+    addCell(row, "td", pctShare(item.share_vs)).classList.add("edge-text");
+    addCell(row, "td", pctShare(item.share_else)).classList.add("edge-text");
+    const delta = addCell(row, "td", signedPct(item.delta));
+    delta.classList.add(item.delta >= 0 ? "share-together" : "share-inverse");
+    addCell(row, "td", Number(item.z).toFixed(2)).classList.add("edge-text");
+    addCell(row, "td", item.read).classList.add("edge-text", "share-read");
+    tbody.append(row);
+  });
+  if (!rows.length) {
+    const row = document.createElement("tr");
+    const cell = addCell(row, "td", "No opponent effects match this filter.");
+    cell.colSpan = 10;
+    cell.classList.add("edge-text");
+    tbody.append(row);
+  }
+  table.append(thead, tbody);
+  wrap.append(table);
+  app.append(wrap);
+}
+
+function paintShareAbsorb(board) {
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap panel";
+  wrap.append(edgeHeading("Who takes share when a teammate sits"));
+  const table = document.createElement("table");
+  const head = document.createElement("tr");
+  ["Team", "Out", "Gainer", "Stat", "Out n", "In n", "Δ", "z", "Read"].forEach((label) => {
+    addCell(head, "th", label).classList.add("edge-text");
+  });
+  const thead = document.createElement("thead");
+  thead.append(head);
+  const tbody = document.createElement("tbody");
+  const rows = (board.absorb || []).filter((item) => shareMatches(item.team, `${item.out} ${item.gainer}`, item.stat));
+  rows.forEach((item) => {
+    const row = document.createElement("tr");
+    addCell(row, "td", item.team).classList.add("edge-text");
+    addCell(row, "td", item.out).classList.add("name");
+    addCell(row, "td", item.gainer).classList.add("name");
+    addCell(row, "td", item.stat_label || item.stat).classList.add("edge-text");
+    addCell(row, "td", String(item.games_out)).classList.add("edge-text");
+    addCell(row, "td", String(item.games_in)).classList.add("edge-text");
+    const delta = addCell(row, "td", signedPct(item.delta));
+    delta.classList.add(item.delta >= 0 ? "share-together" : "share-inverse");
+    addCell(row, "td", Number(item.z).toFixed(2)).classList.add("edge-text");
+    addCell(row, "td", item.read).classList.add("edge-text", "share-read");
+    tbody.append(row);
+  });
+  if (!rows.length) {
+    const row = document.createElement("tr");
+    const cell = addCell(row, "td", "No absence effects match this filter.");
+    cell.colSpan = 9;
+    cell.classList.add("edge-text");
+    tbody.append(row);
+  }
+  table.append(thead, tbody);
+  wrap.append(table);
+  app.append(wrap);
+}
+
+function paintShareProj(board) {
+  const projections = board.projections || {};
+  const dates = Object.keys(projections).sort();
+  if (!dates.length) {
+    const empty = document.createElement("p");
+    empty.className = "keyline";
+    empty.textContent = "No upcoming games to project yet.";
+    app.append(empty);
+    return;
+  }
+  dates.forEach((date) => {
+    let rows = projections[date] || [];
+    rows = rows.filter((item) => shareMatches(item.team, item.player, null));
+    if (state.shareStat !== "all") {
+      rows = rows.slice().sort((a, b) => (b[state.shareStat] || 0) - (a[state.shareStat] || 0));
+    }
+    const section = document.createElement("section");
+    section.className = "panel";
+    section.append(edgeHeading(`${longDate(date)} projected mix`));
+    if (!rows.length) {
+      const note = document.createElement("p");
+      note.className = "card-note";
+      note.textContent = "No projected players match this filter.";
+      section.append(note);
+      app.append(section);
+      return;
+    }
+    const table = document.createElement("table");
+    const head = document.createElement("tr");
+    ["Game", "Team", "Player", "Avail", "PTS", "REB", "AST", "Drivers"].forEach((label) => {
+      addCell(head, "th", label).classList.add("edge-text");
+    });
+    const thead = document.createElement("thead");
+    thead.append(head);
+    const tbody = document.createElement("tbody");
+    rows.forEach((item) => {
+      const row = document.createElement("tr");
+      addCell(row, "td", item.game).classList.add("edge-text");
+      addCell(row, "td", item.team).classList.add("edge-text");
+      addCell(row, "td", item.player).classList.add("name");
+      const avail = addCell(row, "td", item.avail || "");
+      avail.classList.add("edge-text");
+      if (item.avail === "risk") avail.classList.add("share-risk");
+      addCell(row, "td", pctShare(item.pts)).classList.add("edge-text");
+      addCell(row, "td", pctShare(item.reb)).classList.add("edge-text");
+      addCell(row, "td", pctShare(item.ast)).classList.add("edge-text");
+      addCell(row, "td", item.drivers || "").classList.add("edge-text", "share-read");
+      tbody.append(row);
+    });
+    table.append(thead, tbody);
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    wrap.append(table);
+    section.append(wrap);
+    app.append(section);
+  });
+}
+
+function shareMatches(team, name, stat) {
+  if (state.team && team !== state.team) return false;
+  if (state.query && !(name || "").toLowerCase().includes(state.query.toLowerCase())) return false;
+  if (stat && state.shareStat !== "all" && stat !== state.shareStat) return false;
+  return true;
+}
+
+function pctShare(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "";
+  return `${(number * 100).toFixed(1)}%`;
+}
+
+function signedPct(value) {
+  const number = Number(value) * 100;
+  if (!Number.isFinite(number)) return "";
+  const sign = number > 0 ? "+" : "";
+  return `${sign}${number.toFixed(1)}%`;
+}
 
 async function showEdge() {
   tools.replaceChildren();

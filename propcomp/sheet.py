@@ -45,6 +45,9 @@ def publish(conn) -> None:
     _write(SHEET / "grades.csv", _grade_rows(days))
     marked = _marked_pairs(days, pair_rows)
     _write_json(DOCS / "data" / "pairs.json", marked)
+    from propcomp.share import publish as publish_shares
+
+    publish_shares(conn)
     print(
         f"Sheet tables: {len(pair_rows) - 1} teammate pairs, "
         f"{len(list(SHEET.glob('*.csv')))} files"
@@ -86,12 +89,14 @@ def _days() -> list[dict]:
 
 
 def _guide() -> list[list]:
+    from propcomp.share import guide_rows
+
     return [
         ["Topic", "Meaning", "What to do"],
         [
             "Where this comes from",
             "These tabs are rewritten when the board syncs. Open the tab, filter a column, and the rows match the site.",
-            "Use Board for tonight's card. Use Lines to search a player or filter Hot night / Heat. Use Logs for the box score. Use Pairs before you stack teammates.",
+            "Use Board for tonight's card. Use Lines to search a player or filter Hot night / Heat. Use Logs for the box score. Use Pairs before you stack teammates. Use Shares for points/rebounds/assists mix and Share proj for tonight's projected cut.",
         ],
         [
             "Mean and median",
@@ -178,7 +183,7 @@ def _guide() -> list[list]:
             "Every prior game vs this opponent feeds H2H. Role leaders on the other team (rebounds, assists) are checked against his recent average. Team spread and entering records mark dominant vs dog scripts. History covers upsets when H2H still clears.",
             "Treat a matchup block as final. Prefer overs where H2H and role equity line up with the number.",
         ],
-    ]
+    ] + guide_rows()
 
 
 def _grade_rows(days: list[dict]) -> list[list]:
