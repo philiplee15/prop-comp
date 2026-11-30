@@ -277,13 +277,10 @@ async function showBoard() {
   app.textContent = "Loading this slate.";
   const date = state.date;
   const logsPromise = state.logs ? Promise.resolve(state.logs) : fetchJson("data/logs.json");
-  const pairsPromise = state.pairs ? Promise.resolve(state.pairs) : fetchJson("data/pairs.json").catch(() => ({}));
   const loaded = state.liveDays[date] || await fetchJson(`data/days/${date}.json`);
   const logs = await logsPromise;
-  const pairs = await pairsPromise;
   if (state.date !== date || state.view !== "board") return;
   state.logs = logs;
-  state.pairs = pairs;
   if (!state.liveDays[date]) state.liveDays[date] = loaded;
   state.day = state.liveDays[date];
   paintBoard();
@@ -316,7 +313,7 @@ function paintBoard() {
   bar.append(heading, count, actions);
   const key = document.createElement("p");
   key.className = "keyline";
-  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate, including opponent H2H and role absorbers. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 65% with the median over the number. Hover a mark for the reason.";
+  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate, including opponent H2H and role absorbers. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 65% with the median over the number. Hover a mark for the reason. Hot night is a separate upside look next to clear stars.";
   app.append(bar, key);
   if (state.day && state.day.card) app.append(formulaCard(state.day.card));
   let visible = 0;
@@ -506,7 +503,7 @@ async function showPlayer() {
   tools.replaceChildren();
   if (!state.logs) {
     app.textContent = "Loading player logs.";
-    state.logs = await fetchJson("data/logs.json");
+    state.logs = await fetchJson("data/logs.json", true);
   }
   if (!state.season) state.season = await fetchJson("data/season.json");
   const people = state.season.players.slice().sort((left, right) => left.name.localeCompare(right.name));
@@ -725,11 +722,11 @@ function appendMinutesChart(charts, series) {
 
 function opponentFor(playerId, date) {
   if (!playerId || !date || !state.logs) return "";
-  const log = state.logs[playerId] || {};
+  const log = state.logs[String(playerId)] || state.logs[playerId] || {};
   if (log.opp && log.opp[date]) return log.opp[date];
   const box = log.box || [];
   for (let index = box.length - 1; index >= 0; index -= 1) {
-    if (box[index][0] === date && box[index][9]) return box[index][9];
+    if (String(box[index][0]) === String(date) && box[index][9]) return box[index][9];
   }
   return "";
 }
@@ -787,14 +784,14 @@ function lineChart(series, average, readout, upcoming, names, extra, playerId) {
         : `${shortDate(row[0])}${oppText(opp)} ${actualName} ${formatNumber(row[3])}`;
       dots.push(dot(x, y, paintColor("--ink"), detail, readout));
     }
-    if (index % labelEvery === 0 || index === count - 1 - (upcoming ? 1 : 0)) {
+    if ((index % labelEvery === 0 || index === series.length - 1) && opp) {
       const label = svgEl("text");
       label.setAttribute("x", String(x));
       label.setAttribute("y", String(height - 12));
       label.setAttribute("text-anchor", "middle");
       label.setAttribute("fill", paintColor("--muted"));
       label.setAttribute("font-size", "10");
-      label.textContent = opp || shortDate(row[0]).split(" ")[1] || "";
+      label.textContent = opp;
       svg.append(label);
     }
   });
@@ -809,18 +806,20 @@ function lineChart(series, average, readout, upcoming, names, extra, playerId) {
     ring.setAttribute("fill", paintColor("--surface"));
     ring.setAttribute("stroke", paintColor("--accent"));
     ring.setAttribute("stroke-width", "2");
-    const opp = upcoming.opp || "";
+    const opp = upcoming.opp || opponentFor(playerId, upcoming.date) || "";
     const label = `${shortDate(upcoming.date)}${oppText(opp)} line ${formatNumber(upcoming.line)}, not played`;
     dots.push(ring);
     dots.push(dot(x, y, paintColor("--accent"), label, readout));
-    const axis = svgEl("text");
-    axis.setAttribute("x", String(x));
-    axis.setAttribute("y", String(height - 12));
-    axis.setAttribute("text-anchor", "middle");
-    axis.setAttribute("fill", paintColor("--accent"));
-    axis.setAttribute("font-size", "10");
-    axis.textContent = opp || shortDate(upcoming.date).split(" ")[1] || "";
-    svg.append(axis);
+    if (opp) {
+      const axis = svgEl("text");
+      axis.setAttribute("x", String(x));
+      axis.setAttribute("y", String(height - 12));
+      axis.setAttribute("text-anchor", "middle");
+      axis.setAttribute("fill", paintColor("--accent"));
+      axis.setAttribute("font-size", "10");
+      axis.textContent = opp;
+      svg.append(axis);
+    }
   }
   if (line.length) svg.append(poly(line.join(" "), paintColor("--accent"), "4 4"));
   if (actual.length) svg.append(poly(actual.join(" "), paintColor("--ink"), ""));
@@ -1167,7 +1166,7 @@ function resultStrip(series, code, upcoming, playerId) {
     button.type = "button";
     const mark = code === "min" ? null : (code === "dd" || code === "first" ? row[1] : row[4]);
     const opp = opponentFor(playerId, row[0]);
-    button.textContent = opp || shortDate(row[0]).split(" ")[1];
+    button.textContent = opp || "·";
     if (code === "min") {
       button.classList.add("min");
       button.title = `${row[0]}${oppText(opp)} played ${formatNumber(row[3])}`;
@@ -1184,8 +1183,8 @@ function resultStrip(series, code, upcoming, playerId) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "open-line";
-    const opp = upcoming.opp || "";
-    button.textContent = opp || shortDate(upcoming.date).split(" ")[1];
+    const opp = upcoming.opp || opponentFor(playerId, upcoming.date) || "";
+    button.textContent = opp || "·";
     button.title = `${upcoming.date}${oppText(opp)} line ${formatNumber(upcoming.line)}, not played`;
     button.addEventListener("click", () => selectDate(upcoming.date));
     strip.append(button);
@@ -1659,7 +1658,7 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "Calls are sorted strongest first. A star needs five prior games, a 65% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team (Sabonis, Wembanyama) blocks. Favorites and better records get weight on scoring; heavy dogs stay off volume overs unless H2H carries them. A filled O is that same profile. A filled U needs the minutes short on more than one of the last three games, with the number still up. A rebound or steal can still be a strong under after one short night when the number is at least a point above the recent average. One short night does not mark points, PRA, threes, or assists. Threes at 1.5 and up cashed 36 of 72 and do not star. A 0.5 three is one make: the clear rate means he made at least one, the 3.5 cushion does not bind, and that group cashed 19 of 29. Bet that as a single. Assists at 3.5 and higher cashed 15 of 33 and do not star. An assist at 2.5 can star and stays a single. The parlay is two rebounds or steals in two games. A day-to-day tag stays off it. Hot night is a separate upside look: starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, a meaningful line floor, plus the same matchup screens. Points and PRA also need shot volume to hold. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. Pair those with clear stars when you want outsized margin. Low and high are that stat over the last 10 played games, or fewer when that is all he has played. They do not move a star. A cold mark means the last three games sit under his longer mean, the minutes and attempts held, and the posted number followed them down. That group cashed 13 of 23. It is a look, not a star. A half-point gap, a moved number, or a single spike does not get a mark. The arrow is a minute ramp. The ceiling is the pregame role and does not star the over. The bottom pair is an assist line that has lined up with a teammate's points. It is a stacking check, not a star.";
+  note.textContent = "A star needs five prior games, a 65% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes at 1.5 and up and assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. Hot night is a separate upside look for outsized margin next to clear stars.";
   section.append(note);
   const ticket = parlayLegs(stars);
   const ticketNote = ticket.length === 2
@@ -1686,22 +1685,6 @@ function formulaCard(card) {
     hint.className = "card-note";
     hint.textContent = ticketNote;
     section.lastChild.append(hint);
-  }
-  const calls = (card.calls || []).filter((item) => !assistOver(item));
-  if (calls.length) {
-    section.append(cardTable(
-      "Path calls",
-      calls,
-      ["Player", "Game", "Market", "Line", "Call", "Why"],
-      (item) => [
-        `${item.team} ${item.name}`,
-        item.game,
-        item.label,
-        item.line,
-        item.side === "U" ? "Under" : "Over",
-        item.why,
-      ],
-    ));
   }
   section.append(cardTable(
     "Clear stars",
@@ -1755,62 +1738,12 @@ function formulaCard(card) {
       },
     ));
   }
-  const coldLines = slateColdLines();
-  if (coldLines.length) {
-    section.append(cardTable(
-      "Cold lines",
-      coldLines,
-      ["Player", "Game", "Market", "Line", "Long mean", "Last 3", "Note"],
-      (item) => [
-        `${item.team} ${item.name}`,
-        item.game,
-        item.label,
-        item.line,
-        formatNumber(item.long),
-        formatNumber(item.short),
-        item.why,
-      ],
-    ));
-  }
-  if ((card.pauses || []).length) {
-    section.append(cardTable(
-      "Points paused",
-      card.pauses,
-      ["Player", "Game", "Why"],
-      (item) => [`${item.team} ${item.name}`, item.game, item.detail],
-    ));
-  }
-  if ((card.ramps || []).length) {
-    section.append(cardTable(
-      "Minute ramps",
-      card.ramps,
-      ["Player", "Game", "Lean"],
-      (item) => [`${item.team} ${item.name}`, item.game, item.detail],
-    ));
-  }
   if ((card.ceilings || []).length) {
     section.append(cardTable(
       "Pregame ceiling",
       card.ceilings,
       ["Player", "Game", "Score", "Inputs"],
       (item) => [`${item.team} ${item.name}`, item.game, formatNumber(item.score), item.detail],
-    ));
-  }
-  if ((card.held || []).length) {
-    section.append(cardTable(
-      "Held for the spread",
-      card.held,
-      ["Player", "Game", "Why"],
-      (item) => [`${item.team} ${item.name}`, item.game, item.detail],
-    ));
-  }
-  const pairs = ((state.pairs || {})[state.date] || []);
-  if (pairs.length) {
-    section.append(cardTable(
-      "Same-game pairs",
-      pairs,
-      ["Players", "Team", "Shared", "Check"],
-      (item) => [`${item.a} and ${item.b}`, item.team, String(item.games), item.detail],
     ));
   }
   return section;
