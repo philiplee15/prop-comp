@@ -610,3 +610,40 @@ td.edge-text, th.edge-text {
   margin: 0 0 6px;
   font-size: 1rem;
 }
+
+.share-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 10px;
+}
+
+.share-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+
+.share-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.share-chart-card h2 {
+  margin: 0 0 8px;
+}
+
+.share-chart-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+svg.chart.share-chart {
+  height: 220px;
+}

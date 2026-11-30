@@ -15,7 +15,8 @@ from zoneinfo import ZoneInfo
 
 EASTERN = ZoneInfo("America/New_York")
 STATS = ("pts", "reb", "ast")
-LABELS = {"pts": "Points", "reb": "Rebounds", "ast": "Assists"}
+CHART_STATS = ("pts", "reb", "ast", "pra")
+LABELS = {"pts": "Points", "reb": "Rebounds", "ast": "Assists", "pra": "PRA"}
 MIN_PAIR = 8
 MIN_OPP = 3
 MIN_ABSORB = 4
@@ -117,6 +118,7 @@ def publish(conn) -> dict:
             for item in conditioned[:60]
         ],
         "projections": _proj_payload(projections),
+        "charts": _chart_payload(shares, projections, names),
     }
     _write_json(DOCS / "data" / "shares.json", payload)
     print(
@@ -165,6 +167,11 @@ def _attach_shares(rows: list[dict]) -> list[dict]:
             item[code] = raw
             item[f"team_{code}"] = team
             item[f"share_{code}"] = (raw / team) if team else 0.0
+        pra = item["pts"] + item["reb"] + item["ast"]
+        team_pra = team_tot["pts"] + team_tot["reb"] + team_tot["ast"]
+        item["pra"] = pra
+        item["team_pra"] = team_pra
+        item["share_pra"] = (pra / team_pra) if team_pra else 0.0
         out.append(item)
     return out
 
@@ -491,20 +498,22 @@ def _corr_loose(left: list[float], right: list[float]) -> float | None:
 
 
 def _season_shares(shares: list[dict]) -> dict[str, dict]:
-    """player_id -> {pts: mean share, reb, ast, team_id, n}"""
-    buckets: dict[str, dict] = defaultdict(lambda: {"team_id": "", "n": 0, "pts": [], "reb": [], "ast": []})
+    """player_id -> {pts/reb/ast/pra mean share, team_id, n}"""
+    buckets: dict[str, dict] = defaultdict(
+        lambda: {"team_id": "", "n": 0, "pts": [], "reb": [], "ast": [], "pra": []}
+    )
     for row in shares:
         bucket = buckets[row["player_id"]]
         bucket["team_id"] = row["team_id"]
         bucket["n"] += 1
-        for code in STATS:
+        for code in CHART_STATS:
             bucket[code].append(row[f"share_{code}"])
     out = {}
     for player_id, bucket in buckets.items():
         out[player_id] = {
             "team_id": bucket["team_id"],
             "n": bucket["n"],
-            **{code: (statistics.mean(bucket[code]) if bucket[code] else 0.0) for code in STATS},
+            **{code: (statistics.mean(bucket[code]) if bucket[code] else 0.0) for code in CHART_STATS},
         }
     return out
 
@@ -590,6 +599,19 @@ def _project(conn, shares, absorb, opp, names, teams) -> list[dict]:
                     continue
                 for pid in raw:
                     raw[pid][code] = raw[pid][code] / total
+            # PRA share follows the three counting stats after each is renormalized.
+            for pid, vals in raw.items():
+                info = base.get(pid) or {}
+                bump = (
+                    (vals["pts"] - (info.get("pts") or 0))
+                    + (vals["reb"] - (info.get("reb") or 0))
+                    + (vals["ast"] - (info.get("ast") or 0))
+                ) / 3
+                vals["pra"] = max(0.0, (info.get("pra") or 0) + bump)
+            pra_total = sum(vals["pra"] for vals in raw.values())
+            if pra_total > 0:
+                for pid in raw:
+                    raw[pid]["pra"] = raw[pid]["pra"] / pra_total
             team = teams.get(team_id) or ""
             opponent = teams.get(opp_id) or ""
             game_label = f"{teams.get(game['away_id']) or '?'}@{teams.get(game['home_id']) or '?'}"
@@ -611,9 +633,11 @@ def _project(conn, shares, absorb, opp, names, teams) -> list[dict]:
                         "pts": round(raw[pid]["pts"], 4),
                         "reb": round(raw[pid]["reb"], 4),
                         "ast": round(raw[pid]["ast"], 4),
+                        "pra": round(raw[pid]["pra"], 4),
                         "base_pts": round((base.get(pid) or {}).get("pts") or 0, 4),
                         "base_reb": round((base.get(pid) or {}).get("reb") or 0, 4),
                         "base_ast": round((base.get(pid) or {}).get("ast") or 0, 4),
+                        "base_pra": round((base.get(pid) or {}).get("pra") or 0, 4),
                         "drivers": "; ".join(drivers.get(pid) or []) or "season share",
                     }
                 )
@@ -821,8 +845,8 @@ def _absorb_rows(absorb: list[dict]) -> list[list]:
 def _proj_rows(projections: list[dict]) -> list[list]:
     header = [
         "Date", "Game", "Team", "Opponent", "Player", "Avail", "Role",
-        "PTS share", "REB share", "AST share",
-        "Base PTS", "Base REB", "Base AST", "Drivers",
+        "PTS share", "REB share", "AST share", "PRA share",
+        "Base PTS", "Base REB", "Base AST", "Base PRA", "Drivers",
     ]
     rows = [header]
     for item in projections:
@@ -838,9 +862,11 @@ def _proj_rows(projections: list[dict]) -> list[list]:
                 _pct(item["pts"]),
                 _pct(item["reb"]),
                 _pct(item["ast"]),
+                _pct(item.get("pra")),
                 _pct(item["base_pts"]),
                 _pct(item["base_reb"]),
                 _pct(item["base_ast"]),
+                _pct(item.get("base_pra")),
                 item["drivers"],
             ]
         )
@@ -862,13 +888,111 @@ def _proj_payload(projections: list[dict]) -> dict:
                 "pts": item["pts"],
                 "reb": item["reb"],
                 "ast": item["ast"],
+                "pra": item.get("pra"),
                 "base_pts": item["base_pts"],
                 "base_reb": item["base_reb"],
                 "base_ast": item["base_ast"],
+                "base_pra": item.get("base_pra"),
                 "drivers": item["drivers"],
             }
         )
     return dict(by_date)
+
+
+def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str, str]) -> list[dict]:
+    """One chart block per team: rotation players with actual + projected share points."""
+    by_player: dict[str, list] = defaultdict(list)
+    team_of: dict[str, str] = {}
+    for row in shares:
+        by_player[row["player_id"]].append(row)
+        team_of[row["player_id"]] = row["team"]
+
+    proj_by_player: dict[str, list] = defaultdict(list)
+    for item in projections:
+        proj_by_player[item["player_id"]].append(item)
+        team_of[item["player_id"]] = item["team"]
+
+    teams: dict[str, list] = defaultdict(list)
+    for player_id, games in by_player.items():
+        if len(games) < 3:
+            continue
+        mean_pts = statistics.mean(game["share_pts"] for game in games)
+        mean_min = statistics.mean((game.get("seconds") or 0) / 60 for game in games)
+        if mean_pts < 0.05 and mean_min < 18:
+            continue
+        team = team_of.get(player_id) or games[0]["team"]
+        series = [
+            {
+                "date": game["slate_date"],
+                "opp": game["opponent"],
+                "home": game["home"],
+                "pts": round(game["share_pts"], 4),
+                "reb": round(game["share_reb"], 4),
+                "ast": round(game["share_ast"], 4),
+                "pra": round(game["share_pra"], 4),
+                "kind": "actual",
+            }
+            for game in games
+        ]
+        upcoming = [
+            {
+                "date": item["date"],
+                "opp": item["opponent"],
+                "pts": item["pts"],
+                "reb": item["reb"],
+                "ast": item["ast"],
+                "pra": item.get("pra") or 0,
+                "kind": "proj",
+                "drivers": item["drivers"],
+            }
+            for item in proj_by_player.get(player_id, [])
+        ]
+        teams[team].append(
+            {
+                "id": player_id,
+                "name": names.get(player_id) or player_id,
+                "games": len(games),
+                "mean_pts": round(mean_pts, 4),
+                "series": series,
+                "upcoming": upcoming,
+            }
+        )
+
+    # Include projected-only active players who cleared the roster filter via projections.
+    for player_id, items in proj_by_player.items():
+        if player_id in by_player:
+            continue
+        team = items[0]["team"]
+        if items[0]["pts"] < 0.05:
+            continue
+        teams[team].append(
+            {
+                "id": player_id,
+                "name": names.get(player_id) or player_id,
+                "games": 0,
+                "mean_pts": items[0]["pts"],
+                "series": [],
+                "upcoming": [
+                    {
+                        "date": item["date"],
+                        "opp": item["opponent"],
+                        "pts": item["pts"],
+                        "reb": item["reb"],
+                        "ast": item["ast"],
+                        "pra": item.get("pra") or 0,
+                        "kind": "proj",
+                        "drivers": item["drivers"],
+                    }
+                    for item in items
+                ],
+            }
+        )
+
+    chart_rows = []
+    for team in sorted(teams):
+        players = sorted(teams[team], key=lambda item: (-item["mean_pts"], item["name"]))
+        chart_rows.append({"team": team, "players": players[:12]})
+    return chart_rows
 
 
 def guide_rows() -> list[list]:
