@@ -2057,7 +2057,7 @@ function paintShareCharts(board) {
   legend.append(edgeHeading(`${statLabel} share by teammate`));
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "One chart per team. Each line is a teammate's cut of that counting stat. X is the opponent for each team game. Toggle players on or off to compare proportions. Open rings are projected shares for upcoming games; filled points are finals. A new final adds the next point on the next refresh.";
+  note.textContent = "One chart per team. Each line is a teammate's cut of that counting stat. X is the opponent for each team game. Hover a point for the raw count next to the share. Toggle players on or off to compare proportions. Open rings are projected shares for upcoming games; projected raw counts use that team's season-average total. A new final adds the next point on the next refresh.";
   legend.append(note);
   app.append(legend);
 
@@ -2197,6 +2197,7 @@ function teamShareChart(block, players, active, stat, statLabel, readout) {
     const index = players.findIndex((item) => item.id === player.id);
     const color = SHARE_PLAYER_COLORS[(index < 0 ? 0 : index) % SHARE_PLAYER_COLORS.length];
     const series = (player.series && player.series[stat]) || [];
+    const rawSeries = (player.raw && player.raw[stat]) || [];
     const actualPts = [];
     const projPts = [];
     series.forEach((value, gameIndex) => {
@@ -2205,6 +2206,7 @@ function teamShareChart(block, players, active, stat, statLabel, readout) {
         x: xFor(gameIndex),
         y: yFor(Number(value)),
         value: Number(value),
+        raw: rawSeries[gameIndex],
         game: games[gameIndex],
       };
       if (games[gameIndex] && games[gameIndex].kind === "proj") projPts.push(point);
@@ -2249,7 +2251,7 @@ function teamShareChart(block, players, active, stat, statLabel, readout) {
     });
 
     actualPts.forEach((item) => {
-      const detail = `${block.team} ${shortDate(item.game.date)} vs ${item.game.opp}: ${player.name} ${statLabel} ${pctShare(item.value)}`;
+      const detail = `${block.team} ${shortDate(item.game.date)} vs ${item.game.opp}: ${player.name} ${statLabel} ${shareWithRaw(item.value, item.raw)}`;
       svg.append(dot(item.x, item.y, color, detail, readout));
     });
     projPts.forEach((item) => {
@@ -2260,7 +2262,7 @@ function teamShareChart(block, players, active, stat, statLabel, readout) {
       ring.setAttribute("fill", paintColor("--surface"));
       ring.setAttribute("stroke", color);
       ring.setAttribute("stroke-width", "2");
-      const detail = `${block.team} ${shortDate(item.game.date)} vs ${item.game.opp} projected: ${player.name} ${statLabel} ${pctShare(item.value)}`;
+      const detail = `${block.team} ${shortDate(item.game.date)} vs ${item.game.opp} projected: ${player.name} ${statLabel} ${shareWithRaw(item.value, item.raw)}`;
       const title = svgEl("title");
       title.textContent = detail;
       ring.append(title);
@@ -2272,6 +2274,14 @@ function teamShareChart(block, players, active, stat, statLabel, readout) {
     });
   });
   return svg;
+}
+
+function shareWithRaw(share, raw) {
+  const pct = pctShare(share);
+  if (raw == null || raw === "" || !Number.isFinite(Number(raw))) return pct;
+  const number = Number(raw);
+  const count = Number.isInteger(number) ? String(number) : number.toFixed(1);
+  return `${count} (${pct})`;
 }
 
 function paintShareFindings(board) {

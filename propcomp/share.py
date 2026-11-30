@@ -899,11 +899,37 @@ def _proj_payload(projections: list[dict]) -> dict:
     return dict(by_date)
 
 
+def _team_avg_totals(shares: list[dict]) -> dict[str, dict]:
+    """Season average team counting totals, used to turn projected shares into raw counts."""
+    seen: dict[tuple, dict] = {}
+    for row in shares:
+        key = (row["team"], row["game_id"])
+        if key in seen:
+            continue
+        seen[key] = {
+            "pts": row["team_pts"],
+            "reb": row["team_reb"],
+            "ast": row["team_ast"],
+            "pra": row["team_pra"],
+        }
+    by_team: dict[str, list] = defaultdict(list)
+    for (team, _), totals in seen.items():
+        by_team[team].append(totals)
+    out = {}
+    for team, games in by_team.items():
+        out[team] = {
+            code: statistics.mean(game[code] for game in games) if games else 0.0
+            for code in CHART_STATS
+        }
+    return out
+
+
 def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str, str]) -> list[dict]:
     """One chart per team: teammates aligned on the same game axis so shares can be compared."""
     by_team_games: dict[str, dict] = defaultdict(dict)
     by_team_player: dict[str, dict] = defaultdict(lambda: defaultdict(dict))
     minutes: dict[str, list] = defaultdict(list)
+    team_avg = _team_avg_totals(shares)
 
     for row in shares:
         team = row["team"]
@@ -919,6 +945,10 @@ def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str,
             "reb": round(row["share_reb"], 4),
             "ast": round(row["share_ast"], 4),
             "pra": round(row["share_pra"], 4),
+            "pts_raw": row["pts"],
+            "reb_raw": row["reb"],
+            "ast_raw": row["ast"],
+            "pra_raw": row["pra"],
         }
         minutes[row["player_id"]].append((row.get("seconds") or 0) / 60)
 
@@ -926,6 +956,13 @@ def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str,
     for item in projections:
         team = item["team"]
         key = (item["date"], item["game_id"])
+        avg = team_avg.get(team) or {}
+        shares_point = {
+            "pts": round(item["pts"], 4),
+            "reb": round(item["reb"], 4),
+            "ast": round(item["ast"], 4),
+            "pra": round(item.get("pra") or 0, 4),
+        }
         proj_keys[team][key] = {
             "date": item["date"],
             "opp": item["opponent"],
@@ -933,10 +970,11 @@ def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str,
             "kind": "proj",
         }
         by_team_player[team][item["player_id"]][key] = {
-            "pts": round(item["pts"], 4),
-            "reb": round(item["reb"], 4),
-            "ast": round(item["ast"], 4),
-            "pra": round(item.get("pra") or 0, 4),
+            **shares_point,
+            "pts_raw": round(shares_point["pts"] * (avg.get("pts") or 0), 1),
+            "reb_raw": round(shares_point["reb"] * (avg.get("reb") or 0), 1),
+            "ast_raw": round(shares_point["ast"] * (avg.get("ast") or 0), 1),
+            "pra_raw": round(shares_point["pra"] * (avg.get("pra") or 0), 1),
             "drivers": item["drivers"],
         }
 
@@ -964,10 +1002,12 @@ def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str,
             if not actual_vals and max((points[key]["pts"] for key in upcoming_keys if key in points), default=0) < 0.05:
                 continue
             series = {code: [] for code in CHART_STATS}
+            raw = {code: [] for code in CHART_STATS}
             for key in axis:
                 point = points.get(key)
                 for code in CHART_STATS:
                     series[code].append(None if point is None else point.get(code))
+                    raw[code].append(None if point is None else point.get(f"{code}_raw"))
             players.append(
                 {
                     "id": player_id,
@@ -975,6 +1015,7 @@ def _chart_payload(shares: list[dict], projections: list[dict], names: dict[str,
                     "games": len(actual_vals),
                     "mean_pts": round(mean_pts, 4),
                     "series": series,
+                    "raw": raw,
                 }
             )
         players = sorted(players, key=lambda item: (-item["mean_pts"], item["name"]))[:10]
