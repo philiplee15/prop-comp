@@ -42,8 +42,8 @@ STAR_CODES = {code for code, weight in MARKET_WEIGHT.items() if weight > 0}
 
 POSITIONS = ("pg", "sg", "sf", "pf", "c")
 
-# Clear stars require a 75% season clear rate plus the cushion / matchup screens.
-CLEAR_RATE = 0.75
+# Clear stars require a 70% season clear rate plus the cushion / matchup screens.
+CLEAR_RATE = 0.70
 CUSHION_MAX = 4.5
 MOVE_MAX = 1.0
 SPIKE_GAP = 12.0
@@ -958,12 +958,12 @@ def project_call(
             f"({round(rate * 100)}%). The cushion is {_number(cushion)}. "
             "This strict over has cashed 59% of the time.",
         )]
-        return _call("O", "strong", bits, rows, code, _rank("O", "strong", rate, cushion, False))
+        return _call("O", "strong", bits, rows, code, _rank("O", "strong", rate, cushion, False), rate)
     if not role or not (price or board_night):
         return None
     strength = "strong" if any(weight >= 3 for weight, _text in role) or len(role) >= 2 else "lean"
     bits = list(role) + [(1, text) for text in price]
-    return _call("U", strength, bits, rows, code, _rank("U", strength, rate, gap, durable))
+    return _call("U", strength, bits, rows, code, _rank("U", strength, rate, gap, durable), rate)
 
 
 def _rank(side: str, strength: str, rate: float, separation: float, durable: bool) -> float:
@@ -975,7 +975,7 @@ def _rank(side: str, strength: str, rate: float, separation: float, durable: boo
     return round(base + durability + max(separation, 0) * 12 + (0.5 - rate) * 40, 1)
 
 
-def _call(side: str, strength: str, bits: list[tuple[int, str]], rows: list[dict], code: str, score: float) -> dict:
+def _call(side: str, strength: str, bits: list[tuple[int, str]], rows: list[dict], code: str, score: float, rate: float) -> dict:
     word = "Under" if side == "U" else "Over"
     tone = "strong" if strength == "strong" else "a lean"
     ordered = sorted(bits, key=lambda item: -abs(item[0]))
@@ -988,7 +988,7 @@ def _call(side: str, strength: str, bits: list[tuple[int, str]], rows: list[dict
         )
         dip_text = f" Recent deep dips on this stat: {shown}."
     why = f"{word}, {tone}. " + " ".join(text for _weight, text in ordered) + dip_text
-    return {"s": side, "k": strength, "why": why, "score": score}
+    return {"s": side, "k": strength, "why": why, "score": score, "rate": round(rate, 3)}
 
 
 def _minute_cut(rows: list[dict]) -> tuple[float, float] | None:
@@ -1261,7 +1261,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                     )
                 )
     stars = [item for item in stars if _show_on_card(item)]
-    stars.sort(key=lambda item: (not item.get("ready"), -item["weight"], -item["rate"], item["name"], item["code"]))
+    stars.sort(key=lambda item: (not item.get("ready"), -item["rate"], -item["weight"], item["name"], item["code"]))
     pauses.sort(key=lambda item: item["name"])
     ramps.sort(key=lambda item: item["name"])
     ceilings.sort(key=lambda item: (-item["score"], item["name"]))
@@ -1305,8 +1305,9 @@ def _strong_calls(games: list[dict]) -> list[dict]:
                     "line": prop.get("line") or "",
                     "why": call.get("why") or "",
                     "score": call.get("score") or 0,
+                    "rate": call.get("rate") or 0,
                 })
-    found.sort(key=lambda item: (-float(item.get("score") or 0), item.get("name") or "", item.get("label") or ""))
+    found.sort(key=lambda item: (-float(item.get("rate") or 0), -float(item.get("score") or 0), item.get("name") or "", item.get("label") or ""))
     return found[:40]
 
 
@@ -1857,7 +1858,7 @@ def check() -> None:
             "fgm": 8,
         })
     if project_call("pts", 15.0, None, soft):
-        raise SystemExit("a sub-75% clear rate should not get an over mark")
+        raise SystemExit("a sub-70% clear rate should not get an over mark")
     tossup = project_call("pts", 20.5, None, steady)
     if tossup:
         raise SystemExit("a number a half point over a flat average should stay unmarked")

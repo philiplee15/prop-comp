@@ -307,7 +307,7 @@ function paintBoard() {
   bar.append(heading, count, actions);
   const key = document.createElement("p");
   key.className = "keyline";
-  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate, including opponent H2H and role absorbers. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 75% with the median over the number. Hover a mark for the reason. Hot night is a separate upside look next to clear stars.";
+  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate, including opponent H2H and role absorbers. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 70% with the median over the number. Hover a mark for the reason. Hot night is a separate upside look next to clear stars.";
   app.append(bar, key);
   if (state.day && state.day.card) app.append(formulaCard(state.day.card));
   let visible = 0;
@@ -1598,7 +1598,23 @@ function postedStars(card) {
       };
     }
     return item;
+  }).slice().sort((left, right) => {
+    if (!!right.ready !== !!left.ready) return left.ready ? -1 : 1;
+    return (Number(right.rate || 0) - Number(left.rate || 0))
+      || (Number(right.weight || 0) - Number(left.weight || 0))
+      || String(left.name || "").localeCompare(String(right.name || ""))
+      || String(left.code || "").localeCompare(String(right.code || ""));
   });
+}
+
+function pathCalls(card) {
+  return (card.calls || [])
+    .filter((item) => !assistOver(item))
+    .slice()
+    .sort((left, right) => (Number(right.rate || 0) - Number(left.rate || 0))
+      || (Number(right.score || 0) - Number(left.score || 0))
+      || String(left.name || "").localeCompare(String(right.name || ""))
+      || String(left.label || "").localeCompare(String(right.label || "")));
 }
 
 function assistOver(item) {
@@ -1650,7 +1666,7 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "A star needs five prior games, a 75% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes at 1.5 and up and assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. Hot night is a separate upside look for outsized margin next to clear stars.";
+  note.textContent = "A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes at 1.5 and up and assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. Hot night is a separate upside look for outsized margin next to clear stars. Path calls and clear stars are sorted by clear rate, high to low.";
   section.append(note);
   const ticket = parlayLegs(stars);
   const ticketNote = ticket.length === 2
@@ -1677,6 +1693,23 @@ function formulaCard(card) {
     hint.className = "card-note";
     hint.textContent = ticketNote;
     section.lastChild.append(hint);
+  }
+  const calls = pathCalls(card);
+  if (calls.length) {
+    section.append(cardTable(
+      "Path calls",
+      calls,
+      ["Player", "Game", "Market", "Line", "Clear", "Call", "Why"],
+      (item) => [
+        `${item.team} ${item.name}`,
+        item.game,
+        item.label,
+        item.line,
+        `${Math.round(Number(item.rate || 0) * 100)}%`,
+        item.side === "U" ? "Under" : "Over",
+        item.why,
+      ],
+    ));
   }
   section.append(cardTable(
     "Clear stars",

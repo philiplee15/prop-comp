@@ -171,11 +171,11 @@ def _guide() -> list[list]:
         [
             "Hot night",
             "A separate upside look from clear stars. Starter, 30-minute base, stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, cushion not worse than a point under, either a wider season spread or a 2.5 SD ceiling, and a meaningful line floor (points 12, PRA 20, reb 5, ast 2.5, steals 1). Points and PRA also need recent shot volume to hold. Opponent H2H and role absorbers can block or boost. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167.",
-            "Use it next to clear stars when building a parlay. Scan Heat on Lines, or the Hot night section on Board. It is a look for an outsized clear, not a 75% gate.",
+            "Use it next to clear stars when building a parlay. Scan Heat on Lines, or the Hot night section on Board. It is a look for an outsized clear, not a 70% gate.",
         ],
         [
             "Clear stars",
-            "Five prior games, 75% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring.",
+            "Five prior games, 70% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring. Sorted by clear rate, high to low.",
             "Read Matchup on the board. A star that fails H2H or faces a role soaker stays off even when the season profile looks clean.",
         ],
         [
@@ -234,7 +234,8 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                 "", "", "",
                 item.get("label") or "", item.get("line") or "",
                 "Under" if item.get("side") == "U" else "Over",
-                shape["mean"], shape["median"], shape["skew"], shape["spread"], "",
+                shape["mean"], shape["median"], shape["skew"], shape["spread"],
+                _percent(item.get("rate")),
                 item.get("why") or "",
                 _last_minutes(history.get(item.get("id")) or [], slate),
                 *_extra(history.get(item.get("id")) or [], slate, _code(item.get("label")), item.get("line")),

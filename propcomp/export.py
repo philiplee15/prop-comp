@@ -784,24 +784,26 @@ def static_card(card: dict) -> str:
         parts.append("<h3>Path calls</h3>")
         parts.append(_card_table(
             card["calls"],
-            ["Player", "Market", "Line", "Call", "Why"],
+            ["Player", "Market", "Line", "Clear", "Call", "Why"],
             lambda item: [
                 f"{item['team']} {item['name']}",
                 item.get("label") or "",
                 str(item.get("line") or ""),
+                f"{round((item.get('rate') or 0) * 100)}%",
                 "Under" if item.get("side") == "U" else "Over",
                 item.get("why") or "",
             ],
         ))
     parts.append("<h3>Clear stars</h3>")
     parts.append(
-        "<p class=\"card-note\">A star needs five prior games, an 80% clear rate, "
-        "the last five median over the number, a cushion under 3.5, and a number that has not risen by a point. "
+        "<p class=\"card-note\">A star needs five prior games, a 70% clear rate, "
+        "the last five median over the number, a cushion under 4.5, and a number that has not risen by a point. "
         "Blocks are not starred. A 12-point spike or a shot-volume void pauses the next points star. "
         "A filled O is that strict profile. A U needs the minutes short on more than one recent game, "
         "or a rebound or steal number at least a point above the recent average. "
         "One short night does not mark points, PRA, threes, or assists. "
         "Assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. "
+        "Path calls and clear stars are sorted by clear rate, high to low. "
         "An arrow is a minute ramp, which is a lean, not a star.</p>"
     )
     parts.append(_card_table(
