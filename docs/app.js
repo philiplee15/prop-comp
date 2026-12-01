@@ -1175,6 +1175,12 @@ function resultStrip(series, code, upcoming, playerId) {
     if (code === "min") {
       button.classList.add("min");
       button.title = `${row[0]}${oppText(opp)} played ${formatNumber(row[3])}`;
+    } else if (!mark) {
+      // Box-score fill for a night with no graded main line.
+      button.classList.add("plain");
+      button.title = code === "dd" || code === "first"
+        ? `${row[0]}${oppText(opp)} no posted line`
+        : `${row[0]}${oppText(opp)} actual ${row[3]}, no posted line`;
     } else {
       button.classList.add(mark === "o" || mark === "y" ? "hit" : "miss");
       button.title = code === "dd" || code === "first"

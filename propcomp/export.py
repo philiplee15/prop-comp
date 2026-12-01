@@ -179,6 +179,7 @@ def build(conn) -> None:
         {"players": season_rows, "league": {code: dict(counts) for code, counts in league.items()}},
     )
     _attach_box_logs(logs, history)
+    _fill_core_logs_from_box(logs, history)
     write_json(DOCS / "data" / "logs.json", logs)
     write_snapshot(
         manifest,
@@ -492,6 +493,56 @@ def _attach_box_logs(logs, history) -> None:
             bucket["box"] = series
         if opp:
             bucket["opp"] = opp
+
+
+def _box_actual(row: dict, code: str):
+    if code == "pra":
+        pts, reb, ast = row.get("pts"), row.get("reb"), row.get("ast")
+        if pts is None or reb is None or ast is None:
+            return None
+        return pts + reb + ast
+    value = row.get(code)
+    return value if value is not None else None
+
+
+def _fill_core_logs_from_box(logs, history) -> None:
+    """Fill gaps in prop charts with box-score actuals for nights the book skipped.
+
+    Player charts are built from graded O/U lines. When DraftKings only posts
+    milestones (or nothing) for a market that night, that game used to drop out
+    of the series — and a zero night omitted makes the chart look healthier than
+    the box score. Backfill actuals with a null line/result so the point shows.
+    Only markets that already have at least one graded line are filled, so we
+    do not invent charts for markets the book never posted on the player.
+    """
+    for player_id, rows in history.items():
+        bucket = logs.get(player_id)
+        if not bucket:
+            continue
+        ordered = sorted(
+            rows,
+            key=lambda row: (row["slate_date"] or "", row["tip_utc"] or "", row["game_id"] or ""),
+        )
+        for code in CORE_OU:
+            series = bucket.get(code)
+            if not series:
+                continue
+            seen = {row[0] for row in series}
+            added = False
+            for row in ordered:
+                if (row["seconds"] or 0) <= 0 or row["pts"] is None:
+                    continue
+                slate = row.get("slate_date")
+                if not slate or slate in seen:
+                    continue
+                actual = _box_actual(row, code)
+                if actual is None:
+                    continue
+                series.append([slate, None, None, actual, None])
+                seen.add(slate)
+                added = True
+            if added:
+                series.sort(key=lambda item: item[0] or "")
 
 
 def write_json(path, payload) -> None:
