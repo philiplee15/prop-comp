@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from datetime import date
 
 FIELDS = {
     "pts": ("pts",),
@@ -80,6 +81,12 @@ HOT_MIN_CV = 0.18
 HOT_FGA_FLOOR = 12.0
 HOT_FGA_HOLD = 0.90
 HOT_HEAT_MARK = 0.70
+# Favored-side points leads: soft rest bias only. Nov 30, 2026 Joe + Murphy cleared on B2Bs.
+POINTS_LEAD_H2H_FLOOR = 0.90
+POINTS_LEAD_SHARE_HOLD = 0.85
+POINTS_LEAD_VACANCY_RATE = 0.35
+POINTS_LEAD_REST_BONUS = 1.5
+POINTS_LEAD_B2B_PENALTY = 2.0
 
 
 def stat_value(game: dict, code: str) -> float | None:
@@ -1160,6 +1167,319 @@ def vacancy_mass(missing_points: float, missing_rebounds: float) -> float:
     return max(0.0, min(1.0, score))
 
 
+def favored_points_leads(games: list[dict], history: dict[str, list[dict]]) -> list[dict]:
+    """Favored-team points overs ranked for parlays: P1 share/H2H, vacancy, soft rest bias."""
+    found = []
+    for game in games:
+        spread = game.get("spread")
+        away = game.get("away") or ""
+        home = game.get("home") or ""
+        away_s = team_spread(spread, away)
+        home_s = team_spread(spread, home)
+        if away_s is None or home_s is None:
+            continue
+        fav = away if away_s < home_s else home
+        dog = home if fav == away else away
+        fav_spread = away_s if fav == away else home_s
+        slate = game.get("slate_date") or _slate_from_game(game)
+        opp_id = _opponent_id_from_game(game, fav, history)
+        night = _game_night(game, fav)
+        matchup = f"{away} at {home}"
+        roster = [row for row in (game.get("rows") or []) if row.get("team") == fav]
+        scored = []
+        for row in roster:
+            prior = earlier_history(history.get(row.get("id")) or [], game)
+            rows = played_rows(prior)
+            values = [float(stat_value(item, "pts")) for item in rows if stat_value(item, "pts") is not None]
+            if len(values) < PRIOR_GAMES:
+                continue
+            h2h_vals = [
+                float(stat_value(item, "pts"))
+                for item in rows
+                if _same_opponent(item, opp_id, dog) and stat_value(item, "pts") is not None
+            ]
+            line = _points_line(row)
+            scored.append(
+                {
+                    "row": row,
+                    "id": row.get("id"),
+                    "name": row.get("name"),
+                    "prior": prior,
+                    "values": values,
+                    "h2h_vals": h2h_vals,
+                    "avg": mean(values),
+                    "med5": median(values[-5:]),
+                    "avg5": mean(values[-5:]),
+                    "line": line,
+                    "out": row.get("avail") == "out",
+                    "risk": row.get("avail") == "risk",
+                    "avail": row.get("avail") or "active",
+                    "rest_days": _rest_days(prior, slate),
+                }
+            )
+        scored.sort(key=lambda item: -(item["avg"] or 0))
+        if not scored:
+            continue
+        share = _team_points_shares(history, fav, slate)
+        share_h2h = _team_points_shares(history, fav, slate, opp_id=opp_id, opp_abbr=dog)
+        primary = scored[0]
+        secondary = scored[1] if len(scored) > 1 else None
+        available = [item for item in scored if not item["out"]]
+        if not available:
+            continue
+        targets: dict[str, tuple] = {}
+        lead = available[0]
+        if primary["out"]:
+            targets[lead["id"]] = ("P2_PROMOTED" if lead is secondary else "PX_PROMOTED", lead, True)
+        else:
+            targets[lead["id"]] = ("P1", lead, False)
+        if primary.get("risk") and secondary and not secondary["out"] and secondary["id"] not in targets:
+            targets[secondary["id"]] = ("P2_IF_P1_SITS", secondary, True)
+        if (
+            secondary
+            and not secondary["out"]
+            and primary["h2h_vals"]
+            and secondary["h2h_vals"]
+            and mean(secondary["h2h_vals"]) > mean(primary["h2h_vals"]) + 1.0
+        ):
+            prev = targets.get(secondary["id"])
+            if not prev or prev[0] == "P1":
+                targets[secondary["id"]] = ("P2_H2H_FLIP", secondary, True)
+        outs = [(item["name"], item["avg"] or 0.0) for item in scored if item["out"]]
+        missing = sum(avg for _, avg in outs)
+        for role, cand, green in targets.values():
+            line = cand["line"]
+            if line is None:
+                continue
+            overall = cand["avg"] or 0.0
+            h2h = mean(cand["h2h_vals"]) if cand["h2h_vals"] else None
+            bits = []
+            h2h_ok = True
+            if h2h is not None:
+                if h2h + 0.5 >= overall:
+                    bits.append(
+                        f"H2H {_number(h2h)} on/above season {_number(overall)} "
+                        f"({len(cand['h2h_vals'])} game{'s' if len(cand['h2h_vals']) != 1 else ''})"
+                    )
+                elif h2h >= overall * POINTS_LEAD_H2H_FLOOR:
+                    bits.append(f"H2H {_number(h2h)} near season {_number(overall)}")
+                else:
+                    h2h_ok = False
+                    bits.append(f"H2H soft {_number(h2h)} vs season {_number(overall)}")
+            else:
+                bits.append("No H2H sample — season and share only.")
+            sh = share.get(cand["id"])
+            sh_h = share_h2h.get(cand["id"])
+            share_ok = True
+            if sh is not None:
+                bits.append(f"season team-points share {round(sh * 100)}%")
+            if sh is not None and sh_h is not None:
+                ranks = sorted(share.items(), key=lambda item: -item[1])
+                h_ranks = sorted(share_h2h.items(), key=lambda item: -item[1])
+                rank = next(i for i, (pid, _) in enumerate(ranks) if pid == cand["id"])
+                h_rank = next((i for i, (pid, _) in enumerate(h_ranks) if pid == cand["id"]), 99)
+                bits.append(f"share vs {dog} {round(sh_h * 100)}% (#{h_rank + 1})")
+                if not (h_rank <= 1 or sh_h >= sh * POINTS_LEAD_SHARE_HOLD or sh_h >= 0.22):
+                    if h_rank > rank + 1 and sh_h < sh * 0.75:
+                        share_ok = False
+                        bits.append("share collapsed vs opponent")
+            if not h2h_ok and not green:
+                continue
+            if not share_ok and not green:
+                continue
+            bump = 0.0
+            for item in scored:
+                if not item["out"] or item["id"] == cand["id"]:
+                    continue
+                rate = POINTS_LEAD_VACANCY_RATE if (item["avg"] or 0) >= overall - 0.01 else 0.15
+                bump += rate * (item["avg"] or 0)
+            med5 = cand["med5"] or 0.0
+            avg5 = cand["avg5"] or 0.0
+            proj = overall + bump
+            margin_med = med5 - line
+            margin_h2h = (h2h - line) if h2h is not None else None
+            margin_proj = proj - line
+            margin_season = overall - line
+            healthy = (
+                margin_med >= 1.5
+                or (margin_h2h is not None and margin_h2h >= 2.0)
+                or margin_proj >= 2.5
+                or (avg5 - line >= 2.0 and margin_season >= -1.0)
+            )
+            if not healthy and green and margin_med >= 0.5:
+                healthy = True
+                bits.append("green-flag roster carries a thinner raw cushion")
+            if not healthy:
+                continue
+            if role in {"P2_PROMOTED", "PX_PROMOTED"}:
+                bits.insert(0, f"GREEN FLAG: {primary['name']} out — {cand['name']} is the points lead.")
+                green = True
+            elif role == "P2_IF_P1_SITS":
+                bits.insert(0, f"ALERT: {primary['name']} is day-to-day — {cand['name']} is next.")
+                green = True
+            elif role == "P2_H2H_FLIP":
+                bits.insert(
+                    0,
+                    f"H2H flip: {cand['name']} ({_number(mean(cand['h2h_vals']))}) "
+                    f"> {primary['name']} ({_number(mean(primary['h2h_vals']))}) vs {dog}.",
+                )
+                green = True
+            if bump >= 5:
+                out_text = ", ".join(f"{name} {_number(avg)}" for name, avg in outs[:3])
+                bits.append(f"vacancy bump ~+{_number(bump)} from outs ({out_text})")
+            rest_days = cand["rest_days"]
+            if rest_days == 0:
+                bits.append("back-to-back — soft rest bias only, not a hard block")
+            elif rest_days is not None and rest_days >= 1:
+                bits.append(f"{rest_days} day{'s' if rest_days != 1 else ''} rest")
+            clear = sum(1 for value in cand["values"] if value > line) / len(cand["values"])
+            h2h_clear = (
+                sum(1 for value in cand["h2h_vals"] if value > line) / len(cand["h2h_vals"])
+                if cand["h2h_vals"]
+                else None
+            )
+            score = 0.0
+            score += min(max(margin_med, 0.0), 10.0) * 2.0
+            score += min(max(margin_proj, 0.0), 12.0) * 1.5
+            if margin_h2h is not None:
+                score += min(max(margin_h2h, 0.0), 12.0) * 2.2
+            score += min(max(margin_season, 0.0), 6.0)
+            if green:
+                score += 5.0
+            if "PROMOTED" in role:
+                score += 8.0
+            if fav_spread is not None and fav_spread <= -6:
+                score += 2.0
+            if fav_spread is not None and fav_spread <= -10:
+                score += 2.0
+            if cand["risk"]:
+                score -= 4.0
+                bits.append("tagged day-to-day")
+            if sh_h is not None and sh is not None and sh_h >= sh:
+                score += 1.5
+            if clear >= 0.55:
+                score += 1.0
+            if h2h_clear is not None and h2h_clear >= 0.5:
+                score += 1.5
+            # Soft rest bias: prefer fresh legs when ranking parlays; never hard-block B2B.
+            if rest_days == 0:
+                score -= POINTS_LEAD_B2B_PENALTY
+            elif rest_days is not None and rest_days >= 1:
+                score += POINTS_LEAD_REST_BONUS
+                if rest_days >= 2:
+                    score += 0.5
+            tier = "A" if score >= 22 else "B" if score >= 12 else "C"
+            why = (
+                f"Favored points lead. {_number(line)} on {fav} ({spread}). "
+                f"Season {_number(overall)}, last-5 median {_number(med5)}, "
+                f"proj {_number(proj)}. "
+                + " ".join(bits)
+            )
+            found.append(
+                _person(
+                    cand["row"],
+                    matchup,
+                    {
+                        **night,
+                        "code": "pts",
+                        "label": "Points",
+                        "line": line,
+                        "avg": round(overall, 2),
+                        "median": round(med5, 2),
+                        "avg5": round(avg5, 2),
+                        "h2h_avg": round(h2h, 2) if h2h is not None else None,
+                        "h2h_n": len(cand["h2h_vals"]),
+                        "h2h_clear": round(h2h_clear, 3) if h2h_clear is not None else None,
+                        "proj": round(proj, 2),
+                        "share": round(sh * 100, 1) if sh is not None else None,
+                        "share_h2h": round(sh_h * 100, 1) if sh_h is not None else None,
+                        "clear_rate": round(clear, 3),
+                        "margin_med": round(margin_med, 2),
+                        "margin_proj": round(margin_proj, 2),
+                        "role": role,
+                        "green": green,
+                        "tier": tier,
+                        "rest_days": rest_days,
+                        "b2b": rest_days == 0,
+                        "missing": round(missing, 1),
+                        "score": round(score, 2),
+                        "primary": primary["name"],
+                        "primary_avail": primary["avail"],
+                        "detail": " ".join(bits),
+                        "why": why,
+                        "note": why,
+                    },
+                )
+            )
+    found.sort(
+        key=lambda item: (
+            -float(item.get("score") or 0),
+            1 if item.get("b2b") else 0,
+            item.get("name") or "",
+        )
+    )
+    for index, item in enumerate(found, start=1):
+        item["rank"] = index
+    return found
+
+
+def _points_line(row: dict) -> float | None:
+    posted, _opened = _posted_line(row, "pts")
+    return posted
+
+
+def _rest_days(prior: list[dict], slate: str | None) -> int | None:
+    if not slate:
+        return None
+    rows = played_rows(prior)
+    if not rows:
+        return None
+    last = rows[-1].get("slate_date") or ""
+    if not last:
+        return None
+    try:
+        gap = (date.fromisoformat(slate) - date.fromisoformat(last)).days - 1
+    except ValueError:
+        return None
+    return max(0, gap)
+
+
+def _team_points_shares(
+    history: dict[str, list[dict]],
+    team: str,
+    slate: str,
+    *,
+    opp_id: str | None = None,
+    opp_abbr: str | None = None,
+) -> dict[str, float]:
+    by_game: dict[tuple, list[tuple[str, float]]] = {}
+    for player_id, games in (history or {}).items():
+        for game in games:
+            if (game.get("slate_date") or "") >= slate:
+                continue
+            if game.get("team") != team:
+                continue
+            if opp_id or opp_abbr:
+                if not _same_opponent(game, opp_id, opp_abbr):
+                    continue
+            value = stat_value(game, "pts")
+            if value is None:
+                continue
+            key = (game.get("slate_date") or "", game.get("game_id") or "")
+            by_game.setdefault(key, []).append((player_id, float(value)))
+    shares: dict[str, list[float]] = {}
+    for items in by_game.values():
+        total = sum(points for _, points in items) or 1.0
+        for player_id, points in items:
+            shares.setdefault(player_id, []).append(points / total)
+    out = {}
+    for player_id, values in shares.items():
+        avg = mean(values)
+        if avg is not None:
+            out[player_id] = avg
+    return out
+
+
 def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
     stars = []
     pauses = []
@@ -1269,10 +1589,12 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
     heats.sort(key=lambda item: (-item.get("heat") or 0, item["name"], item.get("code") or ""))
     ready = sum(1 for item in stars if item.get("ready"))
     calls = _strong_calls(games)
+    points_leads = favored_points_leads(games, history)
     return {
         "summary": f"{ready} posted number{'s' if ready != 1 else ''} clear every gate.",
         "stars": stars,
         "calls": calls,
+        "points_leads": points_leads,
         "heats": heats[:24],
         "pauses": pauses,
         "ramps": ramps,
@@ -2095,3 +2417,70 @@ def check() -> None:
     )
     if fav.get("boost", 0) <= 0:
         raise SystemExit("a dominant favorite should gain matchup weight")
+    if _rest_days([{"slate_date": "2026-11-29", "seconds": 1800, "pts": 20}], "2026-11-30") != 0:
+        raise SystemExit("adjacent slate dates should count as a back-to-back")
+    if _rest_days([{"slate_date": "2026-11-28", "seconds": 1800, "pts": 20}], "2026-11-30") != 1:
+        raise SystemExit("a skipped day should count as one day of rest")
+    lead_game = {
+        "away": "DEN",
+        "home": "DET",
+        "away_id": "den",
+        "home_id": "det",
+        "spread": "DET -2.5",
+        "slate_date": "2026-11-30",
+        "away_record": "10-8",
+        "home_record": "12-6",
+        "rows": [
+            {
+                "id": "cade",
+                "name": "Cade Cunningham",
+                "team": "DET",
+                "avail": "out",
+                "starter": True,
+                "props": [],
+            },
+            {
+                "id": "joe",
+                "name": "Isaiah Joe",
+                "team": "DET",
+                "avail": "active",
+                "starter": True,
+                "props": [{"k": "ou", "c": "pts", "line": "15.5", "line_num": 15.5}],
+            },
+        ],
+    }
+    lead_history = {
+        "cade": [
+            {
+                "slate_date": f"2026-11-{index:02d}",
+                "seconds": 34 * 60,
+                "pts": 24,
+                "team": "DET",
+                "team_id": "det",
+                "opp_id": "orl",
+                "opponent": "ORL",
+                "game_id": f"cade{index}",
+            }
+            for index in range(10, 18)
+        ],
+        "joe": [
+            {
+                "slate_date": f"2026-11-{index:02d}",
+                "seconds": 30 * 60,
+                "pts": 14 if index < 15 else 22,
+                "team": "DET",
+                "team_id": "det",
+                "opp_id": "orl",
+                "opponent": "ORL",
+                "game_id": f"joe{index}",
+            }
+            for index in range(10, 18)
+        ],
+    }
+    # Last Joe game on Nov 29 so Nov 30 is a B2B; still promotes on vacancy.
+    lead_history["joe"][-1]["slate_date"] = "2026-11-29"
+    leads = favored_points_leads([lead_game], lead_history)
+    if not leads or leads[0]["name"] != "Isaiah Joe":
+        raise SystemExit(f"vacancy should promote the available points lead, got {leads}")
+    if not leads[0].get("green") or not leads[0].get("b2b"):
+        raise SystemExit("promoted lead on a B2B should stay green-flagged, not hard-blocked")

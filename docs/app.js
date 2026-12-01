@@ -988,6 +988,17 @@ function nightContext(item) {
   };
 }
 
+function slatePointsLeads(card) {
+  if (card && Array.isArray(card.points_leads) && card.points_leads.length) {
+    return card.points_leads.slice().sort((a, b) =>
+      (Number(a.rank) || 99) - (Number(b.rank) || 99)
+      || (Number(b.score) || 0) - (Number(a.score) || 0)
+      || String(a.name || "").localeCompare(String(b.name || ""))
+    );
+  }
+  return [];
+}
+
 function slateHotNights(card) {
   if (card && Array.isArray(card.heats) && card.heats.length) {
     return card.heats.slice().sort((a, b) => (b.heat - a.heat) || a.name.localeCompare(b.name));
@@ -1666,7 +1677,7 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes at 1.5 and up and assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. Hot night is a separate upside look for outsized margin next to clear stars. Path calls and clear stars are sorted by clear rate, high to low.";
+  note.textContent = "A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes at 1.5 and up and assists at 3.5 and higher do not star. The rebound/steal parlay is two legs in two games. Points leads is a separate favored-side points-over board for scoring parlays: season points lead on the favorite, H2H and team-points share vs tonight's opponent, vacancy when a primary is out, healthy median/H2H cushion, with rest as a soft ranking bias (back-to-backs are flagged, not auto-cut). Hot night is an upside look next to clear stars. Path calls and clear stars are sorted by clear rate, high to low.";
   section.append(note);
   const ticket = parlayLegs(stars);
   const ticketNote = ticket.length === 2
@@ -1737,6 +1748,48 @@ function formulaCard(card) {
     ];
     },
   ));
+  const pointsLeads = slatePointsLeads(card);
+  if (pointsLeads.length) {
+    section.append(cardTable(
+      "Points leads",
+      pointsLeads,
+      ["#", "Player", "Game", "Record", "Spread", "Line", "Med5", "H2H", "Share", "Proj", "Rest", "Tier", "Note"],
+      (item) => {
+        const night = nightContext(item);
+        const rest = item.b2b
+          ? "B2B"
+          : item.rest_days == null
+            ? ""
+            : item.rest_days === 0
+              ? "B2B"
+              : `${item.rest_days}d`;
+        return [
+          String(item.rank || ""),
+          `${item.team} ${item.name}`,
+          item.game,
+          night.records,
+          night.spread,
+          formatNumber(item.line),
+          formatNumber(item.median),
+          item.h2h_avg == null ? "—" : `${formatNumber(item.h2h_avg)} (${item.h2h_n || 0})`,
+          item.share == null ? "—" : `${formatNumber(item.share)}%`,
+          formatNumber(item.proj),
+          rest,
+          item.green ? `Green ${item.tier || ""}`.trim() : (item.tier || ""),
+          item.why || item.detail || "",
+        ];
+      },
+    ));
+    const leadHint = section.lastChild.querySelector(".card-note");
+    const leadNote = "Favored-team points overs for scoring parlays. Ranked best to worst. Rest is a soft bias — B2B is marked, not blocked.";
+    if (leadHint) leadHint.textContent = leadNote;
+    else {
+      const hint = document.createElement("p");
+      hint.className = "card-note";
+      hint.textContent = leadNote;
+      section.lastChild.append(hint);
+    }
+  }
   const hotNights = slateHotNights(card);
   if (hotNights.length) {
     section.append(cardTable(

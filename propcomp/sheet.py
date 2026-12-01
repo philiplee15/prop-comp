@@ -183,6 +183,11 @@ def _guide() -> list[list]:
             "Every prior game vs this opponent feeds H2H. Role leaders on the other team (rebounds, assists) are checked against his recent average. Team spread and entering records mark dominant vs dog scripts. History covers upsets when H2H still clears.",
             "Treat a matchup block as final. Prefer overs where H2H and role equity line up with the number.",
         ],
+        [
+            "Points leads",
+            "Favored-team points overs ranked for parlays. Takes the side laying points, keeps the season points lead (or promotes #2 when #1 is out / day-to-day), requires H2H on/near season average and a held team-points share vs tonight's opponent, then a healthy median / H2H / vacancy margin over the posted line. Rest is a soft bias: prefer fresh legs when ranking, but a back-to-back is not a hard block (Joe and Murphy cleared on B2Bs Nov 30).",
+            "Use the Points leads section on Board / the site card for points parlays. Green flag means a primary scorer is out or questionable. Rest and B2B show in the note.",
+        ],
     ] + guide_rows()
 
 
@@ -252,6 +257,28 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                 _percent(item.get("rate")), item.get("note") or "",
                 _last_minutes(history.get(item.get("id")) or [], slate),
                 *_extra(history.get(item.get("id")) or [], slate, item.get("code"), item.get("posted")),
+            ])
+        for item in card.get("points_leads") or []:
+            shape = _shape(history.get(item.get("id")) or [], slate, "pts")
+            call = item.get("tier") or "Look"
+            if item.get("green"):
+                call = f"Green {call}"
+            rows.append([
+                slate, "Points lead", item.get("game") or "", item.get("team") or "", item.get("name") or "",
+                item.get("records") or "", item.get("spread") or "",
+                item.get("total") if item.get("total") not in (None, "") else "",
+                "Points", item.get("line") if item.get("line") is not None else "",
+                call,
+                shape["mean"], shape["median"], shape["skew"], shape["spread"],
+                _percent(item.get("clear_rate")), item.get("why") or item.get("detail") or "",
+                _last_minutes(history.get(item.get("id")) or [], slate),
+                *_extra(
+                    history.get(item.get("id")) or [],
+                    slate,
+                    "pts",
+                    item.get("line"),
+                    starter=bool(item.get("starter")),
+                ),
             ])
         for item in card.get("heats") or []:
             shape = _shape(history.get(item.get("id")) or [], slate, item.get("code"))
