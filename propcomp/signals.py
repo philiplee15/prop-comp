@@ -22,9 +22,9 @@ FIELDS = {
 MARKET_WEIGHT = {
     "reb": 1.0,
     "stl": 0.95,
+    "fg3m": 0.85,
     "pts": 0.6,
     "pra": 0.4,
-    "fg3m": 0.25,
     "ast": 0.25,
     "blk": 0.0,
 }
@@ -1660,6 +1660,10 @@ def _show_on_card(item: dict) -> bool:
         return cap >= 4.5
     if code == "stl":
         return cap >= 1.5
+    # Keep threes on the radar even when the posted number is 1.5+ or rose off 0.5.
+    # Final parlay screening stays manual; Status lists the missed gates.
+    if code == "fg3m":
+        return True
     return False
 
 

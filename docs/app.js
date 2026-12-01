@@ -1715,6 +1715,46 @@ function postedStars(card) {
   });
 }
 
+function threesRoseFromOpen(item) {
+  return item
+    && item.code === "fg3m"
+    && !item.ready
+    && (item.missed || []).some((bit) => String(bit).includes("rose from open"));
+}
+
+function clearStarsForCard(card) {
+  const stars = postedStars(card);
+  const ready = stars.filter((item) => item.ready);
+  const readyThrees = ready.filter((item) => item.code === "fg3m");
+  const readyOther = ready.filter((item) => item.code !== "fg3m");
+  const rose = stars
+    .filter((item) => threesRoseFromOpen(item))
+    .slice()
+    .sort((left, right) => {
+      // Prefer the 0.5 → 1.5 one-make rises, then by clear rate at the 0.5 cap.
+      const leftOpen = String((left.missed || []).find((bit) => String(bit).includes("rose from open")) || "");
+      const rightOpen = String((right.missed || []).find((bit) => String(bit).includes("rose from open")) || "");
+      const leftHalf = leftOpen.includes("0.5 →") ? 1 : 0;
+      const rightHalf = rightOpen.includes("0.5 →") ? 1 : 0;
+      return (rightHalf - leftHalf)
+        || (Number(right.rate || 0) - Number(left.rate || 0))
+        || String(left.name || "").localeCompare(String(right.name || ""));
+    });
+  const reserve = Math.min(3, rose.length);
+  const picked = [];
+  const take = (items, limit) => {
+    items.forEach((item) => {
+      if (picked.length >= limit || picked.includes(item)) return;
+      picked.push(item);
+    });
+  };
+  take(readyThrees, CARD_LIMIT - reserve);
+  take(readyOther, CARD_LIMIT - reserve);
+  take(rose, CARD_LIMIT);
+  take(ready, CARD_LIMIT);
+  return picked;
+}
+
 function pathCalls(card) {
   return (card.calls || [])
     .filter((item) => !assistOver(item))
@@ -1762,9 +1802,10 @@ function formulaCard(card) {
   section.className = "panel card-block";
   section.open = (state.day.games || []).some((game) => game.status !== "final");
   const summary = document.createElement("summary");
-  const stars = postedStars(card);
-  const readyCount = stars.filter((item) => item.ready).length;
-  const heldThrees = stars.filter((item) => item.ready && item.code === "fg3m" && item.posted >= 1.5).length;
+  const stars = clearStarsForCard(card);
+  const allStars = postedStars(card);
+  const readyCount = allStars.filter((item) => item.ready).length;
+  const heldThrees = allStars.filter((item) => item.ready && item.code === "fg3m" && item.posted >= 1.5).length;
   summary.textContent = `${readyCount} posted number${readyCount === 1 ? "" : "s"} clear every gate.`;
   if (heldThrees) {
     summary.textContent += heldThrees === 1
@@ -1774,9 +1815,9 @@ function formulaCard(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes at 1.5 and up and assists at 3.5 and higher do not star. The rebound/steal parlay is two legs in two games. Points leads is a separate favored-side points-over board for scoring parlays: season points lead on the favorite, H2H and team-points share vs tonight's opponent, vacancy when a primary is out, healthy median/H2H cushion, with rest as a soft ranking bias (back-to-backs are flagged, not auto-cut). Hot night is an upside look next to clear stars. Path calls and clear stars are sorted by clear rate, high to low.";
+  note.textContent = "A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes are weighted near steals for ranking; 1.5 and up still do not star, but a 0.5 that rose stays on the card for manual screening. Assists at 3.5 and higher do not star. The rebound/steal parlay is two legs in two games. Points leads is a separate favored-side points-over board for scoring parlays. Hot night is an upside look next to clear stars. Path calls and clear stars are sorted by clear rate, high to low.";
   section.append(note);
-  const ticket = parlayLegs(stars);
+  const ticket = parlayLegs(allStars);
   const ticketNote = ticket.length === 2
     ? "Two legs, two games. Rebounds and steals only."
     : ticket.length === 1
