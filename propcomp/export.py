@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from datetime import datetime
 from html import escape
@@ -835,9 +836,10 @@ def static_card(card: dict) -> str:
         parts.append("<h3>Path calls</h3>")
         parts.append(_card_table(
             card["calls"],
-            ["Player", "Market", "Line", "Clear", "Call", "Why"],
+            ["Player", "Game", "Market", "Line", "Clear", "Call", "Why"],
             lambda item: [
                 f"{item['team']} {item['name']}",
+                _game_label(item),
                 item.get("label") or "",
                 str(item.get("line") or ""),
                 f"{round((item.get('rate') or 0) * 100)}%",
@@ -855,23 +857,30 @@ def static_card(card: dict) -> str:
         "One short night does not mark points, PRA, threes, or assists. "
         "Assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. "
         "Path calls and clear stars are sorted by clear rate, high to low. "
+        "Missed gates show on Status for numbers that do not star. "
         "An arrow is a minute ramp, which is a lean, not a star.</p>"
     )
     parts.append(_card_table(
         card.get("stars") or [],
-        ["Player", "Record", "Spread", "Total", "Market", "Cap", "Last 5", "Median", "Clear", "Posted", "Note"],
+        ["Player", "Game", "Market", "Cap", "Last 5", "Median", "Clear", "Posted", "Status"],
         lambda item: [
             f"{item['team']} {item['name']}",
-            item.get("records") or "",
-            item.get("spread") or "",
-            _card_num(item.get("total")) if item.get("total") not in (None, "") else "",
+            _game_label(item),
             item.get("label") or "",
             _card_num(item.get("cap")),
             _card_num(item.get("avg")),
             _card_num(item.get("median")),
             f"{round((item.get('rate') or 0) * 100)}%",
             _card_num(item.get("posted")) if item.get("posted") is not None else "waiting",
-            item.get("note") or "",
+            (
+                "Clears every gate."
+                if item.get("ready")
+                else (
+                    "Missed: " + "; ".join(item.get("missed") or []) + "."
+                    if item.get("missed")
+                    else (item.get("note") or "")
+                )
+            ),
         ],
     ))
     if card.get("heats"):
@@ -884,12 +893,10 @@ def static_card(card: dict) -> str:
         )
         parts.append(_card_table(
             card["heats"],
-            ["Player", "Record", "Spread", "Total", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Why"],
+            ["Player", "Game", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Why"],
             lambda item: [
                 f"{item['team']} {item['name']}",
-                item.get("records") or "",
-                item.get("spread") or "",
-                _card_num(item.get("total")) if item.get("total") not in (None, "") else "",
+                _game_label(item),
                 item.get("label") or "",
                 _card_num(item.get("line")),
                 _card_num(item.get("heat")),
@@ -904,14 +911,14 @@ def static_card(card: dict) -> str:
         parts.append(_card_table(
             card["pauses"],
             ["Player", "Game", "Why"],
-            lambda item: [f"{item['team']} {item['name']}", item.get("game") or "", item.get("detail") or ""],
+            lambda item: [f"{item['team']} {item['name']}", _game_label(item), item.get("detail") or ""],
         ))
     if card.get("ramps"):
         parts.append("<h3>Minute ramps</h3>")
         parts.append(_card_table(
             card["ramps"],
             ["Player", "Game", "Lean"],
-            lambda item: [f"{item['team']} {item['name']}", item.get("game") or "", item.get("detail") or ""],
+            lambda item: [f"{item['team']} {item['name']}", _game_label(item), item.get("detail") or ""],
         ))
     if card.get("ceilings"):
         parts.append("<h3>Pregame ceiling</h3>")
@@ -921,9 +928,10 @@ def static_card(card: dict) -> str:
         )
         parts.append(_card_table(
             card["ceilings"],
-            ["Player", "Score", "Inputs"],
+            ["Player", "Game", "Score", "Inputs"],
             lambda item: [
                 f"{item['team']} {item['name']}",
+                _game_label(item),
                 _card_num(item.get("score")),
                 item.get("detail") or "",
             ],
@@ -933,20 +941,56 @@ def static_card(card: dict) -> str:
         parts.append(_card_table(
             card["held"],
             ["Player", "Game", "Why"],
-            lambda item: [f"{item['team']} {item['name']}", item.get("game") or "", item.get("detail") or ""],
+            lambda item: [f"{item['team']} {item['name']}", _game_label(item), item.get("detail") or ""],
         ))
     parts.append("</div>")
     return "".join(parts)
 
 
+def _game_label(item: dict) -> str:
+    """AWAY (rec) @ HOME (rec), total, SPREAD — same syntax as the live Board card."""
+    raw = str(item.get("game") or "")
+    parts = re.split(r"\s+(?:at|@)\s+", raw, maxsplit=1)
+    away = (parts[0] if parts else "").strip()
+    home = (parts[1] if len(parts) > 1 else "").strip()
+    rec_parts = [bit.strip() for bit in str(item.get("records") or "").split("/")]
+    away_rec = ""
+    home_rec = ""
+    if rec_parts:
+        match = re.search(r"(\d+\s*-\s*\d+)", rec_parts[0])
+        away_rec = match.group(1).replace(" ", "") if match else ""
+    if len(rec_parts) > 1:
+        match = re.search(r"(\d+\s*-\s*\d+)", rec_parts[1])
+        home_rec = match.group(1).replace(" ", "") if match else ""
+    left = f"{away} ({away_rec})" if away and away_rec else away
+    right = f"{home} ({home_rec})" if home and home_rec else home
+    bits = []
+    if left or right:
+        bits.append(f"{left} @ {right}".strip(" @"))
+    total = item.get("total")
+    if total not in (None, ""):
+        bits.append(_card_num(total))
+    spread = item.get("spread") or ""
+    if spread:
+        bits.append(spread)
+    return ", ".join(bits) if bits else raw
+
+
 def _card_table(rows: list[dict], headers: list[str], cells) -> str:
     if not rows:
         return "<p class=\"card-note\">None on this slate.</p>"
+    limited = rows[:15]
+    note = ""
+    if len(rows) > 15:
+        note = f"<p class=\"card-note\">Showing top 15 of {len(rows)}.</p>"
     head = "".join(f"<th>{escape(header)}</th>" for header in headers)
     body = []
-    for item in rows:
+    for item in limited:
         body.append("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in cells(item)) + "</tr>")
-    return f"<div class=\"table-wrap\"><table><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
+    return (
+        f"{note}<div class=\"table-wrap\"><table><thead><tr>{head}</tr></thead>"
+        f"<tbody>{''.join(body)}</tbody></table></div>"
+    )
 
 
 def _card_num(value) -> str:

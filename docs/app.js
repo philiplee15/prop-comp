@@ -961,6 +961,8 @@ function slateColdLines() {
 const HOT_CODES = new Set(["pts", "pra", "reb", "ast", "stl"]);
 const HOT_LINE_FLOOR = { pts: 12, pra: 20, reb: 5, ast: 2.5, stl: 1 };
 
+const CARD_LIMIT = 15;
+
 function nightContext(item) {
   if (item && (item.records || item.spread || item.total !== undefined && item.total !== "")) {
     return {
@@ -969,10 +971,7 @@ function nightContext(item) {
       total: item.total === 0 || item.total ? String(item.total) : "",
     };
   }
-  const game = ((state.day && state.day.games) || []).find((entry) => {
-    const matchup = `${entry.away} at ${entry.home}`;
-    return item && (item.game === matchup || (item.team === entry.away || item.team === entry.home));
-  });
+  const game = findSlateGame(item);
   if (!game) return { records: "", spread: "", total: "" };
   const team = item.team || "";
   const record = team === game.away ? game.away_record : team === game.home ? game.home_record : "";
@@ -986,6 +985,98 @@ function nightContext(item) {
     spread: game.spread || "",
     total: game.total === 0 || game.total ? String(game.total) : "",
   };
+}
+
+function findSlateGame(item) {
+  const games = (state.day && state.day.games) || [];
+  if (!item) return null;
+  const raw = String(item.game || "");
+  return games.find((entry) => {
+    const at = `${entry.away} at ${entry.home}`;
+    const atSign = `${entry.away} @ ${entry.home}`;
+    return raw === at || raw === atSign
+      || (item.team && (item.team === entry.away || item.team === entry.home) && (!raw || raw.includes(entry.away) || raw.includes(entry.home)));
+  }) || null;
+}
+
+function recordFromChunk(chunk) {
+  const match = String(chunk || "").match(/(\d+\s*-\s*\d+)/);
+  return match ? match[1].replace(/\s+/g, "") : "";
+}
+
+function gameLabel(item) {
+  const game = findSlateGame(item);
+  let away = "";
+  let home = "";
+  let awayRec = "";
+  let homeRec = "";
+  let spread = "";
+  let total = "";
+  if (game) {
+    away = game.away || "";
+    home = game.home || "";
+    awayRec = game.away_record || "";
+    homeRec = game.home_record || "";
+    spread = game.spread || item.spread || "";
+    total = game.total === 0 || game.total ? game.total : item.total;
+  } else {
+    const parts = String(item && item.game || "").split(/\s+(?:at|@)\s+/i);
+    away = (parts[0] || "").trim();
+    home = (parts[1] || "").trim();
+    const recParts = String(item && item.records || "").split(/\s*\/\s*/);
+    awayRec = recordFromChunk(recParts[0]);
+    homeRec = recordFromChunk(recParts[1]);
+    spread = (item && item.spread) || "";
+    total = item && item.total;
+  }
+  const left = awayRec ? `${away} (${awayRec})` : away;
+  const right = homeRec ? `${home} (${homeRec})` : home;
+  const bits = [];
+  if (left || right) bits.push(`${left} @ ${right}`.replace(/^\s*@\s*|\s*@\s*$/g, "").trim());
+  if (total === 0 || total) bits.push(formatNumber(total));
+  if (spread) bits.push(spread);
+  return bits.join(", ") || (item && item.game) || "";
+}
+
+function starStatus(item) {
+  const tip = threeNote(item);
+  if (item.ready) {
+    return tip || "Clears every gate.";
+  }
+  const missed = Array.isArray(item.missed) && item.missed.length
+    ? item.missed
+    : missedGatesFallback(item);
+  const missText = missed.length ? `Missed: ${missed.join("; ")}.` : (item.note || "Does not clear every gate.");
+  return tip ? `${missText} ${tip}` : missText;
+}
+
+function missedGatesFallback(item) {
+  const missed = [];
+  const posted = item.posted;
+  const cap = item.cap;
+  if (item.code === "fg3m" && posted != null && posted >= 1.5) missed.push("threes ≥ 1.5 ban");
+  if (item.code === "ast" && posted != null && posted >= 3.5) missed.push("assists ≥ 3.5 ban");
+  if (posted == null) {
+    missed.push(cap == null ? "waiting on line" : `waiting on line (cap ${formatNumber(cap)})`);
+    return missed;
+  }
+  if (String(item.note || "").toLowerCase().includes("rose by a point")) {
+    missed.push("rose from open");
+  }
+  if (cap != null && posted > cap) missed.push(`above cap ${formatNumber(cap)}`);
+  if (item.rate != null && item.rate < 0.7) missed.push(`clear rate ${Math.round(item.rate * 100)}%`);
+  if (item.median != null && !(item.median > posted)) missed.push(`median ${formatNumber(item.median)} ≤ line`);
+  if (item.avg != null) {
+    const cushion = item.avg - posted;
+    if (!(cushion > 0)) missed.push("no cushion (avg ≤ line)");
+    else if (!(cushion < 4.5)) missed.push(`cushion ${formatNumber(cushion)} ≥ 4.5`);
+  }
+  const matchup = String(item.matchup || item.note || "").toLowerCase();
+  if (matchup.includes("blocked: under this number")) missed.push("H2H under line");
+  else if (matchup.includes("role soaks") || matchup.includes("absorber")) missed.push("opponent role absorber");
+  else if (matchup.includes("heavy underdog")) missed.push("heavy dog volume block");
+  else if (matchup.includes("blocked")) missed.push("matchup block");
+  return missed.length ? missed : ["posted does not clear every gate"];
 }
 
 function slatePointsLeads(card) {
@@ -1697,7 +1788,7 @@ function formulaCard(card) {
     ["Player", "Game", "Market", "Line", "Clear"],
     (item) => [
       `${item.team} ${item.name}`,
-      item.game,
+      gameLabel(item),
       item.label,
       formatNumber(item.posted),
       `${Math.round(item.rate * 100)}%`,
@@ -1719,7 +1810,7 @@ function formulaCard(card) {
       ["Player", "Game", "Market", "Line", "Clear", "Call", "Why"],
       (item) => [
         `${item.team} ${item.name}`,
-        item.game,
+        gameLabel(item),
         item.label,
         item.line,
         `${Math.round(Number(item.rate || 0) * 100)}%`,
@@ -1731,16 +1822,12 @@ function formulaCard(card) {
   section.append(cardTable(
     "Clear stars",
     stars,
-    ["Player", "Game", "Record", "Spread", "Total", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Matchup", "Status"],
+    ["Player", "Game", "Market", "Cap", "Last 5", "Median", "Clear", "Low", "High", "Posted", "Matchup", "Status"],
     (item) => {
       const span = statSpan(item.id, item.code, state.date);
-      const night = nightContext(item);
       return [
       `${item.team} ${item.name}`,
-      item.game,
-      night.records,
-      night.spread,
-      night.total,
+      gameLabel(item),
       item.label,
       formatNumber(item.cap),
       formatNumber(item.avg),
@@ -1750,7 +1837,7 @@ function formulaCard(card) {
       span ? formatNumber(span.high) : "",
       item.posted == null ? "waiting" : formatNumber(item.posted),
       item.matchup || "",
-      threeNote(item) || item.note || "",
+      starStatus(item),
     ];
     },
   ));
@@ -1759,9 +1846,8 @@ function formulaCard(card) {
     section.append(cardTable(
       "Points leads",
       pointsLeads,
-      ["#", "Player", "Game", "Record", "Spread", "Line", "Med5", "H2H", "Share", "Proj", "Rest", "Tier", "Note"],
+      ["#", "Player", "Game", "Line", "Med5", "H2H", "Share", "Proj", "Rest", "Tier", "Note"],
       (item) => {
-        const night = nightContext(item);
         const rest = item.b2b
           ? "B2B"
           : item.rest_days == null
@@ -1772,9 +1858,7 @@ function formulaCard(card) {
         return [
           String(item.rank || ""),
           `${item.team} ${item.name}`,
-          item.game,
-          night.records,
-          night.spread,
+          gameLabel(item),
           formatNumber(item.line),
           formatNumber(item.median),
           item.h2h_avg == null ? "—" : `${formatNumber(item.h2h_avg)} (${item.h2h_n || 0})`,
@@ -1801,15 +1885,10 @@ function formulaCard(card) {
     section.append(cardTable(
       "Hot night",
       hotNights,
-      ["Player", "Game", "Record", "Spread", "Total", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Matchup", "Note"],
-      (item) => {
-        const night = nightContext(item);
-        return [
+      ["Player", "Game", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Matchup", "Note"],
+      (item) => [
         `${item.team} ${item.name}`,
-        item.game,
-        night.records,
-        night.spread,
-        night.total,
+        gameLabel(item),
         item.label,
         formatNumber(item.line),
         formatNumber(item.heat),
@@ -1818,8 +1897,7 @@ function formulaCard(card) {
         `${Math.round((item.clear_rate || 0) * 100)}%`,
         item.matchup || "",
         item.why,
-      ];
-      },
+      ],
     ));
   }
   if ((card.ceilings || []).length) {
@@ -1827,7 +1905,7 @@ function formulaCard(card) {
       "Pregame ceiling",
       card.ceilings,
       ["Player", "Game", "Score", "Inputs"],
-      (item) => [`${item.team} ${item.name}`, item.game, formatNumber(item.score), item.detail],
+      (item) => [`${item.team} ${item.name}`, gameLabel(item), formatNumber(item.score), item.detail],
     ));
   }
   return section;
@@ -1838,12 +1916,19 @@ function cardTable(heading, rows, headers, cells, titleFor) {
   const title = document.createElement("h3");
   title.textContent = heading;
   block.append(title);
-  if (!rows.length) {
+  const limited = (rows || []).slice(0, CARD_LIMIT);
+  if (!limited.length) {
     const empty = document.createElement("p");
     empty.className = "card-note";
     empty.textContent = "None on this slate.";
     block.append(empty);
     return block;
+  }
+  if ((rows || []).length > CARD_LIMIT) {
+    const clipped = document.createElement("p");
+    clipped.className = "card-note";
+    clipped.textContent = `Showing top ${CARD_LIMIT} of ${(rows || []).length}.`;
+    block.append(clipped);
   }
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
@@ -1853,14 +1938,15 @@ function cardTable(heading, rows, headers, cells, titleFor) {
   const thead = document.createElement("thead");
   thead.append(head);
   const tbody = document.createElement("tbody");
-  rows.forEach((item) => {
+  limited.forEach((item) => {
     const tr = document.createElement("tr");
     if (item.ready) tr.classList.add("ready-row");
-    const prose = new Set(["Why", "Lean", "Inputs", "Status"]);
-    cells(item).forEach((value, index) => {
+    const prose = new Set(["Why", "Lean", "Inputs", "Status", "Game", "Note", "Matchup"]);
+    const values = cells(item);
+    values.forEach((value, index) => {
       const cell = addCell(tr, "td", value == null ? "" : String(value));
       if (prose.has(headers[index])) cell.classList.add("wrap");
-      if (titleFor && index === cells(item).length - 1) cell.title = titleFor(item);
+      if (titleFor && index === values.length - 1) cell.title = titleFor(item);
     });
     tbody.append(tr);
   });

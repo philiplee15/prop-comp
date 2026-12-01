@@ -1558,7 +1558,21 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                 if posted is not None:
                     decision = evaluate_line(code, posted, opened, prior, **context)
                 ready = bool(decision and decision["star"])
-                note = _card_note(code, cap, posted, opened, ready, prior)
+                matchup_text = (decision or cap).get("matchup") or ""
+                missed = _missed_gates(
+                    code,
+                    cap,
+                    posted,
+                    opened,
+                    ready,
+                    prior,
+                    matchup_text=matchup_text,
+                    context=context,
+                    starter=starter,
+                    spread=spread,
+                    team=team,
+                )
+                note = _card_note(code, cap, posted, opened, ready, prior, missed=missed)
                 if ready and decision and decision.get("matchup"):
                     note = f"{note} {decision['matchup']}"
                 elif cap.get("matchup"):
@@ -1576,7 +1590,8 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
                             "posted": posted,
                             "ready": ready,
                             "note": note,
-                            "matchup": (decision or cap).get("matchup") or "",
+                            "missed": missed,
+                            "matchup": matchup_text,
                         },
                     )
                 )
@@ -1595,7 +1610,7 @@ def slate_card(games: list[dict], history: dict[str, list[dict]]) -> dict:
         "stars": stars,
         "calls": calls,
         "points_leads": points_leads,
-        "heats": heats[:24],
+        "heats": heats[:15],
         "pauses": pauses,
         "ramps": ramps,
         "ceilings": ceilings[:12],
@@ -1705,10 +1720,107 @@ def _posted_line(row: dict, code: str) -> tuple[float | None, float | None]:
     return None, None
 
 
-def _card_note(code, cap, posted, opened, ready, history) -> str:
+def _missed_gates(
+    code: str,
+    cap: dict,
+    posted: float | None,
+    opened: float | None,
+    ready: bool,
+    history: list[dict],
+    *,
+    matchup_text: str = "",
+    context: dict | None = None,
+    starter: bool = False,
+    spread: str | None = None,
+    team: str | None = None,
+) -> list[str]:
+    """Human labels for clear-star gates that the posted number failed."""
+    if ready:
+        return []
+    missed: list[str] = []
+    if code == "fg3m" and posted is not None and posted >= 1.5:
+        missed.append("threes ≥ 1.5 ban")
+    if code == "ast" and posted is not None and posted >= 3.5:
+        missed.append("assists ≥ 3.5 ban")
+    if posted is None:
+        missed.append(f"waiting on line (cap {_number(cap.get('cap'))})")
+        return missed
+    if _moved(posted, opened) >= MOVE_MAX:
+        missed.append(f"rose from open ({_number(opened)} → {_number(posted)})")
+    if posted > (cap.get("cap") if cap else posted):
+        missed.append(f"above cap {_number(cap.get('cap'))}")
+    if script_blocks(code, starter, spread, team):
+        missed.append(f"starter points held (spread ≤ {SCRIPT_SPREAD:g})")
+    rows = played_rows(history)
+    profile = _profile(rows, code)
+    if profile is None:
+        missed.append("under 5 prior games")
+    elif profile.get("block"):
+        block = profile["block"]
+        if isinstance(block, str) and block and block != "spike":
+            missed.append(block)
+        elif block == "spike":
+            missed.append("spike pause")
+        else:
+            missed.append("points pause")
+    else:
+        middle = profile["median"]
+        average = profile["avg"]
+        cushion = average - posted
+        season = profile["season"]
+        rate = sum(1 for value in season if value > posted) / len(season) if season else 0.0
+        if rate < CLEAR_RATE:
+            missed.append(f"clear rate {round(rate * 100)}%")
+        if not (middle > posted):
+            missed.append(f"median {_number(middle)} ≤ line")
+        if cushion <= 0:
+            missed.append("no cushion (avg ≤ line)")
+        elif cushion >= CUSHION_MAX:
+            missed.append(f"cushion {_number(cushion)} ≥ 4.5")
+        skill = profile.get("skill")
+        if skill is not None and posted - skill > MAKE_TAX_MAX:
+            missed.append("make tax vs skill points")
+    ctx = context or {}
+    matchup = matchup_equity(
+        code,
+        posted,
+        rows,
+        opp_id=ctx.get("opp_id"),
+        opp_abbr=ctx.get("opp_abbr"),
+        slate=ctx.get("slate"),
+        all_history=ctx.get("all_history"),
+        spread=ctx.get("spread") if ctx.get("spread") is not None else spread,
+        team=ctx.get("team") or team,
+        team_record=ctx.get("team_record"),
+        opp_record=ctx.get("opp_record"),
+    )
+    summary = matchup.get("summary") or matchup_text or ""
+    if matchup.get("block") or "blocked" in summary.lower():
+        if "under this number against this opponent" in summary.lower():
+            missed.append("H2H under line")
+        elif "role soaks" in summary.lower():
+            missed.append("opponent role absorber")
+        elif "heavy underdog" in summary.lower():
+            missed.append("heavy dog volume block")
+        else:
+            missed.append("matchup block")
+    # de-dupe while preserving order
+    seen = set()
+    ordered = []
+    for bit in missed:
+        if bit in seen:
+            continue
+        seen.add(bit)
+        ordered.append(bit)
+    return ordered or ["posted does not clear every gate"]
+
+
+def _card_note(code, cap, posted, opened, ready, history, missed: list[str] | None = None) -> str:
     notes = []
     if ready:
         notes.append("Posted number passes. Star it.")
+    elif missed:
+        notes.append("Missed: " + "; ".join(missed) + ".")
     elif posted is None:
         notes.append(f"Star it only if the posted number is {_number(cap['cap'])} or lower and has not risen by a point.")
     elif _moved(posted, opened) >= MOVE_MAX:
