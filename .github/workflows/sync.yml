@@ -24,7 +24,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # Always sync from current main — workflow_dispatch keeps the SHA from
+      # queue time, which is stale when a sibling sync already pushed.
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -35,4 +39,5 @@ jobs:
           git add data docs
           git diff --cached --quiet && exit 0
           git -c user.name="prop-comp" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh lines and results."
+          git pull --rebase origin main
           git push origin HEAD:main
