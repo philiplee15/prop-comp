@@ -150,8 +150,8 @@ def _guide() -> list[list]:
         ],
         [
             "Refresh",
-            "The sheet copies these files about once an hour. The files themselves update with the board.",
-            "A new board sync publishes the next file about once an hour from 9am to 1am Eastern. The sheet follows on the next hour.",
+            "The sheet copies these files when the board syncs. Morning research pulls aim for about every 30 minutes.",
+            "Board sync runs through the day, denser from 10am to 3:30pm Pacific while lines are still posting. The sheet follows on the next publish.",
         ],
         [
             "Low and high",

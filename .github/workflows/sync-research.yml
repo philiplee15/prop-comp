@@ -1,0 +1,34 @@
+name: Sync research window
+
+# Second schedule queue for the morning/afternoon research window. GitHub often
+# drops or delays a single workflow's cron; a sibling workflow raises the odds
+# that at least one pull lands between 10am and 3pm Pacific.
+on:
+  schedule:
+    - cron: "0,30 18-23 * * *"    # Every 30 min 10:00am–3:30pm PT (winter)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: propcomp-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync lines and rebuild the site
+        run: python -m propcomp
+      - name: Commit the updated board
+        run: |
+          git add data docs
+          git diff --cached --quiet && exit 0
+          git -c user.name="prop-comp" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh lines and results."
+          git push origin HEAD:main

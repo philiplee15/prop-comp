@@ -1708,7 +1708,26 @@ function paintMeta() {
   } else {
     document.title = "Prop Comp";
   }
-  document.querySelector("#meta").textContent = `${slate}${counts.final} finals · ${counts.props} props · updated ${stamp(state.manifest.generated_at)}`;
+  const meta = document.querySelector("#meta");
+  const updated = stamp(state.manifest.generated_at);
+  const ageMin = syncAgeMinutes(state.manifest.generated_at);
+  const openToday = (state.manifest.dates || []).some(
+    (item) => item.date === state.manifest.today && (item.scheduled || 0) > 0,
+  );
+  const stale = openToday && ageMin != null && ageMin >= 90;
+  meta.textContent = `${slate}${counts.final} finals · ${counts.props} props · updated ${updated}`;
+  if (stale) {
+    const hours = ageMin >= 120 ? `${Math.round(ageMin / 60)}h` : `${ageMin}m`;
+    meta.textContent += ` · lines may be stale (${hours})`;
+  }
+  meta.classList.toggle("stale", Boolean(stale));
+}
+
+function syncAgeMinutes(iso) {
+  if (!iso) return null;
+  const ms = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  return Math.floor(ms / 60000);
 }
 
 function longDate(iso) {
@@ -1885,8 +1904,16 @@ function formulaCard(card) {
   const stars = clearStarsForCard(card);
   const allStars = postedStars(card);
   const readyCount = allStars.filter((item) => item.ready).length;
+  const waitingCount = allStars.filter((item) =>
+    !item.ready && (item.missed || []).some((bit) => String(bit).includes("waiting on line")),
+  ).length;
   const heldThrees = allStars.filter((item) => item.ready && item.code === "fg3m" && item.posted >= 1.5).length;
   summary.textContent = `${readyCount} posted number${readyCount === 1 ? "" : "s"} clear every gate.`;
+  if (waitingCount) {
+    summary.textContent += waitingCount === 1
+      ? " 1 more still waiting on a posted line."
+      : ` ${waitingCount} more still waiting on a posted line.`;
+  }
   if (heldThrees) {
     summary.textContent += heldThrees === 1
       ? " 1 three at 1.5 or higher stays off a parlay."

@@ -119,6 +119,7 @@ h2, h3 { margin: 0 0 10px; }
 .head-actions { gap: 8px; }
 
 .meta, .foot, small, em { color: var(--muted); }
+.meta.stale { color: var(--warn); }
 
 .meta { margin: 0; text-align: right; font-size: 13px; line-height: 1.35; }
 

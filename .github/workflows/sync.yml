@@ -2,10 +2,15 @@ name: Sync board
 
 on:
   schedule:
-    # Hourly from 9:00am through 1:00am Eastern, while lines are posting and games are ending.
-    # GitHub schedules in UTC. In summer these land one hour later on the Eastern clock.
-    - cron: "0 14-23,0-6 * * *"
+    # GitHub cron is UTC and often delayed or skipped near :00. Offset minutes and
+    # stack research-window pulls so 10am–3pm Pacific still gets fresh DraftKings lines.
+    # Winter Pacific = UTC-8. In daylight time these land one hour later on the Pacific clock.
+    - cron: "15 14-17 * * *"       # Hourly 6:15–9:15am PT warmup
+    - cron: "15,45 18-23 * * *"    # Every 30 min 10:15am–3:45pm PT research window
+    - cron: "15 0-6 * * *"         # Hourly 4:15–10:15pm PT games / grading
   workflow_dispatch:
+  repository_dispatch:
+    types: [sync]
 
 permissions:
   contents: write

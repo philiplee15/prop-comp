@@ -36,4 +36,13 @@ The two American prices on a total are the two sides of the number. The feed doe
 
 ## Daily update
 
-`.github/workflows/sync.yml` runs the same sync every hour from 9:00am through 1:00am Eastern. That covers the window when the books post and move lines, and the window when games finish and can be graded. A run that finds nothing new does not commit. Finished games already stored are left alone. The workflow can also be started by hand from the Actions tab.
+GitHub Actions pulls DraftKings lines and rebuilds the site on two workflows:
+
+- `sync.yml` — hourly warmup and evening grading, plus every 30 minutes through the research window
+- `sync-research.yml` — a second every-30-minute queue for 10:00am–3:30pm Pacific
+
+Two schedules exist because GitHub often delays or skips a single cron. Offset minutes and the sibling workflow raise the odds that lines stay fresh while you research (about 10am–3pm Pacific). A run that finds nothing new does not commit. Finished games already stored are left alone.
+
+You can also start a sync by hand from the Actions tab, or run `python3 -m propcomp` locally before you start. For a belt-and-suspenders external ping, point a cron service at `repository_dispatch` with `event_type: sync` on this repo (needs a PAT with `actions:write`).
+
+The board header turns amber when today's slate is still open and the last publish is older than 90 minutes. Clear Stars also counts how many candidates are still `waiting on line`.
