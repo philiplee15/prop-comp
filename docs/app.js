@@ -28,7 +28,7 @@ const state = {
   lookups: null,
 };
 
-const CHART_CODES = new Set(["pts", "reb", "ast", "fg3m", "pra", "stl", "blk", "dd", "first", "min"]);
+const CHART_CODES = new Set(["pts", "reb", "ast", "fg3m", "fg3a", "pra", "stl", "blk", "dd", "first", "min"]);
 const STAR_CODES = new Set(["pts", "reb", "ast", "fg3m", "pra", "stl", "blk"]);
 
 const app = document.querySelector("#app");
@@ -626,10 +626,17 @@ function paintPlayer() {
   charts.className = "charts";
   app.append(title, charts);
   appendMinutesChart(charts, log.min || []);
+  let threesAttemptsAdded = false;
   state.manifest.core.forEach((market) => {
     const series = log[market.code] || [];
     const upcoming = openLine(state.playerId, market.code, series);
-    if (!series.length && !upcoming) return;
+    if (!series.length && !upcoming) {
+      if (market.code === "fg3m" && !threesAttemptsAdded) {
+        appendThreeAttemptsChart(charts, log.fg3a || []);
+        threesAttemptsAdded = true;
+      }
+      return;
+    }
     const card = document.createElement("section");
     card.className = "panel chart-card";
     card.id = `chart-${market.code}`;
@@ -659,13 +666,20 @@ function paintPlayer() {
     readout.className = "hover-readout";
     readout.textContent = upcoming
       ? `${shortDate(upcoming.date)}${oppText(upcoming.opp)} line ${formatNumber(upcoming.line)} is the open point on the right.`
-      : "Hover a point to see the value and opponent.";
+      : market.code === "fg3m"
+        ? "Hover a point to see the value, opponent, and make rate."
+        : "Hover a point to see the value and opponent.";
     if (market.code !== "dd" && market.code !== "first" && (series.length || upcoming)) {
-      card.append(lineChart(series, trend ? trend.avg : null, readout, upcoming, {line: "line", actual: "actual"}, null, state.playerId));
+      card.append(lineChart(series, trend ? trend.avg : null, readout, upcoming, {line: "line", actual: "actual"}, null, state.playerId, market.code));
     }
     card.append(readout, resultStrip(series, market.code, upcoming, state.playerId));
     charts.append(card);
+    if (market.code === "fg3m" && !threesAttemptsAdded) {
+      appendThreeAttemptsChart(charts, log.fg3a || []);
+      threesAttemptsAdded = true;
+    }
   });
+  if (!threesAttemptsAdded) appendThreeAttemptsChart(charts, log.fg3a || []);
   if (!charts.querySelector(".panel")) {
     const empty = document.createElement("p");
     empty.textContent = "No graded main lines yet.";
@@ -707,11 +721,62 @@ function appendMinutesChart(charts, series) {
   readout.className = "hover-readout";
   readout.textContent = "Hover a point to see the minutes and opponent.";
   card.append(
-    lineChart(series, trend ? trend.avg : null, readout, null, {line: "expected", actual: "played"}, lastTen ? lastTen.avg : null, state.playerId),
+    lineChart(series, trend ? trend.avg : null, readout, null, {line: "expected", actual: "played"}, lastTen ? lastTen.avg : null, state.playerId, "min"),
     readout,
     resultStrip(series, "min", null, state.playerId),
   );
   charts.append(card);
+}
+
+function appendThreeAttemptsChart(charts, series) {
+  if (!series.length) return;
+  const card = document.createElement("section");
+  card.className = "panel chart-card";
+  card.id = "chart-fg3a";
+  if (state.chart === "fg3a") card.classList.add("on");
+  const heading = document.createElement("h3");
+  const link = document.createElement("a");
+  link.href = `#/player/${state.playerId}/fg3a`;
+  link.textContent = "3PA";
+  heading.append(link);
+  card.append(heading);
+  const trend = trailingAverage(series, "fg3a");
+  const note = document.createElement("p");
+  note.className = "trend";
+  note.textContent = trend
+    ? `Last ${trend.n} average ${trend.avg.toFixed(1)} · three-point attempts from the box score`
+    : "Three-point attempts from the box score";
+  card.append(note);
+  const readout = document.createElement("p");
+  readout.className = "hover-readout";
+  readout.textContent = "Hover a point to see attempts, makes, and percentage.";
+  card.append(
+    lineChart(series, trend ? trend.avg : null, readout, null, {line: "line", actual: "attempts"}, null, state.playerId, "fg3a"),
+    readout,
+    resultStrip(series, "fg3a", null, state.playerId),
+  );
+  charts.append(card);
+}
+
+function threePointShot(playerId, date) {
+  if (!playerId || !date || !state.logs) return null;
+  const box = (state.logs[String(playerId)] || state.logs[playerId] || {}).box || [];
+  for (let index = box.length - 1; index >= 0; index -= 1) {
+    const row = box[index];
+    if (String(row[0]) !== String(date)) continue;
+    const made = Number(row[4]);
+    const attempts = Number(row[8]);
+    if (!Number.isFinite(made) || !Number.isFinite(attempts)) return null;
+    return { made, attempts };
+  }
+  return null;
+}
+
+function threePointShotText(shot) {
+  if (!shot) return "";
+  if (!(shot.attempts > 0)) return `${formatNumber(shot.made)}/0`;
+  const pct = Math.round((shot.made / shot.attempts) * 100);
+  return `${formatNumber(shot.made)}/${formatNumber(shot.attempts)} (${pct}%)`;
 }
 
 function opponentFor(playerId, date) {
@@ -729,7 +794,7 @@ function oppText(opp) {
   return opp ? ` vs ${opp}` : "";
 }
 
-function lineChart(series, average, readout, upcoming, names, extra, playerId) {
+function lineChart(series, average, readout, upcoming, names, extra, playerId, code) {
   const lineName = (names && names.line) || "line";
   const actualName = (names && names.actual) || "actual";
   const values = [];
@@ -765,17 +830,23 @@ function lineChart(series, average, readout, upcoming, names, extra, playerId) {
   series.forEach((row, index) => {
     const x = 12 + index * step;
     const opp = opponentFor(playerId, row[0]);
+    const shotBit = (code === "fg3m" || code === "fg3a")
+      ? threePointShotText(threePointShot(playerId, row[0]))
+      : "";
     if (row[1] !== null && row[1] !== "") {
       const y = yFor(Number(row[1]));
       line.push(`${x},${y}`);
-      dots.push(dot(x, y, paintColor("--accent"), `${shortDate(row[0])}${oppText(opp)} ${lineName} ${formatNumber(row[1])}`, readout));
+      const lineDetail = `${shortDate(row[0])}${oppText(opp)} ${lineName} ${formatNumber(row[1])}`
+        + (shotBit ? `, ${shotBit}` : "");
+      dots.push(dot(x, y, paintColor("--accent"), lineDetail, readout));
     }
     if (row[3] !== null && row[3] !== undefined && row[3] !== "") {
       const y = yFor(Number(row[3]));
       actual.push(`${x},${y}`);
-      const detail = row[1] !== null && row[1] !== ""
+      let detail = row[1] !== null && row[1] !== ""
         ? `${shortDate(row[0])}${oppText(opp)} ${actualName} ${formatNumber(row[3])}, ${lineName} ${formatNumber(row[1])}`
         : `${shortDate(row[0])}${oppText(opp)} ${actualName} ${formatNumber(row[3])}`;
+      if (shotBit) detail += `, ${shotBit}`;
       dots.push(dot(x, y, paintColor("--ink"), detail, readout));
     }
     if ((index % labelEvery === 0 || index === series.length - 1) && opp) {
@@ -1260,23 +1331,32 @@ function resultStrip(series, code, upcoming, playerId) {
   series.forEach((row) => {
     const button = document.createElement("button");
     button.type = "button";
-    const mark = code === "min" ? null : (code === "dd" || code === "first" ? row[1] : row[4]);
+    const mark = code === "min" || code === "fg3a" ? null : (code === "dd" || code === "first" ? row[1] : row[4]);
     const opp = opponentFor(playerId, row[0]);
+    const shotBit = (code === "fg3m" || code === "fg3a")
+      ? threePointShotText(threePointShot(playerId, row[0]))
+      : "";
     button.textContent = opp || "·";
     if (code === "min") {
       button.classList.add("min");
       button.title = `${row[0]}${oppText(opp)} played ${formatNumber(row[3])}`;
+    } else if (code === "fg3a") {
+      button.classList.add("min");
+      button.title = `${row[0]}${oppText(opp)} ${formatNumber(row[3])} attempts`
+        + (shotBit ? `, ${shotBit}` : "");
     } else if (!mark) {
       // Box-score fill for a night with no graded main line.
       button.classList.add("plain");
       button.title = code === "dd" || code === "first"
         ? `${row[0]}${oppText(opp)} no posted line`
-        : `${row[0]}${oppText(opp)} actual ${row[3]}, no posted line`;
+        : `${row[0]}${oppText(opp)} actual ${row[3]}, no posted line`
+          + (shotBit ? `, ${shotBit}` : "");
     } else {
       button.classList.add(mark === "o" || mark === "y" ? "hit" : "miss");
       button.title = code === "dd" || code === "first"
         ? `${row[0]}${oppText(opp)} ${mark}`
-        : `${row[0]}${oppText(opp)} line ${row[1]} actual ${row[3]}`;
+        : `${row[0]}${oppText(opp)} line ${row[1]} actual ${row[3]}`
+          + (shotBit ? `, ${shotBit}` : "");
     }
     button.addEventListener("click", () => selectDate(row[0]));
     strip.append(button);

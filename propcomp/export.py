@@ -180,6 +180,7 @@ def build(conn) -> None:
         {"players": season_rows, "league": {code: dict(counts) for code, counts in league.items()}},
     )
     _attach_box_logs(logs, history)
+    _attach_fg3a_logs(logs, history)
     _fill_core_logs_from_box(logs, history)
     write_json(DOCS / "data" / "logs.json", logs)
     write_snapshot(
@@ -494,6 +495,25 @@ def _attach_box_logs(logs, history) -> None:
             bucket["box"] = series
         if opp:
             bucket["opp"] = opp
+
+
+def _attach_fg3a_logs(logs, history) -> None:
+    """Player-page 3PA chart from box scores. Not a betting market."""
+    for player_id, rows in history.items():
+        ordered = sorted(
+            rows,
+            key=lambda row: (row["slate_date"] or "", row["tip_utc"] or "", row["game_id"] or ""),
+        )
+        series = []
+        for row in ordered:
+            if (row["seconds"] or 0) <= 0 or row["pts"] is None:
+                continue
+            attempts = row.get("fg3a")
+            if attempts is None or not row.get("slate_date"):
+                continue
+            series.append([row["slate_date"], None, None, attempts, None])
+        if series:
+            logs.setdefault(player_id, {})["fg3a"] = series
 
 
 def _box_actual(row: dict, code: str):
