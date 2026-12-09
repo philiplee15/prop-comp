@@ -99,6 +99,11 @@ def _guide() -> list[list]:
             "Use Board for tonight's card. Use Lines to search a player or filter Hot night / Heat. Use Logs for the box score. Use Pairs before you stack teammates. Use Shares for points/rebounds/assists mix and Share proj for tonight's projected cut.",
         ],
         [
+            "Anchor picks",
+            "The site's nightly picks. A top-three scorer on his team, an alternate rung he has reached in at least nine games of ten this season, a price between 1.08x and 1.30x, and a main line the book has not raised above his last five. Points, PRA, P+R and P+A only.",
+            "They lead each date on Board as Anchor pick. Line shows the rung and its price. The record and the full ladder are on the site.",
+        ],
+        [
             "Mean and median",
             "The average is pulled up by a big game. The median is the middle game. The board already requires the last five median to sit over the number.",
             "If the average is above the median, the typical game is quieter than the average. Do not treat the average as the line.",
@@ -222,6 +227,20 @@ def _grade_rows(days: list[dict]) -> list[list]:
     return rows
 
 
+def _anchor_picks(day: dict) -> list[dict]:
+    anchor = day.get("anchor") or {}
+    legs = {
+        (leg["game"], leg["id"], leg["code"]): leg
+        for game in (anchor.get("games") or {}).values()
+        for leg in game.get("legs") or []
+    }
+    return [
+        legs[key]
+        for ref in anchor.get("picks") or []
+        if (key := (ref["game"], ref["id"], ref["code"])) in legs
+    ]
+
+
 def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
     header = [
         "Date", "Section", "Game", "Team", "Player", "Record", "Spread", "Total", "Market", "Line", "Call",
@@ -232,6 +251,20 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
     for day in days:
         card = day.get("card") or {}
         slate = day["date"]
+        for leg in _anchor_picks(day):
+            rung = leg["rung"]
+            shape = _shape(history.get(leg["id"]) or [], slate, leg["code"])
+            rows.append([
+                slate, "Anchor pick", f"{leg['team']} vs {leg['opp']}", leg["team"], leg["name"],
+                "", "", "",
+                leg["label"], f"{rung['line']:g}+ at {rung['price']}", f"Pick {leg['pick']}",
+                shape["mean"], shape["median"], shape["skew"], shape["spread"],
+                _percent(rung["k"] / rung["n"]),
+                f"Reached {rung['line']:g} in {rung['k']} of {rung['n']} games, {rung['k10']} of the last {rung['n10']}. "
+                f"Main line {leg['line']:g}.",
+                _last_minutes(history.get(leg["id"]) or [], slate),
+                *_extra(history.get(leg["id"]) or [], slate, leg["code"], leg["line"]),
+            ])
         for item in card.get("calls") or []:
             shape = _shape(history.get(item.get("id")) or [], slate, _code(item.get("label")))
             rows.append([

@@ -11,6 +11,51 @@ The board stores every DraftKings player prop ESPN still publishes: points, rebo
 
 The interactive board loads one slate at a time, plus a precomputed season map. That is what keeps it quick as the season gets long.
 
+## Anchor picks
+
+The top of the Board is the Anchor system (`propcomp/anchor.py`). It looks for the steadiest legs on a slate, not the hottest ones. A leg is picked when all of these hold:
+
+- **Role.** The player is top three on his team in that stat among players active tonight, plays 28+ minutes, has 10+ games, and finished top three in at least half of them.
+- **Scoring line.** Points, PRA, points + rebounds, or points + assists. Rebound and assist floors are shown on each game and are not picked.
+- **Floor.** The highest alternate rung he has reached in 90% or more of his games this season. The last five games do not move it.
+- **Price.** That rung pays between 1.08x and 1.30x.
+- **No raised line.** Tonight's main number is not above the average of his last five posted numbers by 0.15 standard deviations or more.
+- **Available.** Not tagged questionable or day-to-day.
+
+Qualifying legs are ranked by a blend of the book's price and the season clear rate, then cut to one per player, two per game, five a night.
+
+Each game also shows a script card (favorite win chance, chance it stays in single digits, chance it reaches 18 or more, from the closing spread and this season's games at similar spreads), a scoring-lead card for each team, and every leg with its full ladder.
+
+### What the backtest shows
+
+Walk-forward, Nov 16 to Dec 7, each night graded on games before it and the last price before tip. The record is rebuilt on every export into `docs/data/anchor.json`.
+
+| Group | Landed | Return per leg |
+| --- | --- | --- |
+| Every alternate rung priced 1.08x to 1.30x | 3,866 of 4,782 (80.8%) | -5.2% |
+| Same rung rule, any player | 836 of 979 (85.4%) | -2.5% |
+| Every qualifying leg | 311 of 337 (92.3%) | +6.0% |
+| Nightly picks, up to five | 76 of 80 (95.0%) | +4.2% |
+| Top three all landed | 13 of 16 nights | +6.2% as a three-leg slip |
+| Blocked: main line raised | 69 of 84 (82.1%) | -6.4% |
+
+Read it with these limits in mind:
+
+- It is three weeks and 16 graded nights. Full ladders were not captured before Nov 16. Several rules were chosen after looking at this same window, so the true edge is smaller than the table and may be zero.
+- Legs on the same night and the same game move together. A night can lose several at once.
+- The scoring-lead call names the right top scorer 207 times in 376 (55%). It reaches 80% only when the top line is more than 0.9 standard deviations clear of the second. It is context, not a pick.
+- The best legs came from games expected to stay close, not from heavy favorites. Blowouts cost starters minutes.
+- Story tags in `data/narratives.json` are labels. They do not change a score.
+- Some first-quarter rungs arrive filed under the full-game ladder. The engine drops rungs that break the ladder's price order. The extra-lines chips on the full board still show them.
+
+### Story tags
+
+Add an entry to `data/narratives.json` to tag a player, team, or matchup on a date or date range:
+
+```json
+{"player": "Jaylen Brown", "opp": "BOS", "tag": "Revenge game", "note": "Facing his old team."}
+```
+
 ## Refresh
 
 From this folder:

@@ -7,6 +7,7 @@ from datetime import datetime
 from html import escape
 from zoneinfo import ZoneInfo
 
+from propcomp import anchor
 from propcomp.db import DOCS
 from propcomp.grade import CORE_MARKETS, parse_line
 from propcomp.signals import earlier_history, points_pause, project_call, qualifying_stars, ramp_text, slate_card
@@ -66,6 +67,12 @@ def build(conn) -> None:
     by_date = defaultdict(list)
     for game in games:
         by_date[game["slate_date"]].append(game)
+
+    anchor_days, anchor_record = anchor.build(
+        games, props_by_game, stats_by_game, teams, players, avail_by_game
+    )
+    anchor_record["generated_at"] = generated
+    write_json(DOCS / "data" / "anchor.json", anchor_record)
 
     standings: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for slate, slate_games in by_date.items():
@@ -135,7 +142,12 @@ def build(conn) -> None:
         )
         write_json(
             day_dir / f"{slate}.json",
-            {"date": slate, "games": payload_games, "card": slate_card(payload_games, history)},
+            {
+                "date": slate,
+                "games": payload_games,
+                "card": slate_card(payload_games, history),
+                "anchor": anchor_days.get(slate),
+            },
         )
 
     season_rows = []
@@ -195,6 +207,7 @@ def build(conn) -> None:
         players,
         avail_by_game,
         history,
+        anchor_days,
     )
     print(
         f"Exported {manifest['counts']['games']} games, "
@@ -616,6 +629,7 @@ def write_snapshot(
     players,
     avail_by_game,
     history,
+    anchor_days,
 ) -> None:
     upcoming = [item["date"] for item in manifest["dates"] if item["scheduled"]]
     focus_dates = upcoming[-3:] if upcoming else manifest["dates"][-1:]
@@ -686,6 +700,7 @@ def write_snapshot(
     parts.append("</div></section>")
     for slate in focus_dates:
         parts.append(f'<section class="panel"><h2>{escape(slate)} lines</h2>')
+        parts.append(static_anchor(anchor_days.get(slate)))
         packed_games = []
         for game in by_date.get(slate, []):
             packed = pack_game(
@@ -814,18 +829,7 @@ def static_cell(prop: dict | None) -> str:
     price_bit = f"<small>{prices}</small>" if prices else ""
     why = " ".join(prop.get("why") or [])
     star = f'<span class="star" title="{escape(why)}">★</span>' if why else ""
-    lean_text = prop.get("lean") or ""
-    lean = f'<span class="lean" title="{escape(lean_text)}">↑</span>' if lean_text else ""
-    call = _static_call(prop.get("call"))
-    return f'<span class="cell {css}">{lean}{star}{actual_text} <b>{word} {line}</b>{call}{open_line}{price_bit}</span>'
-
-
-def _static_call(call: dict | None) -> str:
-    if not call or not call.get("s"):
-        return ""
-    side = "under" if call.get("s") == "U" else "over"
-    strength = "strong" if call.get("k") == "strong" else "lean"
-    return f'<span class="call {side} {strength}" title="{escape(call.get("why") or "")}">{escape(call["s"])}</span>'
+    return f'<span class="cell {css}">{star}{actual_text} <b>{word} {line}</b>{open_line}{price_bit}</span>'
 
 
 def status_tag(row: dict) -> str:
@@ -850,35 +854,56 @@ def row_star(row: dict) -> str:
     return f'<span class="star" title="{escape(" ".join(reasons))}">★</span>'
 
 
-def static_card(card: dict) -> str:
-    parts = [f'<div class="card-block"><h3>{escape(card.get("summary") or "Formula card")}</h3>']
-    if card.get("calls"):
-        parts.append("<h3>Path calls</h3>")
-        parts.append(_card_table(
-            card["calls"],
-            ["Player", "Game", "Market", "Line", "Clear", "Call", "Why"],
-            lambda item: [
-                f"{item['team']} {item['name']}",
-                _game_label(item),
-                item.get("label") or "",
-                str(item.get("line") or ""),
-                f"{round((item.get('rate') or 0) * 100)}%",
-                "Under" if item.get("side") == "U" else "Over",
-                item.get("why") or "",
-            ],
-        ))
-    parts.append("<h3>Clear stars</h3>")
+def static_anchor(day: dict | None) -> str:
+    """Tonight's Anchor picks as a plain table."""
+    if not day:
+        return ""
+    legs = {
+        (leg["game"], leg["id"], leg["code"]): leg
+        for game in (day.get("games") or {}).values()
+        for leg in game.get("legs") or []
+    }
+    picks = [legs[key] for ref in day.get("picks") or [] if (key := (ref["game"], ref["id"], ref["code"])) in legs]
+    parts = ['<div class="card-block"><h3>Anchor picks</h3>']
     parts.append(
-        "<p class=\"card-note\">A star needs five prior games, a 70% clear rate, "
+        '<p class="card-note">A top-three scorer on his team, an alternate rung he has reached in nine games of ten '
+        "or more this season, a price between 1.08x and 1.30x, and a main line the book has not raised. "
+        "One leg per player, two per game, five at most.</p>"
+    )
+
+    def result(leg: dict) -> str:
+        if leg.get("hit") is None:
+            return "pending"
+        return f"{'hit' if leg['hit'] else 'miss'} ({_card_num(leg.get('act'))})"
+
+    parts.append(_card_table(
+        picks,
+        ["Pick", "Player", "Against", "Leg", "Price", "Season", "Last 10", "Main line", "Average", "Result"],
+        lambda leg: [
+            str(leg.get("pick") or ""),
+            f"{leg['team']} {leg['name']}",
+            leg.get("opp") or "",
+            f"{_card_num(leg['rung']['line'])}+ {leg.get('short') or ''}",
+            f"{leg['rung']['price']} ({leg['rung']['dec']:.2f}x)",
+            f"{leg['rung']['k']}/{leg['rung']['n']}",
+            f"{leg['rung']['k10']}/{leg['rung']['n10']}",
+            _card_num(leg.get("line")),
+            _card_num(leg.get("mean")),
+            result(leg),
+        ],
+    ))
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def static_card(card: dict) -> str:
+    parts = ['<div class="card-block"><h3>Clear stars</h3>']
+    parts.append(
+        "<p class=\"card-note\">The main-line screen behind the stars in the tables above. "
+        "A star needs five prior games, a 70% clear rate, "
         "the last five median over the number, a cushion under 4.5, and a number that has not risen by a point. "
-        "Blocks are not starred. A 12-point spike or a shot-volume void pauses the next points star. "
-        "A filled O is that strict profile. A U needs the minutes short on more than one recent game, "
-        "or a rebound or steal number at least a point above the recent average. "
-        "One short night does not mark points, PRA, threes, or assists. "
-        "Assists at 3.5 and higher do not star. The parlay is two rebounds or steals in two games. "
-        "Path calls and clear stars are sorted by clear rate, high to low. "
-        "Missed gates show on Status for numbers that do not star. "
-        "An arrow is a minute ramp, which is a lean, not a star.</p>"
+        "Blocks are not starred. Threes at 1.5 and up and assists at 3.5 and up do not star. "
+        "Sorted by clear rate, high to low. Missed gates show on Status for numbers that do not star.</p>"
     )
     parts.append(_card_table(
         card.get("stars") or [],
@@ -903,66 +928,6 @@ def static_card(card: dict) -> str:
             ),
         ],
     ))
-    if card.get("heats"):
-        parts.append("<h3>Hot night</h3>")
-        parts.append(
-            "<p class=\"card-note\">Upside look, separate from clear stars. Starter, 30-minute base, "
-            "stable minutes, last-10 high at least two last-five SDs above the line, season clear at least 50%, "
-            "and either a wider season spread or a 2.5 SD ceiling. Holdout after Nov 15 cashed 96 of 167 "
-            "and cleared by a full last-five SD on 54 of 167. Use next to cleared gates for parlays.</p>"
-        )
-        parts.append(_card_table(
-            card["heats"],
-            ["Player", "Game", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Why"],
-            lambda item: [
-                f"{item['team']} {item['name']}",
-                _game_label(item),
-                item.get("label") or "",
-                _card_num(item.get("line")),
-                _card_num(item.get("heat")),
-                _card_num(item.get("ceil_z")),
-                _card_num(item.get("coil")),
-                f"{round((item.get('clear_rate') or 0) * 100)}%",
-                item.get("why") or "",
-            ],
-        ))
-    if card.get("pauses"):
-        parts.append("<h3>Points paused</h3>")
-        parts.append(_card_table(
-            card["pauses"],
-            ["Player", "Game", "Why"],
-            lambda item: [f"{item['team']} {item['name']}", _game_label(item), item.get("detail") or ""],
-        ))
-    if card.get("ramps"):
-        parts.append("<h3>Minute ramps</h3>")
-        parts.append(_card_table(
-            card["ramps"],
-            ["Player", "Game", "Lean"],
-            lambda item: [f"{item['team']} {item['name']}", _game_label(item), item.get("detail") or ""],
-        ))
-    if card.get("ceilings"):
-        parts.append("<h3>Pregame ceiling</h3>")
-        parts.append(
-            "<p class=\"card-note\">Partial ceiling from minutes, attempts, vacancy, the three-point coil, "
-            "and a bench role. It explains a Sensabaugh path. It does not star the over.</p>"
-        )
-        parts.append(_card_table(
-            card["ceilings"],
-            ["Player", "Game", "Score", "Inputs"],
-            lambda item: [
-                f"{item['team']} {item['name']}",
-                _game_label(item),
-                _card_num(item.get("score")),
-                item.get("detail") or "",
-            ],
-        ))
-    if card.get("held"):
-        parts.append("<h3>Held for the spread</h3>")
-        parts.append(_card_table(
-            card["held"],
-            ["Player", "Game", "Why"],
-            lambda item: [f"{item['team']} {item['name']}", _game_label(item), item.get("detail") or ""],
-        ))
     parts.append("</div>")
     return "".join(parts)
 

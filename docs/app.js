@@ -26,6 +26,10 @@ const state = {
   sharePlayerOn: {},
   playerIndex: null,
   lookups: null,
+  record: null,
+  anchorOpen: "",
+  anchorAll: {},
+  boardShut: {},
 };
 
 const CHART_CODES = new Set(["pts", "reb", "ast", "fg3m", "fg3a", "pra", "stl", "blk", "dd", "first", "min"]);
@@ -215,6 +219,7 @@ async function setView(view) {
     button.classList.toggle("on", button.dataset.view === view);
   });
   dates.hidden = view === "season" || view === "player" || view === "shares";
+  centerDate();
   if (view === "board") await showBoard();
   if (view === "season") await showSeason();
   if (view === "player") await showPlayer();
@@ -236,8 +241,15 @@ function paintChrome() {
     button.addEventListener("click", () => selectDate(item.date));
     dates.appendChild(button);
   });
+  centerDate();
+}
+
+// Keeps the chosen date in the middle of the strip without moving the page.
+function centerDate() {
   const current = dates.querySelector(".on");
-  if (current) current.scrollIntoView({inline: "center", block: "nearest"});
+  if (!current || dates.hidden) return;
+  const offset = current.getBoundingClientRect().left - dates.getBoundingClientRect().left;
+  dates.scrollLeft += offset - (dates.clientWidth - current.offsetWidth) / 2;
 }
 
 async function selectDate(date) {
@@ -271,10 +283,13 @@ async function showBoard() {
   app.textContent = "Loading this slate.";
   const date = state.date;
   const logsPromise = state.logs ? Promise.resolve(state.logs) : fetchJson("data/logs.json");
+  const recordPromise = state.record ? Promise.resolve(state.record) : fetchJson("data/anchor.json").catch(() => null);
   const loaded = state.liveDays[date] || await fetchJson(`data/days/${date}.json`);
   const logs = await logsPromise;
+  const record = await recordPromise;
   if (state.date !== date || state.view !== "board") return;
   state.logs = logs;
+  state.record = record;
   if (!state.liveDays[date]) state.liveDays[date] = loaded;
   state.day = state.liveDays[date];
   paintBoard();
@@ -305,11 +320,18 @@ function paintBoard() {
     textButton("Expand all", () => foldGames(games, false)),
   );
   bar.append(heading, count, actions);
-  const key = document.createElement("p");
-  key.className = "keyline";
-  key.textContent = "Starters first. Red is out, amber is at risk. A star clears every gate, including opponent H2H and role absorbers. A filled U is a strong under: minutes have been short for more than one game and the number is still up, or a rebound or steal number is at least a point above the recent average after a single short night. One short night does not mark points, PRA, threes, or assists. A ring U is a lean. A filled O has cleared 70% with the median over the number. Hover a mark for the reason. Hot night is a separate upside look next to clear stars.";
-  app.append(bar, key);
-  if (state.day && state.day.card) app.append(formulaCard(state.day.card));
+  app.append(bar);
+  const anchorGames = (state.day && state.day.anchor && state.day.anchor.games) || {};
+  if (state.day && state.day.anchor) app.append(anchorHero(state.day, state.record));
+  if (state.day && state.day.card) app.append(clearGatesPanel(state.day.card));
+  const gamesTitle = document.createElement("div");
+  gamesTitle.className = "section-title";
+  const gamesHeading = document.createElement("h2");
+  gamesHeading.textContent = "Games";
+  const gamesNote = document.createElement("p");
+  gamesNote.textContent = "Script, scoring lead, and the legs for each team. Tap a leg for its ladder. Green hit, red missed, a star cleared every gate.";
+  gamesTitle.append(gamesHeading, gamesNote);
+  app.append(gamesTitle);
   let visible = 0;
   games.forEach((game) => {
     const rows = game.rows.filter((row) => matches(row));
@@ -340,6 +362,7 @@ function paintBoard() {
     body.className = "game-body";
     body.hidden = !open;
     article.append(toggleRow, body);
+    if (open && anchorGames[game.id]) body.append(anchorGame(game, anchorGames[game.id]));
     if (!gameHasLines(game)) {
       const empty = document.createElement("p");
       empty.textContent = lineStatus(game);
@@ -377,8 +400,7 @@ function paintBoard() {
       const indexed = indexMain(row.props);
       core.forEach((market) => {
         const prop = indexed.get(market.code);
-        const cold = prop && coldLine(row.id, prop.c, lineNumber(prop), state.date);
-        fillCell(addCell(tr, "td", ""), prop, starReason(row, prop), prop && prop.lean, cold);
+        fillCell(addCell(tr, "td", ""), prop, starReason(row, prop));
       });
       const extras = row.props.filter((prop) => prop.k === "milestone" || !coreCodes.has(prop.c));
       const key = `${game.id}:${row.id}`;
@@ -402,7 +424,16 @@ function paintBoard() {
     wrap.className = "table-wrap";
     table.append(thead, tbody);
     wrap.append(table);
-    body.append(wrap);
+    const full = document.createElement("details");
+    full.className = "board-toggle";
+    full.open = !state.boardShut[game.id];
+    const fullTitle = document.createElement("summary");
+    fullTitle.textContent = "Full board: every player and line";
+    full.append(fullTitle, wrap);
+    full.addEventListener("toggle", () => {
+      state.boardShut[game.id] = !full.open;
+    });
+    body.append(full);
     app.append(article);
   });
   if (!visible) {
@@ -956,107 +987,9 @@ function statSpan(playerId, code, slate) {
   return { low: Math.min(...sample), high: Math.max(...sample), n: sample.length };
 }
 
-const COLD_FLOORS = { pts: 3, reb: 1.5, ast: 1, fg3m: 0.6, pra: 4, stl: 0.5 };
-const COLD_VOLUME = { pts: 7, pra: 7, fg3m: 8 };
 
-function coldLine(playerId, code, line, slate) {
-  if (!Number.isFinite(line) || COLD_FLOORS[code] == null) return null;
-  const box = (state.logs && state.logs[playerId] && state.logs[playerId].box) || [];
-  const prior = box.filter((row) => row[0] < slate);
-  if (prior.length < 11) return null;
-  const longer = prior.slice(0, -3);
-  const recent = prior.slice(-3);
-  const valueOf = (row) => {
-    if (code === "pra") return Number(row[1]) + Number(row[2]) + Number(row[3]);
-    const index = BOX_INDEX[code];
-    return index == null ? null : Number(row[index]);
-  };
-  const longValues = longer.map(valueOf);
-  const shortValues = recent.map(valueOf);
-  if (longValues.concat(shortValues).some((value) => !Number.isFinite(value))) return null;
-  const longMean = longValues.reduce((sum, value) => sum + value, 0) / longValues.length;
-  const shortMean = shortValues.reduce((sum, value) => sum + value, 0) / shortValues.length;
-  const center = longMean;
-  const variance = longValues.reduce((sum, value) => sum + (value - center) ** 2, 0) / (longValues.length - 1);
-  const gap = Math.max(0.75 * Math.sqrt(variance), COLD_FLOORS[code]);
-  if (shortMean > longMean - gap || longMean - line < COLD_FLOORS[code] || line > shortMean + 0.5) return null;
-  const minuteByDate = new Map();
-  ((state.logs[playerId] && state.logs[playerId].min) || []).forEach((row) => {
-    if (row[0] < slate && Number.isFinite(Number(row[3]))) minuteByDate.set(row[0], Number(row[3]));
-  });
-  const minutes = prior.map((row) => minuteByDate.get(row[0]));
-  if (minutes.some((value) => !Number.isFinite(value))) return null;
-  const longMinutes = minutes.slice(0, -3).reduce((sum, value) => sum + value, 0) / (minutes.length - 3);
-  const shortMinutes = minutes.slice(-3).reduce((sum, value) => sum + value, 0) / 3;
-  if (!(longMinutes > 0) || shortMinutes < longMinutes * 0.85) return null;
-  const volumeIndex = COLD_VOLUME[code];
-  if (volumeIndex != null) {
-    if (prior.some((row) => !Number.isFinite(Number(row[volumeIndex])))) return null;
-    const longVolume = longer.reduce((sum, row) => sum + Number(row[volumeIndex]), 0) / longer.length;
-    const shortVolume = recent.reduce((sum, row) => sum + Number(row[volumeIndex]), 0) / recent.length;
-    if (!(longVolume > 0) || shortVolume < longVolume * 0.85) return null;
-    if (code === "fg3m" && shortVolume < 1) return null;
-  }
-  return {
-    long: longMean,
-    short: shortMean,
-    why: `Last 3 average ${formatNumber(shortMean)} sits under the longer average of ${formatNumber(longMean)}. The line ${formatNumber(line)} followed that cold stretch. Minutes and attempts held. This group cashed 13 of 23. It is a look, not a star.`,
-  };
-}
-
-function slateColdLines() {
-  const items = [];
-  (state.day.games || []).forEach((game) => {
-    (game.rows || []).forEach((row) => {
-      if (row.avail === "out") return;
-      (row.props || []).forEach((prop) => {
-        if (prop.k === "milestone" || prop.k === "yesno") return;
-        const found = coldLine(row.id, prop.c, lineNumber(prop), state.date);
-        if (!found) return;
-        items.push({
-          team: row.team,
-          name: row.name,
-          game: `${game.away} at ${game.home}`,
-          label: prop.m,
-          line: prop.line,
-          long: found.long,
-          short: found.short,
-          why: found.why,
-        });
-      });
-    });
-  });
-  return items;
-}
-
-const HOT_CODES = new Set(["pts", "pra", "reb", "ast", "stl"]);
-const HOT_LINE_FLOOR = { pts: 12, pra: 20, reb: 5, ast: 2.5, stl: 1 };
 
 const CARD_LIMIT = 15;
-
-function nightContext(item) {
-  if (item && (item.records || item.spread || item.total !== undefined && item.total !== "")) {
-    return {
-      records: item.records || "",
-      spread: item.spread || "",
-      total: item.total === 0 || item.total ? String(item.total) : "",
-    };
-  }
-  const game = findSlateGame(item);
-  if (!game) return { records: "", spread: "", total: "" };
-  const team = item.team || "";
-  const record = team === game.away ? game.away_record : team === game.home ? game.home_record : "";
-  const opp = team === game.away ? game.home : team === game.home ? game.away : "";
-  const oppRecord = team === game.away ? game.home_record : team === game.home ? game.away_record : "";
-  const records = [record ? `${team} ${record}` : team, oppRecord ? `${opp} ${oppRecord}` : opp]
-    .filter(Boolean)
-    .join(" / ");
-  return {
-    records,
-    spread: game.spread || "",
-    total: game.total === 0 || game.total ? String(game.total) : "",
-  };
-}
 
 function findSlateGame(item) {
   const games = (state.day && state.day.games) || [];
@@ -1148,168 +1081,6 @@ function missedGatesFallback(item) {
   else if (matchup.includes("heavy underdog")) missed.push("heavy dog volume block");
   else if (matchup.includes("blocked")) missed.push("matchup block");
   return missed.length ? missed : ["posted does not clear every gate"];
-}
-
-function slatePointsLeads(card) {
-  if (card && Array.isArray(card.points_leads) && card.points_leads.length) {
-    return card.points_leads.slice().sort((a, b) =>
-      (Number(a.rank) || 99) - (Number(b.rank) || 99)
-      || (Number(b.score) || 0) - (Number(a.score) || 0)
-      || String(a.name || "").localeCompare(String(b.name || ""))
-    );
-  }
-  return [];
-}
-
-function slateHotNights(card) {
-  if (card && Array.isArray(card.heats) && card.heats.length) {
-    return card.heats.slice().sort((a, b) => (b.heat - a.heat) || a.name.localeCompare(b.name));
-  }
-  const items = [];
-  (state.day.games || []).forEach((game) => {
-    (game.rows || []).forEach((row) => {
-      if (row.avail === "out" || row.avail === "risk") return;
-      const starter = !!(row.starter || row.role === "starter");
-      (row.props || []).forEach((prop) => {
-        if (prop.k === "milestone" || prop.k === "yesno" || !HOT_CODES.has(prop.c)) return;
-        const found = hotNight(row.id, prop.c, lineNumber(prop), state.date, starter);
-        if (!found) return;
-        const record = row.team === game.away ? game.away_record : game.home_record;
-        const opp = row.team === game.away ? game.home : game.away;
-        const oppRecord = row.team === game.away ? game.home_record : game.away_record;
-        const records = [record ? `${row.team} ${record}` : row.team, oppRecord ? `${opp} ${oppRecord}` : opp]
-          .filter(Boolean)
-          .join(" / ");
-        items.push({
-          team: row.team,
-          name: row.name,
-          game: `${game.away} at ${game.home}`,
-          records,
-          spread: game.spread || "",
-          total: game.total == null ? "" : game.total,
-          label: prop.m,
-          line: prop.line,
-          heat: found.heat,
-          ceil_z: found.ceil_z,
-          coil: found.coil,
-          clear_rate: found.clear_rate,
-          why: found.why,
-        });
-      });
-    });
-  });
-  items.sort((a, b) => (b.heat - a.heat) || a.name.localeCompare(b.name));
-  return items.slice(0, 24);
-}
-
-function hotNight(playerId, code, line, slate, starter) {
-  if (!starter || !Number.isFinite(line) || !HOT_CODES.has(code)) return null;
-  if (line < (HOT_LINE_FLOOR[code] || 0)) return null;
-  const box = (state.logs && state.logs[playerId] && state.logs[playerId].box) || [];
-  const prior = box.filter((row) => row[0] < slate);
-  if (prior.length < 8) return null;
-  const valueOf = (row) => {
-    if (code === "pra") return Number(row[1]) + Number(row[2]) + Number(row[3]);
-    const index = BOX_INDEX[code];
-    return index == null ? null : Number(row[index]);
-  };
-  const values = prior.map(valueOf).filter((value) => Number.isFinite(value));
-  if (values.length < 8) return null;
-  const recent = values.slice(-5);
-  const l5Avg = recent.reduce((sum, value) => sum + value, 0) / recent.length;
-  const l5Sd = sampleSd(recent);
-  const seasonSd = sampleSd(values);
-  if (!(l5Sd > 0) || !(seasonSd > 0)) return null;
-  const sample = values.slice(-10);
-  const hi10 = Math.max(...sample);
-  const ceilZ = (hi10 - line) / l5Sd;
-  const coil = seasonSd / l5Sd;
-  const cushion = l5Avg - line;
-  const clearRate = values.filter((value) => value > line).length / values.length;
-  const minuteByDate = new Map();
-  ((state.logs[playerId] && state.logs[playerId].min) || []).forEach((row) => {
-    if (row[0] < slate && Number.isFinite(Number(row[3]))) minuteByDate.set(row[0], Number(row[3]));
-  });
-  const minutes = prior.map((row) => minuteByDate.get(row[0])).filter((value) => Number.isFinite(value));
-  if (minutes.length < 8) return null;
-  const minWindow = minutes.slice(-10);
-  const min10 = minWindow.reduce((sum, value) => sum + value, 0) / minWindow.length;
-  const min5 = minutes.slice(-5);
-  const minCv = sampleSd(min5) / (min5.reduce((sum, value) => sum + value, 0) / min5.length || 1);
-  if (min10 < 30 || minCv > 0.18 || ceilZ < 2 || clearRate < 0.5 || cushion < -1) return null;
-  if (coil < 1.1 && ceilZ < 2.5) return null;
-  if (code === "pts" || code === "pra") {
-    const fgas = prior.map((row) => Number(row[7])).filter((value) => Number.isFinite(value));
-    if (fgas.length < 5) return null;
-    const fga5 = fgas.slice(-5).reduce((sum, value) => sum + value, 0) / 5;
-    const fgaSeason = fgas.reduce((sum, value) => sum + value, 0) / fgas.length;
-    if (fga5 < 12 || !(fgaSeason > 0) || fga5 / fgaSeason < 0.9) return null;
-  }
-  const heat = heatScoreFromParts({
-    ceilZ,
-    coil,
-    starter: true,
-    min10,
-    minCv,
-    clearRate,
-    cushion,
-    p90Z: percentileZ(values, line, seasonSd, 0.9),
-    fga5: code === "pts" || code === "pra"
-      ? prior.slice(-5).map((row) => Number(row[7])).filter((value) => Number.isFinite(value))
-      : null,
-    fgaHold: code === "pts" || code === "pra",
-    code,
-  });
-  return {
-    heat,
-    ceil_z: ceilZ,
-    coil,
-    clear_rate: clearRate,
-    why: `Hot night look. Heat ${formatNumber(heat)}. Last-10 high ${formatNumber(hi10)} sits ${formatNumber(ceilZ)} last-five SDs above ${formatNumber(line)}. Season spread is ${formatNumber(coil)}x the recent spread. Minutes base ${formatNumber(min10)}, clear rate ${Math.round(clearRate * 100)}%. Holdout after Nov 15 cashed 96 of 167 and cleared by a full last-five SD on 54 of 167. It is a look for outsized upside, not a clear star.`,
-  };
-}
-
-function sampleSd(values) {
-  if (!values || values.length < 2) return 0;
-  const center = values.reduce((sum, value) => sum + value, 0) / values.length;
-  const variance = values.reduce((sum, value) => sum + (value - center) ** 2, 0) / (values.length - 1);
-  return Math.sqrt(variance);
-}
-
-function percentileZ(values, line, seasonSd, fraction) {
-  if (!values.length || !(seasonSd > 0)) return 0;
-  const ordered = values.slice().sort((a, b) => a - b);
-  const index = (ordered.length - 1) * fraction;
-  const low = Math.floor(index);
-  const high = Math.min(low + 1, ordered.length - 1);
-  const weight = index - low;
-  const point = ordered[low] * (1 - weight) + ordered[high] * weight;
-  return (point - line) / seasonSd;
-}
-
-function heatScoreFromParts(parts) {
-  let score = 0;
-  score += Math.min(Math.max(parts.ceilZ - 1, 0) / 2, 1.5) * 0.34;
-  score += Math.min(Math.max(parts.coil - 1, 0) / 0.5, 1) * 0.18;
-  let role = 0;
-  if (parts.starter) role += 0.4;
-  if (parts.min10 >= 30) role += 0.3;
-  if (parts.min10 >= 32) role += 0.15;
-  if (parts.minCv <= 0.12) role += 0.15;
-  score += Math.min(role, 1) * 0.16;
-  if (parts.clearRate >= 0.5) score += Math.min((parts.clearRate - 0.45) / 0.25, 1) * 0.14;
-  if (parts.cushion >= -1 && parts.cushion <= 2.5) score += 0.1;
-  else if (parts.cushion > 2.5) score += 0.04;
-  if (parts.p90Z >= 1) score += Math.min(parts.p90Z / 2, 1) * 0.08;
-  if (parts.code === "pts" || parts.code === "pra") {
-    const fgas = parts.fga5 || [];
-    if (fgas.length) {
-      const fga5 = fgas.reduce((sum, value) => sum + value, 0) / fgas.length;
-      if (fga5 >= 12) score += 0.06;
-      else if (fga5 >= 10) score += 0.03;
-    }
-  }
-  return Math.round(score * 1000) / 1000;
 }
 
 function trailingAverage(series, code) {
@@ -1467,7 +1238,7 @@ function extraGrid(props) {
   return grid;
 }
 
-function fillCell(cell, prop, reason, lean, cold) {
+function fillCell(cell, prop, reason) {
   if (!prop) return cell;
   cell.classList.add("stat", tone(prop.r));
   const strong = document.createElement("strong");
@@ -1490,12 +1261,8 @@ function fillCell(cell, prop, reason, lean, cold) {
   value.textContent = strong.textContent;
   strong.textContent = "";
   strong.append(value);
-  const call = callMark(prop);
-  if (call) strong.append(call);
   cell.append(strong, em);
-  if (lean) cell.append(makeMark("lean", "↑", lean));
   if (reason) cell.append(makeMark("star", "★", reason));
-  if (cold) cell.append(makeMark("cold", "cold", cold.why));
   if (prop.open) {
     const small = document.createElement("small");
     small.textContent = `opened at ${prop.open}`;
@@ -1506,7 +1273,6 @@ function fillCell(cell, prop, reason, lean, cold) {
     prop.c === "fg3m" && lineNumber(prop) === 0.5 && reason
       ? "One make. The clear rate means he made at least one three. The 3.5 cushion does not bind on 0.5. This group cashed 19 of 29, so about one in three still miss."
       : "",
-    cold ? cold.why : "",
   ].filter(Boolean).join(" ");
   cell.title = `${prop.m} ${prop.line || ""} ${priceText(prop)} ${because}`.trim();
   return cell;
@@ -1774,15 +1540,6 @@ function rowStarCount(row) {
   return count;
 }
 
-function callMark(prop) {
-  const call = prop && prop.call;
-  if (!call || !call.s) return null;
-  if (prop.c === "ast" && call.s !== "U" && lineNumber(prop) >= 3.5) return null;
-  const side = call.s === "U" ? "under" : "over";
-  const strength = call.k === "strong" ? "strong" : "lean";
-  return makeMark(`call ${side} ${strength}`, call.s, call.why || "");
-}
-
 function threeNote(item) {
   if (!item || item.posted == null) return "";
   if (item.code === "fg3m" && item.posted >= 1.5) return "Threes at 1.5 and up cashed 36 of 72. Leave this out of a parlay.";
@@ -1854,34 +1611,6 @@ function clearStarsForCard(card) {
   return picked;
 }
 
-function pathCalls(card) {
-  return (card.calls || [])
-    .filter((item) => !assistOver(item))
-    .slice()
-    .sort((left, right) => (Number(right.rate || 0) - Number(left.rate || 0))
-      || (Number(right.score || 0) - Number(left.score || 0))
-      || String(left.name || "").localeCompare(String(right.name || ""))
-      || String(left.label || "").localeCompare(String(right.label || "")));
-}
-
-function assistOver(item) {
-  const line = Number(String(item.line || "").replace("+", ""));
-  return (item.label === "Assists" || item.code === "ast") && item.side !== "U" && line >= 3.5;
-}
-
-function parlayLegs(stars) {
-  const legs = stars.filter((item) => item.ready && (item.code === "reb" || item.code === "stl") && item.avail !== "risk" && item.posted != null);
-  legs.sort((a, b) => (b.weight - a.weight) || (b.rate - a.rate) || a.name.localeCompare(b.name));
-  const picked = [];
-  const games = new Set();
-  legs.forEach((item) => {
-    if (picked.length >= 2 || games.has(item.game)) return;
-    games.add(item.game);
-    picked.push(item);
-  });
-  return picked;
-}
-
 function lineNumber(prop) {
   const value = Number(String((prop && prop.line) || "").replace("+", ""));
   return Number.isFinite(value) ? value : null;
@@ -1896,10 +1625,9 @@ function starReason(row, prop) {
   return Array.isArray(why) ? why.join(" ") : String(why);
 }
 
-function formulaCard(card) {
+function clearGatesPanel(card) {
   const section = document.createElement("details");
   section.className = "panel card-block";
-  section.open = (state.day.games || []).some((game) => game.status !== "final");
   const summary = document.createElement("summary");
   const stars = clearStarsForCard(card);
   const allStars = postedStars(card);
@@ -1907,66 +1635,13 @@ function formulaCard(card) {
   const waitingCount = allStars.filter((item) =>
     !item.ready && (item.missed || []).some((bit) => String(bit).includes("waiting on line")),
   ).length;
-  const heldThrees = allStars.filter((item) => item.ready && item.code === "fg3m" && item.posted >= 1.5).length;
-  summary.textContent = `${readyCount} posted number${readyCount === 1 ? "" : "s"} clear every gate.`;
-  if (waitingCount) {
-    summary.textContent += waitingCount === 1
-      ? " 1 more still waiting on a posted line."
-      : ` ${waitingCount} more still waiting on a posted line.`;
-  }
-  if (heldThrees) {
-    summary.textContent += heldThrees === 1
-      ? " 1 three at 1.5 or higher stays off a parlay."
-      : ` ${heldThrees} threes at 1.5 or higher stay off a parlay.`;
-  }
+  summary.textContent = `Clear gates · ${readyCount} posted number${readyCount === 1 ? "" : "s"} clear every gate`;
+  if (waitingCount) summary.textContent += ` · ${waitingCount} waiting on a line`;
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Head-to-head under the number blocks. A high-volume rebound or assist absorber on the other team blocks. Favorites and better records get weight on scoring. Threes are weighted near steals for ranking; 1.5 and up still do not star, but a 0.5 that rose stays on the card for manual screening. Assists at 3.5 and higher do not star. The rebound/steal parlay is two legs in two games. Points leads is a separate favored-side points-over board for scoring parlays. Hot night is an upside look next to clear stars. Path calls and clear stars are sorted by clear rate, high to low.";
+  note.textContent = "The main-line screen behind the stars on the board. A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Threes at 1.5 and up and assists at 3.5 and up do not star.";
   section.append(note);
-  const ticket = parlayLegs(allStars);
-  const ticketNote = ticket.length === 2
-    ? "Two legs, two games. Rebounds and steals only."
-    : ticket.length === 1
-      ? "One qualifying leg. There is no second game, so this is a single."
-      : "No rebound or steal clears every gate. There is no parlay on this slate.";
-  section.append(cardTable(
-    "Parlay",
-    ticket,
-    ["Player", "Game", "Market", "Line", "Clear"],
-    (item) => [
-      `${item.team} ${item.name}`,
-      gameLabel(item),
-      item.label,
-      formatNumber(item.posted),
-      `${Math.round(item.rate * 100)}%`,
-    ],
-  ));
-  const ticketHint = section.lastChild.querySelector(".card-note");
-  if (ticketHint) ticketHint.textContent = ticketNote;
-  else {
-    const hint = document.createElement("p");
-    hint.className = "card-note";
-    hint.textContent = ticketNote;
-    section.lastChild.append(hint);
-  }
-  const calls = pathCalls(card);
-  if (calls.length) {
-    section.append(cardTable(
-      "Path calls",
-      calls,
-      ["Player", "Game", "Market", "Line", "Clear", "Call", "Why"],
-      (item) => [
-        `${item.team} ${item.name}`,
-        gameLabel(item),
-        item.label,
-        item.line,
-        `${Math.round(Number(item.rate || 0) * 100)}%`,
-        item.side === "U" ? "Under" : "Over",
-        item.why,
-      ],
-    ));
-  }
   section.append(cardTable(
     "Clear stars",
     stars,
@@ -1974,88 +1649,21 @@ function formulaCard(card) {
     (item) => {
       const span = statSpan(item.id, item.code, state.date);
       return [
-      `${item.team} ${item.name}`,
-      gameLabel(item),
-      item.label,
-      formatNumber(item.cap),
-      formatNumber(item.avg),
-      formatNumber(item.median),
-      `${Math.round(item.rate * 100)}%`,
-      span ? formatNumber(span.low) : "",
-      span ? formatNumber(span.high) : "",
-      item.posted == null ? "waiting" : formatNumber(item.posted),
-      item.matchup || "",
-      starStatus(item),
-    ];
-    },
-  ));
-  const pointsLeads = slatePointsLeads(card);
-  if (pointsLeads.length) {
-    section.append(cardTable(
-      "Points leads",
-      pointsLeads,
-      ["#", "Player", "Game", "Line", "Med5", "H2H", "Share", "Proj", "Rest", "Tier", "Note"],
-      (item) => {
-        const rest = item.b2b
-          ? "B2B"
-          : item.rest_days == null
-            ? ""
-            : item.rest_days === 0
-              ? "B2B"
-              : `${item.rest_days}d`;
-        return [
-          String(item.rank || ""),
-          `${item.team} ${item.name}`,
-          gameLabel(item),
-          formatNumber(item.line),
-          formatNumber(item.median),
-          item.h2h_avg == null ? "—" : `${formatNumber(item.h2h_avg)} (${item.h2h_n || 0})`,
-          item.share == null ? "—" : `${formatNumber(item.share)}%`,
-          formatNumber(item.proj),
-          rest,
-          item.green ? `Green ${item.tier || ""}`.trim() : (item.tier || ""),
-          item.why || item.detail || "",
-        ];
-      },
-    ));
-    const leadHint = section.lastChild.querySelector(".card-note");
-    const leadNote = "Favored-team points overs for scoring parlays. Ranked best to worst. Rest is a soft bias — B2B is marked, not blocked.";
-    if (leadHint) leadHint.textContent = leadNote;
-    else {
-      const hint = document.createElement("p");
-      hint.className = "card-note";
-      hint.textContent = leadNote;
-      section.lastChild.append(hint);
-    }
-  }
-  const hotNights = slateHotNights(card);
-  if (hotNights.length) {
-    section.append(cardTable(
-      "Hot night",
-      hotNights,
-      ["Player", "Game", "Market", "Line", "Heat", "Ceiling z", "Coil", "Clear", "Matchup", "Note"],
-      (item) => [
         `${item.team} ${item.name}`,
         gameLabel(item),
         item.label,
-        formatNumber(item.line),
-        formatNumber(item.heat),
-        formatNumber(item.ceil_z),
-        formatNumber(item.coil),
-        `${Math.round((item.clear_rate || 0) * 100)}%`,
+        formatNumber(item.cap),
+        formatNumber(item.avg),
+        formatNumber(item.median),
+        `${Math.round(item.rate * 100)}%`,
+        span ? formatNumber(span.low) : "",
+        span ? formatNumber(span.high) : "",
+        item.posted == null ? "waiting" : formatNumber(item.posted),
         item.matchup || "",
-        item.why,
-      ],
-    ));
-  }
-  if ((card.ceilings || []).length) {
-    section.append(cardTable(
-      "Pregame ceiling",
-      card.ceilings,
-      ["Player", "Game", "Score", "Inputs"],
-      (item) => [`${item.team} ${item.name}`, gameLabel(item), formatNumber(item.score), item.detail],
-    ));
-  }
+        starStatus(item),
+      ];
+    },
+  ));
   return section;
 }
 
@@ -3225,17 +2833,6 @@ function americanValue(price) {
   if (!price) return 0;
   const value = Number(String(price).replace("+", ""));
   return Number.isFinite(value) ? value : 0;
-}
-
-function recentActuals(playerId, code, count) {
-  const series = ((state.logs || {})[playerId] || {})[code] || [];
-  const values = [];
-  for (let index = series.length - 1; index >= 0 && values.length < count; index -= 1) {
-    const actual = Number(series[index][3]);
-    if (!Number.isFinite(actual)) continue;
-    values.push(actual);
-  }
-  return values;
 }
 
 function formatNumber(value) {

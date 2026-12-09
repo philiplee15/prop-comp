@@ -1,0 +1,14 @@
+{
+  "name": "Prop Comp",
+  "short_name": "Prop Comp",
+  "description": "The steadiest NBA prop legs each night.",
+  "start_url": "./#/board",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080a0f",
+  "theme_color": "#080a0f",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

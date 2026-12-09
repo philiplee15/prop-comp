@@ -1,0 +1,6 @@
+{
+  "about": "Story tags shown on Anchor legs. They are labels, not inputs: nothing here moves a score. Each entry needs a tag and at least one of player, team, opp, or date. Optional: from, to (YYYY-MM-DD), note.",
+  "tags": [
+    {"player": "Jaylen Brown", "opp": "BOS", "tag": "Revenge game", "note": "Facing his old team."}
+  ]
+}
