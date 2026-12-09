@@ -1,8 +1,8 @@
 Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA share,Base PTS,Base REB,Base AST,Base PRA,Drivers
-2026-12-10,CHI@ORL,CHI,ORL,Buddy Hield,active,starter,17.0%,8.6%,5.8%,11.4%,9.4%,7.2%,7.6%,8.6%,Caleb Wilson out → +7.5% Points; Norman Powell out → +6.7% Points; Caleb Wilson out → +5.5% Rebounds
+2026-12-10,CHI@ORL,CHI,ORL,Buddy Hield,active,starter,17.0%,8.6%,5.8%,11.4%,9.4%,7.2%,7.6%,8.6%,Norman Powell out → +6.7% Points; Caleb Wilson out → +7.5% Points; Caleb Wilson out → +5.5% Rebounds
 2026-12-10,CHI@ORL,CHI,ORL,Matas Buzelis,active,starter,11.1%,10.0%,5.0%,10.7%,14.0%,11.5%,6.5%,12.2%,Caleb Wilson out → +2.7% Rebounds
 2026-12-10,CHI@ORL,CHI,ORL,Jalen Smith,active,starter,9.2%,12.4%,6.2%,9.7%,11.6%,17.2%,8.2%,12.4%,season share
-2026-12-10,CHI@ORL,CHI,ORL,Jordan Hawkins,active,rotation,8.5%,2.7%,9.6%,7.7%,5.5%,3.7%,4.2%,4.9%,Norman Powell out → +6.2% Points; Caleb Wilson out → +4.5% Assists; Norman Powell out → +5.4% Assists
+2026-12-10,CHI@ORL,CHI,ORL,Jordan Hawkins,active,rotation,8.5%,2.7%,9.6%,7.7%,5.5%,3.7%,4.2%,4.9%,Norman Powell out → +6.2% Points; Norman Powell out → +5.4% Assists; Caleb Wilson out → +4.5% Assists
 2026-12-10,CHI@ORL,CHI,ORL,Tre Jones,active,rotation,8.2%,4.4%,17.8%,10.0%,10.4%,6.1%,15.6%,10.2%,Caleb Wilson out → +9.3% Assists
 2026-12-10,CHI@ORL,CHI,ORL,Josh Giddey,risk,starter,6.9%,15.6%,23.8%,11.1%,8.7%,14.5%,31.4%,13.5%,Caleb Wilson out → +8.2% Rebounds
 2026-12-10,CHI@ORL,CHI,ORL,Noa Essengue,active,rotation,6.0%,5.3%,1.6%,4.8%,5.1%,7.3%,2.1%,5.1%,Norman Powell out → +2.9% Points
@@ -385,17 +385,18 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-11,SA@BOS,BOS,SA,Chris Cenac Jr.,active,rotation,2.1%,5.0%,1.3%,2.7%,2.3%,5.9%,1.4%,3.1%,season share
 2026-12-11,SA@BOS,BOS,SA,Ron Harper Jr.,active,rotation,1.9%,1.0%,1.0%,1.6%,2.2%,1.1%,1.1%,1.8%,season share
 2026-12-11,SA@BOS,BOS,SA,Devin Carter,active,rotation,0.0%,3.3%,1.3%,1.0%,0.0%,3.9%,1.5%,1.3%,season share
-2026-12-11,SA@BOS,SA,BOS,Victor Wembanyama,active,starter,24.9%,24.9%,10.2%,23.1%,27.1%,26.1%,11.2%,24.6%,season share
-2026-12-11,SA@BOS,SA,BOS,Dylan Harper,risk,starter,14.9%,10.1%,13.7%,13.7%,16.2%,10.6%,15.1%,14.7%,season share
-2026-12-11,SA@BOS,SA,BOS,Stephon Castle,active,starter,13.9%,11.2%,20.5%,14.0%,15.1%,11.7%,22.7%,15.3%,season share
-2026-12-11,SA@BOS,SA,BOS,De'Aaron Fox,active,starter,10.0%,8.5%,19.1%,10.7%,10.8%,8.9%,21.1%,11.8%,season share
-2026-12-11,SA@BOS,SA,BOS,Devin Vassell,active,starter,9.3%,7.6%,10.0%,9.0%,10.1%,8.0%,11.1%,9.8%,season share
-2026-12-11,SA@BOS,SA,BOS,Julian Champagnie,active,rotation,8.4%,9.2%,5.4%,8.2%,9.1%,9.6%,6.0%,8.8%,season share
-2026-12-11,SA@BOS,SA,BOS,Keldon Johnson,risk,rotation,6.5%,10.6%,6.9%,7.5%,7.0%,11.1%,7.6%,8.1%,season share
-2026-12-11,SA@BOS,SA,BOS,Harrison Barnes,active,rotation,3.7%,2.5%,2.9%,3.3%,4.0%,2.6%,3.1%,3.5%,season share
-2026-12-11,SA@BOS,SA,BOS,Carter Bryant,active,rotation,2.9%,4.3%,2.4%,3.1%,3.1%,4.5%,2.7%,3.4%,season share
-2026-12-11,SA@BOS,SA,BOS,Jordan McLaughlin,active,rotation,2.3%,2.9%,3.8%,2.7%,2.5%,3.0%,4.1%,2.9%,season share
-2026-12-11,SA@BOS,SA,BOS,Tarris Reed Jr.,active,rotation,1.3%,6.4%,0.8%,2.5%,1.5%,6.7%,0.9%,2.7%,season share
-2026-12-11,SA@BOS,SA,BOS,Ja'Kobi Gillespie,active,rotation,1.3%,1.1%,2.2%,1.4%,1.4%,1.1%,2.4%,1.5%,season share
+2026-12-11,SA@BOS,SA,BOS,Victor Wembanyama,active,starter,24.2%,23.2%,9.8%,22.3%,27.1%,26.1%,11.2%,24.6%,season share
+2026-12-11,SA@BOS,SA,BOS,Dylan Harper,risk,starter,14.5%,9.4%,13.2%,13.2%,16.2%,10.6%,15.1%,14.7%,season share
+2026-12-11,SA@BOS,SA,BOS,Stephon Castle,active,starter,13.5%,10.4%,19.7%,13.5%,15.1%,11.7%,22.7%,15.3%,season share
+2026-12-11,SA@BOS,SA,BOS,De'Aaron Fox,active,starter,9.7%,7.9%,18.3%,10.2%,10.8%,8.9%,21.1%,11.8%,season share
+2026-12-11,SA@BOS,SA,BOS,Devin Vassell,active,starter,9.0%,7.1%,9.7%,8.7%,10.1%,8.0%,11.1%,9.8%,season share
+2026-12-11,SA@BOS,SA,BOS,Julian Champagnie,active,rotation,8.1%,8.5%,5.2%,7.9%,9.1%,9.6%,6.0%,8.8%,season share
+2026-12-11,SA@BOS,SA,BOS,Keldon Johnson,risk,rotation,6.3%,9.8%,6.7%,7.1%,7.0%,11.1%,7.6%,8.1%,season share
+2026-12-11,SA@BOS,SA,BOS,Harrison Barnes,active,rotation,3.6%,2.3%,2.7%,3.1%,4.0%,2.6%,3.1%,3.5%,season share
+2026-12-11,SA@BOS,SA,BOS,Luke Kornet,risk,rotation,3.0%,7.1%,3.8%,4.0%,3.3%,8.0%,4.3%,4.6%,season share
+2026-12-11,SA@BOS,SA,BOS,Carter Bryant,active,rotation,2.8%,4.0%,2.3%,3.0%,3.1%,4.5%,2.7%,3.4%,season share
+2026-12-11,SA@BOS,SA,BOS,Jordan McLaughlin,active,rotation,2.2%,2.6%,3.6%,2.5%,2.5%,3.0%,4.1%,2.9%,season share
+2026-12-11,SA@BOS,SA,BOS,Tarris Reed Jr.,active,rotation,1.3%,6.0%,0.8%,2.3%,1.5%,6.7%,0.9%,2.7%,season share
+2026-12-11,SA@BOS,SA,BOS,Ja'Kobi Gillespie,active,rotation,1.2%,1.0%,2.1%,1.3%,1.4%,1.1%,2.4%,1.5%,season share
 2026-12-11,SA@BOS,SA,BOS,David Jones Garcia,active,rotation,0.7%,0.8%,0.0%,0.6%,0.7%,0.9%,0.0%,0.7%,season share
-2026-12-11,SA@BOS,SA,BOS,Maliq Brown,active,rotation,0.0%,0.0%,2.2%,0.2%,0.0%,0.0%,2.4%,0.3%,season share
+2026-12-11,SA@BOS,SA,BOS,Maliq Brown,active,rotation,0.0%,0.0%,2.1%,0.2%,0.0%,0.0%,2.4%,0.3%,season share

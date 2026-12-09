@@ -13,16 +13,17 @@ The interactive board loads one slate at a time, plus a precomputed season map. 
 
 ## Shine picks
 
-The top of the Board answers one question: who is most likely to beat his number tonight. The engine is `propcomp/anchor.py`. It picks the over on the main line, and shows a safer rung under the line and a reach rung over it beside each pick.
+The top of the Board answers one question: who on the side expected to win is most likely to beat his number tonight. The engine is `propcomp/anchor.py`. It picks the over on the main line, and shows a safer rung under the line and a reach rung over it beside each pick.
 
 A leg is picked when all of these hold:
 
 - **Role.** Top three on his team in that stat among players active tonight, 28+ minutes, 10+ games, and top three in at least half of them.
 - **Scoring line.** Points, PRA, points + rebounds, or points + assists.
-- **Setup score of +3 or better.** One point for each of: the line is under his last five posted numbers, it moved down half a point or more from the open, he is on the road, the line is under his season average, teammates worth 10 to 40 points a game are out. One point off for each of: the line was raised above his last five numbers, it moved up from the open, it sits well over his average, the lineup is at full strength.
+- **Favored side and ball equity.** On a spread of 3 or more, the player must be on the favorite with at least a 22% chance to lead that team in scoring (the lead or the clear support). On a coin flip either side needs 30%. Underdogs are skipped. A clear favorite lead (50%+) can clear the pool at setup +2.
+- **Setup score of +3 or better** (or +2 for that clear favorite lead). One point for each of: the line is under his last five posted numbers, it moved down half a point or more from the open, he is on the road, the line is under his season average, teammates worth 10 to 40 points a game are out. One point off for each of: the line was raised above his last five numbers, it moved up from the open, it sits well over his average, the lineup is at full strength.
 - **Available.** Not tagged questionable or day-to-day.
 
-Qualifying legs are ranked by the estimated chance of going over, a blend in log-odds of the book's price, his season record at that number, and the setup score. Then one per player, two per game, five a night. A hot or cold last five is shown and does not move the pick; it did not move the over rate.
+Qualifying legs are ranked by the estimated chance of going over (book price, season record, and setup score in log-odds), then tilted toward higher lead share on the favorite. Then one per player, two per game, five a night. A hot or cold last five is shown and does not move the pick; it did not move the over rate.
 
 Each pick lists three ways to play it:
 
@@ -38,30 +39,30 @@ Each game then shows:
 
 ### What the backtest shows
 
-Walk-forward, Nov 7 to Dec 7, 29 graded nights, each night graded on games before it and the last price before tip. Rungs under and over the line start Nov 16, when full ladders were first captured. The record is rebuilt on every export into `docs/data/anchor.json`.
+Walk-forward, Nov 7 to Dec 8, 30 graded nights, each night graded on games before it and the last price before tip. Rungs under and over the line start Nov 16, when full ladders were first captured. The record is rebuilt on every export into `docs/data/anchor.json`.
 
 | Group | Landed | Return per leg |
 | --- | --- | --- |
-| Nightly picks at the line | 76 of 127 (59.8%) | +9.0% |
-| Nightly picks, one rung down | 75 of 94 (79.8%) | +14.3% |
-| Nightly picks, safer rung | 61 of 71 (85.9%) | +6.2% |
-| Nightly picks, reach rung | 46 of 98 (46.9%) | +1.6% |
-| Every leg that qualified, at the line | 457 of 846 (54.0%) | +0.5% |
-| Every leg that qualified, safer rung | 503 of 586 (85.8%) | +4.8% |
+| Nightly picks at the line | 56 of 93 (60.2%) | +10.4% |
+| Nightly picks, one rung down | 52 of 75 (69.3%) | +2.0% |
+| Nightly picks, safer rung | 47 of 57 (82.5%) | +2.1% |
+| Nightly picks, reach rung | 32 of 78 (41.0%) | -12.0% |
+| Every equity leg that qualified, at the line | 162 of 303 (53.5%) | -0.2% |
+| Every equity leg that qualified, safer rung | 178 of 215 (82.8%) | 0.0% |
 | Overs at setup +4 or +5 | 399 of 703 (56.8%) | about +4% |
 | Overs at setup 0 or lower | 770 of 1,733 (44.4%) | about -15% |
 | Any alternate rung priced 1.08x to 1.30x, no filter | 7,038 of 8,591 (81.9%) | -3.8% |
-| Most likely scorer led his team | 321 of 560 (57.3%) | |
+| Most likely scorer led his team | 324 of 564 (57.4%) | |
 
 Read it with these limits in mind:
 
-- Main lines are priced well. Across every qualifying leg the over is break-even, not a profit. The gain in the table comes from the nightly top five, which is 127 legs.
-- The two halves of the window disagree. Picks at the line went 31 of 58 (53%) in the first half and 45 of 69 (65%) in the second. Expect something between, and closer to the first.
+- Main lines are priced well. Across every equity leg the over is break-even. The gain in the table comes from the nightly top five, which is 93 legs after the favored-side filter (was 127 before it).
+- Winning nights went from 17 of 29 to 19 of 30 under the equity gate. Soft underdog role players are gone; the sample is thinner and the down/safer cushions are smaller than before.
 - The checks and the blend were chosen on this same season. The true edge is smaller than the table and may be zero.
 - The setup score separates the ends, not the middle: +2 went over 54% of the time and +3 went over 52%. It is most useful for what to avoid. Overs at zero or lower lose badly at every rung.
 - Legs on the same night and the same game move together. A night can lose several at once.
 - Until Dec 8 a sync that ran after tip-off overwrote that game's alternate ladder. The ladders for 90 games were rebuilt from the stored price history, at the last price captured before tip. For those games the rungs are the ones still moving in the last two captures, which matched 98% of the rungs on ladders that were never lost.
-- The lead chances are calibrated: players given 60 to 75% led 64% of the time, and players given 15 to 30% led 19%. Only about one team in ten has a scorer above 75% on a given night. Being the likely leader did not by itself make his over more likely.
+- The lead chances are calibrated: players given 60 to 75% led 65% of the time, and players given 15 to 30% led 19%. Lead chance alone does not make an over; it is used with the favored-side filter to keep picks on the players who actually get the ball.
 - Story tags in `data/narratives.json` are labels. They do not change a score.
 - Some first-quarter rungs arrive filed under the full-game ladder. The engine drops rungs that break the ladder's price order. The extra-lines chips on the full board still show them.
 

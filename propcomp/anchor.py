@@ -5,9 +5,10 @@ games played before it, so the published record is a walk-forward test.
 
 Each leg gets a setup score (is the posted number low for him tonight), a
 chance for every rung of the ladder including the main line, and a share of
-the chance to lead his team in scoring. Picks are steady scorers with a good
-setup, ranked by the chance of clearing the main line, with a safer rung and
-a reach rung beside it. See README for the backtest behind each rule.
+the chance to lead his team in scoring. Picks stay on the favored team (or a
+coin-flip lead), on players with real lead or support ball equity, ranked by
+the chance of clearing the main line plus that lead share. See README for the
+backtest behind each rule.
 """
 
 from __future__ import annotations
@@ -57,6 +58,7 @@ BLOWOUT = 18            # final margin where starters lose minutes
 SIGMA_DEFAULT = 13.5    # spread miss, in points, until the season has its own
 BLEND = (-0.069, 0.651, 0.254)   # intercept, book price, season clear rate (log-odds)
 SETUP_MIN = 3           # setup score a pick needs
+SETUP_CLEAR_LEAD = 2    # clear fav leads can clear the pool at this setup
 SAFER_CLEAR = 0.80      # season clear rate for the safer rung under the line
 REACH_MAX = 3.5         # longest decimal price shown as the reach rung
 OVER_PRICE = 0.5238     # implied chance used when the over price is not posted (-110)
@@ -67,9 +69,16 @@ MAP_RANK = 5            # deepest team rank shown on the coverage map
 MAP_MINUTES = 20.0
 LEAD_SD = 1.15          # widens each scorer's spread so the lead chances are calibrated
 LEAD_BUCKETS = (0.05, 0.15, 0.30, 0.45, 0.60, 0.75)
+# Ball-equity gates: stay on the side expected to win, on lead or support scorers.
+EQUITY_FAV = 0.22       # min lead chance on the favorite (lead or #2 support)
+EQUITY_TOSS = 0.30      # min lead chance when the spread is under 3
+EQUITY_CLEAR = 0.50     # clear lead: may pass at SETUP_CLEAR_LEAD on the favorite
+LEAD_RANK_BONUS = 0.12  # added to pick rank per point of lead chance
+FAV_RANK_BONUS = 0.03   # added to pick rank when the leg is on the favorite
 CARRY_BUCKETS = (0.15, 0.35, 0.6, 0.9, 1.2)
 CARRY_PRIOR = (0.38, 0.45, 0.50, 0.66, 0.73, 0.77)
 NARRATIVES = ROOT / "data" / "narratives.json"
+EQUITY_WHY = "Needs the favored side and lead or support ball equity"
 
 
 def value(row: dict, code: str):
@@ -564,9 +573,17 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                 if leg:
                     team_legs.append(leg)
         carry = _carry(candidates, season, team_id, team, final, box, regs)
-        chances = {item["id"]: item["p"] for item in (carry or {}).get("field") or []}
+        field = {item["id"]: item for item in (carry or {}).get("field") or []}
         for leg in team_legs:
-            leg["lead_p"] = chances.get(leg["id"])
+            row = field.get(leg["id"])
+            leg["lead_p"] = row["p"] if row else None
+            leg["share"] = row.get("share") if row else None
+            leg["share5"] = row.get("share5") if row else None
+        _lock_equity(team_legs)
+        if final:
+            for leg in team_legs:
+                if leg["status"] == "pool":
+                    _tally_shine(leg, record)
         view["teams"][team] = {
             "opp": opp,
             "out": [{"name": item["name"], "pts": item["pts"]} for item in outs[:5]],
@@ -575,7 +592,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             "carry": carry,
         }
         shown = list(team_legs)
-        shown.sort(key=lambda leg: (0 if leg["status"] == "pool" else 1, -leg["score"], -(leg["line"] or 0)))
+        shown.sort(key=lambda leg: (0 if leg["status"] == "pool" else 1, -_pick_score(leg), -(leg["line"] or 0)))
         legs.extend(shown)
     view["legs"] = legs
     return view, legs
@@ -789,11 +806,6 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
                     record[f"script_{script['risk']}"].add(rung_out["hit"], rung_out["dec"])
         if role and main_peg and main_peg.get("dec"):
             record["setup"][max(-2, min(5, points))].add(main_peg["hit"], main_peg["dec"])
-        if status == "pool":
-            for tier in ("main", "down", "safer", "reach"):
-                peg = _peg(leg, tier)
-                if peg and peg.get("dec"):
-                    record[f"shine_{tier}"].add(peg["hit"], peg["dec"])
     return leg
 
 
@@ -863,6 +875,75 @@ def _carry_bucket(gap_z: float) -> int:
         if gap_z < edge:
             return index
     return len(CARRY_BUCKETS)
+
+
+def _equity_ok(leg: dict) -> bool:
+    """Favored-team lead or support; on a coin flip, a real lead chance."""
+    fav_by = leg.get("fav_by")
+    lead = leg.get("lead_p") or 0.0
+    if fav_by is None:
+        return lead >= EQUITY_TOSS
+    if abs(fav_by) < 3:
+        return lead >= EQUITY_TOSS
+    if fav_by > 0:
+        return lead >= EQUITY_FAV
+    return False
+
+
+def _clear_fav_lead(leg: dict) -> bool:
+    return (leg.get("fav_by") or 0) > 0 and (leg.get("lead_p") or 0) >= EQUITY_CLEAR
+
+
+def _setup_ready(leg: dict) -> bool:
+    """Role, scoring line, and availability already cleared; only setup was soft."""
+    if not leg.get("role") or leg.get("line") is None:
+        return False
+    if leg.get("grade") == "Swing" or leg.get("code") not in PICK_CODES:
+        return False
+    whys = leg.get("why_not") or []
+    return all("Setup score" in why for why in whys)
+
+
+def _lock_equity(legs: list[dict]) -> None:
+    """Keep the pool on the winning side's lead and support scorers.
+
+    A clear favorite lead with setup +2 can still qualify; everyone else needs
+    the usual setup floor plus the equity gate.
+    """
+    for leg in legs:
+        setup = (leg.get("setup") or {}).get("score") or 0
+        if (
+            leg["status"] == "watch"
+            and _clear_fav_lead(leg)
+            and setup >= SETUP_CLEAR_LEAD
+            and _setup_ready(leg)
+        ):
+            leg["status"] = "pool"
+            leg["why_not"] = []
+        if leg["status"] == "pool" and not _equity_ok(leg):
+            leg["status"] = "watch"
+            why = list(leg.get("why_not") or [])
+            if EQUITY_WHY not in why:
+                why.append(EQUITY_WHY)
+            leg["why_not"] = why
+
+
+def _pick_score(leg: dict) -> float:
+    """Main-line chance, tilted toward lead scorers on the favorite."""
+    return (
+        leg["score"]
+        + LEAD_RANK_BONUS * (leg.get("lead_p") or 0.0)
+        + (FAV_RANK_BONUS if (leg.get("fav_by") or 0) > 0 else 0.0)
+    )
+
+
+def _tally_shine(leg: dict, record: dict) -> None:
+    if leg.get("act") is None:
+        return
+    for tier in ("main", "down", "safer", "reach"):
+        peg = _peg(leg, tier)
+        if peg and peg.get("dec") is not None and peg.get("hit") is not None:
+            record[f"shine_{tier}"].add(peg["hit"], peg["dec"])
 
 
 def _carry(candidates, season: _Season, team_id, team, final, box, regs):
@@ -939,8 +1020,11 @@ def _carry(candidates, season: _Season, team_id, team, final, box, regs):
 
 
 def _pick(eligible: list[dict]) -> list[dict]:
-    """Best chance at the main line first, one leg a player, two a game."""
-    ordered = sorted(eligible, key=lambda leg: (-leg["score"], -leg["setup"]["score"], leg["name"]))
+    """Best chance at the main line, tilted to lead equity; one leg a player, two a game."""
+    ordered = sorted(
+        eligible,
+        key=lambda leg: (-_pick_score(leg), -leg["setup"]["score"], leg["name"]),
+    )
     seen = set()
     per_game = defaultdict(int)
     picks = []
@@ -1074,7 +1158,9 @@ def _record_out(record: dict, nights: list[dict], season: _Season) -> dict:
             "min_games": MIN_GAMES, "role_rank": ROLE_RANK, "role_minutes": ROLE_MINUTES,
             "clear": CLEAR_FLOOR, "price_low": PRICE_LOW, "price_high": PRICE_HIGH,
             "raised_sd": RAISED_SD, "picks": PICKS, "per_game": PER_GAME, "blowout": BLOWOUT,
-            "setup_min": SETUP_MIN, "safer_clear": SAFER_CLEAR,
+            "setup_min": SETUP_MIN, "setup_clear_lead": SETUP_CLEAR_LEAD,
+            "safer_clear": SAFER_CLEAR,
+            "equity_fav": EQUITY_FAV, "equity_toss": EQUITY_TOSS, "equity_clear": EQUITY_CLEAR,
         },
         "picks": {tier: record[f"pick_{tier}"].out() for tier in ("main", "down", "safer", "reach")},
         "shine": {tier: record[f"shine_{tier}"].out() for tier in ("main", "down", "safer", "reach")},
