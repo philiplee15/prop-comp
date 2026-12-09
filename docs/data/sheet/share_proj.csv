@@ -1,5 +1,5 @@
 Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA share,Base PTS,Base REB,Base AST,Base PRA,Drivers
-2026-12-08,BOS@ATL,ATL,BOS,Jalen Johnson,risk,starter,19.2%,20.0%,20.8%,19.8%,18.5%,21.1%,21.9%,19.7%,season share
+2026-12-08,BOS@ATL,ATL,BOS,Jalen Johnson,active,starter,19.2%,20.0%,20.8%,19.8%,18.5%,21.1%,21.9%,19.7%,season share
 2026-12-08,BOS@ATL,ATL,BOS,Nickeil Alexander-Walker,active,starter,18.5%,7.0%,9.2%,14.3%,17.8%,7.4%,9.7%,14.0%,season share
 2026-12-08,BOS@ATL,ATL,BOS,Aaron Wiggins,active,rotation,12.6%,7.3%,7.4%,10.6%,12.1%,7.7%,7.8%,10.4%,season share
 2026-12-08,BOS@ATL,ATL,BOS,Onyeka Okongwu,active,starter,12.2%,16.4%,7.5%,12.5%,11.7%,17.3%,7.9%,12.5%,season share
@@ -25,19 +25,20 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-08,BOS@ATL,BOS,ATL,Chris Cenac Jr.,active,rotation,2.1%,5.0%,1.3%,2.7%,2.3%,5.9%,1.4%,3.1%,season share
 2026-12-08,BOS@ATL,BOS,ATL,Ron Harper Jr.,active,rotation,1.9%,1.0%,1.0%,1.6%,2.2%,1.1%,1.1%,1.8%,season share
 2026-12-08,BOS@ATL,BOS,ATL,Devin Carter,active,rotation,0.0%,3.3%,1.3%,1.0%,0.0%,3.9%,1.5%,1.3%,season share
-2026-12-08,SA@MEM,MEM,SA,Cedric Coward,risk,starter,19.4%,17.0%,11.6%,16.1%,13.7%,17.6%,12.0%,14.4%,Cameron Boozer out → +4.6% Points; Jerami Grant out → +5.1% Points
-2026-12-08,SA@MEM,MEM,SA,Cam Spencer,active,starter,18.9%,6.7%,34.4%,18.6%,11.1%,6.9%,21.2%,11.6%,Cameron Boozer out → +5.9% Points; Jerami Grant out → +6.0% Points; Cameron Boozer out → +7.3% Assists; Ty Jerome out → +9.6% Assists
-2026-12-08,SA@MEM,MEM,SA,Kris Murray,active,starter,13.0%,10.6%,10.4%,11.0%,3.9%,5.6%,5.1%,4.5%,Cameron Boozer out → +6.6% Points; Jerami Grant out → +6.1% Points; Cameron Boozer out → +6.3% Rebounds; Cameron Boozer out → +6.7% Assists
-2026-12-08,SA@MEM,MEM,SA,Jaylen Wells,active,starter,8.5%,7.1%,4.4%,7.9%,9.6%,7.4%,4.6%,8.3%,season share
-2026-12-08,SA@MEM,MEM,SA,Isaiah Stewart,active,rotation,8.1%,11.3%,2.9%,8.7%,9.1%,8.6%,3.0%,8.2%,Cameron Boozer out → +3.7% Rebounds
-2026-12-08,SA@MEM,MEM,SA,Olivier-Maxence Prosper,active,rotation,6.8%,5.4%,1.9%,5.1%,4.3%,5.6%,2.0%,4.3%,Ty Jerome out → +3.9% Points
-2026-12-08,SA@MEM,MEM,SA,Taylor Hendricks,active,rotation,6.8%,8.0%,3.0%,6.8%,7.7%,8.3%,3.1%,7.1%,season share
-2026-12-08,SA@MEM,MEM,SA,Zach Edey,active,starter,6.7%,14.3%,3.2%,8.3%,7.6%,14.8%,3.3%,8.8%,season share
-2026-12-08,SA@MEM,MEM,SA,Javon Small,active,rotation,6.2%,6.3%,20.0%,9.6%,7.0%,6.6%,14.4%,8.0%,Ty Jerome out → +7.3% Assists
-2026-12-08,SA@MEM,MEM,SA,Quinten Post,active,rotation,2.8%,4.6%,1.4%,3.1%,3.2%,4.8%,1.5%,3.3%,season share
-2026-12-08,SA@MEM,MEM,SA,Karim Lopez,active,rotation,1.0%,1.9%,0.0%,1.1%,1.1%,1.9%,0.0%,1.1%,season share
-2026-12-08,SA@MEM,MEM,SA,Jahmai Mashack,active,rotation,0.9%,3.6%,5.4%,2.2%,1.1%,3.8%,5.6%,2.4%,season share
-2026-12-08,SA@MEM,MEM,SA,Lawson Lovering,active,rotation,0.9%,3.2%,1.2%,1.5%,1.0%,3.3%,1.3%,1.6%,season share
+2026-12-08,SA@MEM,MEM,SA,Cedric Coward,active,starter,18.5%,16.3%,10.7%,15.4%,13.7%,17.6%,12.0%,14.4%,Cameron Boozer out → +4.6% Points; Jerami Grant out → +5.1% Points
+2026-12-08,SA@MEM,MEM,SA,Cam Spencer,active,rotation,18.0%,6.4%,31.7%,17.4%,11.1%,6.9%,21.2%,11.6%,Cameron Boozer out → +5.9% Points; Jerami Grant out → +6.0% Points; Ty Jerome out → +9.6% Assists; Cameron Boozer out → +7.3% Assists
+2026-12-08,SA@MEM,MEM,SA,Kris Murray,active,starter,12.4%,10.1%,9.6%,10.5%,3.9%,5.6%,5.1%,4.5%,Cameron Boozer out → +6.6% Points; Jerami Grant out → +6.1% Points; Cameron Boozer out → +6.3% Rebounds; Cameron Boozer out → +6.7% Assists
+2026-12-08,SA@MEM,MEM,SA,Jaylen Wells,active,starter,8.1%,6.8%,4.1%,7.6%,9.6%,7.4%,4.6%,8.3%,season share
+2026-12-08,SA@MEM,MEM,SA,Isaiah Stewart,active,rotation,7.7%,10.8%,2.7%,8.4%,9.1%,8.6%,3.0%,8.2%,Cameron Boozer out → +3.7% Rebounds
+2026-12-08,SA@MEM,MEM,SA,Olivier-Maxence Prosper,active,rotation,6.5%,5.2%,1.8%,4.9%,4.3%,5.6%,2.0%,4.3%,Ty Jerome out → +3.9% Points
+2026-12-08,SA@MEM,MEM,SA,Taylor Hendricks,active,rotation,6.5%,7.7%,2.8%,6.5%,7.7%,8.3%,3.1%,7.1%,season share
+2026-12-08,SA@MEM,MEM,SA,Zach Edey,active,starter,6.4%,13.7%,2.9%,8.0%,7.6%,14.8%,3.3%,8.8%,season share
+2026-12-08,SA@MEM,MEM,SA,Javon Small,active,rotation,5.9%,6.1%,18.4%,8.9%,7.0%,6.6%,14.4%,8.0%,Ty Jerome out → +7.3% Assists
+2026-12-08,SA@MEM,MEM,SA,Scotty Pippen Jr.,active,starter,4.6%,4.2%,8.0%,5.0%,5.5%,4.6%,9.0%,5.6%,season share
+2026-12-08,SA@MEM,MEM,SA,Quinten Post,active,rotation,2.7%,4.4%,1.3%,3.0%,3.2%,4.8%,1.5%,3.3%,season share
+2026-12-08,SA@MEM,MEM,SA,Karim Lopez,active,rotation,0.9%,1.8%,0.0%,1.0%,1.1%,1.9%,0.0%,1.1%,season share
+2026-12-08,SA@MEM,MEM,SA,Jahmai Mashack,active,rotation,0.9%,3.5%,5.0%,2.0%,1.1%,3.8%,5.6%,2.4%,season share
+2026-12-08,SA@MEM,MEM,SA,Lawson Lovering,active,rotation,0.9%,3.1%,1.1%,1.4%,1.0%,3.3%,1.3%,1.6%,season share
 2026-12-08,SA@MEM,SA,MEM,Victor Wembanyama,active,starter,24.6%,24.9%,10.4%,22.9%,26.8%,26.0%,11.6%,24.4%,season share
 2026-12-08,SA@MEM,SA,MEM,Dylan Harper,active,starter,15.4%,10.6%,14.4%,14.2%,16.9%,11.0%,15.9%,15.3%,season share
 2026-12-08,SA@MEM,SA,MEM,Stephon Castle,active,starter,13.7%,11.4%,20.7%,14.0%,15.0%,11.9%,22.9%,15.3%,season share
@@ -52,10 +53,10 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-08,SA@MEM,SA,MEM,Ja'Kobi Gillespie,active,rotation,1.2%,1.1%,2.2%,1.4%,1.4%,1.1%,2.4%,1.5%,season share
 2026-12-08,SA@MEM,SA,MEM,David Jones Garcia,active,rotation,0.8%,0.3%,0.0%,0.6%,0.9%,0.3%,0.0%,0.6%,season share
 2026-12-08,SA@MEM,SA,MEM,Maliq Brown,active,rotation,0.0%,0.0%,2.1%,0.2%,0.0%,0.0%,2.4%,0.3%,season share
-2026-12-10,CHI@ORL,CHI,ORL,Buddy Hield,active,starter,17.0%,8.6%,5.8%,11.4%,9.4%,7.2%,7.6%,8.6%,Caleb Wilson out → +7.5% Points; Norman Powell out → +6.7% Points; Caleb Wilson out → +5.5% Rebounds
+2026-12-10,CHI@ORL,CHI,ORL,Buddy Hield,active,starter,17.0%,8.6%,5.8%,11.4%,9.4%,7.2%,7.6%,8.6%,Norman Powell out → +6.7% Points; Caleb Wilson out → +7.5% Points; Caleb Wilson out → +5.5% Rebounds
 2026-12-10,CHI@ORL,CHI,ORL,Matas Buzelis,active,starter,11.1%,10.0%,5.0%,10.7%,14.0%,11.5%,6.5%,12.2%,Caleb Wilson out → +2.7% Rebounds
 2026-12-10,CHI@ORL,CHI,ORL,Jalen Smith,active,starter,9.2%,12.4%,6.2%,9.7%,11.6%,17.2%,8.2%,12.4%,season share
-2026-12-10,CHI@ORL,CHI,ORL,Jordan Hawkins,active,rotation,8.5%,2.7%,9.6%,7.7%,5.5%,3.7%,4.2%,4.9%,Norman Powell out → +6.2% Points; Caleb Wilson out → +4.5% Assists; Norman Powell out → +5.4% Assists
+2026-12-10,CHI@ORL,CHI,ORL,Jordan Hawkins,active,rotation,8.5%,2.7%,9.6%,7.7%,5.5%,3.7%,4.2%,4.9%,Norman Powell out → +6.2% Points; Norman Powell out → +5.4% Assists; Caleb Wilson out → +4.5% Assists
 2026-12-10,CHI@ORL,CHI,ORL,Tre Jones,active,rotation,8.2%,4.4%,17.8%,10.0%,10.4%,6.1%,15.6%,10.2%,Caleb Wilson out → +9.3% Assists
 2026-12-10,CHI@ORL,CHI,ORL,Josh Giddey,risk,starter,6.9%,15.6%,23.8%,11.1%,8.7%,14.5%,31.4%,13.5%,Caleb Wilson out → +8.2% Rebounds
 2026-12-10,CHI@ORL,CHI,ORL,Noa Essengue,active,rotation,6.0%,5.3%,1.6%,4.8%,5.1%,7.3%,2.1%,5.1%,Norman Powell out → +2.9% Points
