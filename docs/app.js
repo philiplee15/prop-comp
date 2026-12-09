@@ -28,6 +28,7 @@ const state = {
   lookups: null,
   record: null,
   anchorOpen: "",
+  mapCode: "pts",
   anchorAll: {},
   boardShut: {},
 };
@@ -329,7 +330,7 @@ function paintBoard() {
   const gamesHeading = document.createElement("h2");
   gamesHeading.textContent = "Games";
   const gamesNote = document.createElement("p");
-  gamesNote.textContent = "Script, scoring lead, and the legs for each team. Tap a leg for its ladder. Green hit, red missed, a star cleared every gate.";
+  gamesNote.textContent = "Script, who leads each team, and a coverage map of every ladder. Tap a name for the detail. On the full board green hit, red missed, a star cleared every gate.";
   gamesTitle.append(gamesHeading, gamesNote);
   app.append(gamesTitle);
   let visible = 0;

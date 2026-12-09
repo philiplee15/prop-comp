@@ -1,5 +1,9 @@
-// Anchor: tonight's picks, the game script, the scoring lead, and the floor ladder for each leg.
+// Anchor: tonight's picks, who leads each team, and a coverage map of every ladder.
 // Data comes from day.anchor (propcomp/anchor.py) and data/anchor.json (the walk-forward record).
+
+const MAP_CODES = [
+  ["pts", "PTS"], ["pra", "PRA"], ["pr", "P+R"], ["pa", "P+A"], ["reb", "REB"], ["ast", "AST"], ["ra", "R+A"],
+];
 
 function anchorKey(leg) {
   return `${leg.game}:${leg.id}:${leg.code}`;
@@ -34,56 +38,88 @@ function signedRate(value) {
   return `${number >= 0 ? "+" : ""}${number.toFixed(1)}%`;
 }
 
-function rungText(leg) {
-  return `${formatNumber(leg.rung.line)}+`;
+function lastName(name) {
+  const parts = String(name).split(" ");
+  const tail = parts[parts.length - 1];
+  return /^(Jr\.?|Sr\.?|II|III|IV)$/.test(tail) && parts.length > 2 ? parts[parts.length - 2] : tail;
 }
 
-function priceText2(rung) {
-  return `${rung.price} · ${Number(rung.dec).toFixed(2)}x`;
+function legPeg(leg, tier) {
+  const index = leg.play ? leg.play[tier] : null;
+  return index == null ? null : leg.pegs[index];
+}
+
+// "o25.5" for the main line, "20+" for a rung.
+function pegLabel(leg, peg) {
+  return peg.main ? `o${formatNumber(leg.line)}` : `${formatNumber(peg.line)}+`;
+}
+
+function setupTone(score) {
+  if (score >= 3) return "good";
+  if (score <= -1) return "bad";
+  return "info";
+}
+
+function setupText(score) {
+  return `Setup ${score > 0 ? "+" : ""}${score}`;
+}
+
+function tipOn(node, text) {
+  if (!text) return node;
+  node.addEventListener("pointerenter", () => showTip(node, text));
+  node.addEventListener("pointerleave", hideTip);
+  node.addEventListener("click", (event) => {
+    event.stopPropagation();
+    showTip(node, text);
+    setTimeout(hideTip, 3600);
+  });
+  return node;
 }
 
 function anchorPill(tag) {
-  const pill = el("span", `pill ${tag.k || "info"}`, tag.t);
-  if (tag.tip) {
-    pill.addEventListener("pointerenter", () => showTip(pill, tag.tip));
-    pill.addEventListener("pointerleave", hideTip);
-    pill.addEventListener("click", (event) => {
-      event.stopPropagation();
-      showTip(pill, tag.tip);
-      setTimeout(hideTip, 3200);
-    });
-  }
-  return pill;
+  return tipOn(el("span", `pill ${tag.k || "info"}`, tag.t), tag.tip);
 }
 
-function anchorPills(leg, limit) {
+function setupPills(leg, limit) {
   const row = el("div", "pills");
-  const tags = (leg.tags || []).slice(0, limit || 6);
-  tags.forEach((tag) => row.append(anchorPill(tag)));
+  if (!leg.setup) return row;
+  const all = [
+    ...leg.setup.plus.map((item) => ({ t: item.t, tip: item.tip, k: "good" })),
+    ...leg.setup.minus.map((item) => ({ t: item.t, tip: item.tip, k: "warn" })),
+    ...(leg.tags || []),
+  ];
+  all.slice(0, limit || 8).forEach((tag) => row.append(anchorPill(tag)));
   return row;
 }
 
-// One bar per game, oldest to newest. Green reached the mark, red fell short.
+// One bar per game, oldest to newest. Green cleared the mark, red fell short.
 function anchorSpark(values, mark, tall) {
   const wrap = el("div", tall ? "spark tall" : "spark");
   const top = Math.max(...values, mark || 0, 1);
   values.forEach((value) => {
     const bar = document.createElement("i");
     bar.style.height = `${Math.max(6, Math.round((value / top) * 100))}%`;
-    if (mark != null && value < mark) bar.className = "under";
+    if (mark != null && value <= mark) bar.className = "under";
     bar.title = String(value);
     wrap.append(bar);
   });
+  if (mark != null) {
+    const rule = el("span", "spark-line");
+    rule.style.bottom = `${Math.round((mark / top) * 100)}%`;
+    wrap.append(rule);
+  }
   return wrap;
 }
 
-function anchorVerdict(leg) {
-  if (leg.hit == null) return null;
-  return el("span", `verdict ${leg.hit ? "hit" : "miss"}`, leg.hit ? `HIT · ${leg.act}` : `MISS · ${leg.act}`);
+// Red at a rung he rarely reaches, green at one he almost always does.
+function heatColor(share, alpha) {
+  const hue = Math.round(352 + 156 * Math.min(1, Math.max(0, (share - 0.12) / 0.83))) % 360;
+  return `hsl(${hue} 78% 48% / ${alpha})`;
 }
 
 function openAnchorLeg(leg) {
   state.anchorOpen = anchorKey(leg);
+  state.mapCode = leg.code;
   foldedSet().delete(leg.game);
   paintBoard();
   requestAnimationFrame(() => {
@@ -97,33 +133,32 @@ function anchorHero(day, record) {
   const picks = anchorPicks(day);
   const games = day.games || [];
   const open = games.some((game) => game.status !== "final");
-  const head = el("div", "hero-head");
-  const titles = el("div");
-  titles.append(el("p", "eyebrow", "Anchor picks"));
   const today = state.manifest && state.manifest.today === day.date;
-  const first = record && record.nights && record.nights.first;
-  titles.append(el("h2", "", !open ? "How the anchors did" : today ? "Tonight's anchors" : `Anchors for ${shortDate(day.date)}`));
+  const titles = el("div", "hero-head");
+  const block = el("div");
+  block.append(el("p", "eyebrow", "Shine picks"));
+  block.append(el("h2", "", !open ? "How the picks did" : today ? "Best chances to shine tonight" : `Best chances to shine, ${shortDate(day.date)}`));
   const sub = el("p", "hero-sub");
-  if (picks.length) {
-    sub.textContent = "Steady scorers, a rung each has cleared in at least nine games of ten, a price that still pays, and a line the book has not just pushed up.";
-  } else if (open && games.some((game) => !anchorGameHasLadder(day, game))) {
-    sub.textContent = "No leg clears every gate yet. Alternate ladders post through the day and this fills in as they do.";
-  } else if (first && day.date < first) {
-    sub.textContent = `Alternate ladders were not captured before ${shortDate(first)}, so there are no picks to grade on this slate.`;
+  if (picks.length && !open) {
+    sub.textContent = "Steady scorers whose number was low for the night, ranked by the chance of clearing the main line. Each card marks how the line, the safer rung and the reach rung finished.";
+  } else if (picks.length) {
+    sub.textContent = "Steady scorers whose number is low for tonight, ranked by the chance of clearing the main line. Each has a safer rung below it and a reach above.";
+  } else if (open) {
+    sub.textContent = "Nobody has a strong enough setup yet. Lines and ladders post through the day and this fills in as they do.";
   } else {
-    sub.textContent = "No leg clears every gate on this slate. Passing is part of the system.";
+    sub.textContent = "No leg had a strong enough setup on this slate. Passing is part of the system.";
   }
-  titles.append(sub);
-  head.append(titles);
-  section.append(head);
+  block.append(sub);
+  titles.append(block);
+  section.append(titles);
 
   if (picks.length) {
     const grid = el("div", "picks");
     picks.forEach((leg) => grid.append(anchorPickCard(leg)));
     section.append(grid);
-    const parlay = anchorParlay(day, picks, record);
-    if (parlay) section.append(parlay);
   }
+  const watch = anchorWatch(day);
+  if (watch) section.append(watch);
   if (record) {
     section.append(anchorTiles(record));
     section.append(anchorMethod(record));
@@ -131,9 +166,32 @@ function anchorHero(day, record) {
   return section;
 }
 
-function anchorGameHasLadder(day, game) {
-  const view = ((day.anchor || {}).games || {})[game.id];
-  return Boolean(view && (view.legs || []).some((leg) => (leg.ladder || []).length));
+function tierCell(leg, label, peg, strong) {
+  const cell = el("div", `tier${strong ? " main" : ""}`);
+  if (!peg) {
+    cell.classList.add("none");
+    cell.append(el("small", "", label), el("b", "", "–"), el("span", "", "no rung"));
+    return cell;
+  }
+  if (peg.hit != null) cell.classList.add(peg.hit ? "hit" : "miss");
+  cell.append(el("small", "", label));
+  cell.append(el("b", "", pegLabel(leg, peg)));
+  const line = el("span");
+  line.append(el("i", "", peg.est == null ? "–" : pct(peg.est)), document.createTextNode(peg.price ? ` · ${peg.price}` : ""));
+  cell.append(line);
+  const ten = Math.min(10, (leg.vals || []).length);
+  tipOn(cell, `${pegLabel(leg, peg)}: cleared in ${peg.k} of ${leg.n} games this season, ${peg.k10} of the last ${ten}.${peg.price ? ` Price ${peg.price} implies ${pct(1 / peg.dec)}.` : " No price posted yet."}${peg.est == null ? "" : ` Estimated chance ${pct(peg.est)}.`}`);
+  return cell;
+}
+
+function anchorTiers(leg) {
+  const row = el("div", "tiers");
+  const safer = legPeg(leg, "safer");
+  const down = legPeg(leg, "down");
+  row.append(tierCell(leg, safer ? "Safer" : "One down", safer || down, false));
+  row.append(tierCell(leg, "The line", legPeg(leg, "main"), true));
+  row.append(tierCell(leg, "Reach", legPeg(leg, "reach"), false));
+  return row;
 }
 
 function anchorPickCard(leg) {
@@ -142,55 +200,66 @@ function anchorPickCard(leg) {
   if (leg.hit != null) card.classList.add(leg.hit ? "hit" : "miss");
   const top = el("div", "pick-top");
   top.append(el("span", "pick-rank", String(leg.pick)));
-  const verdict = anchorVerdict(leg);
-  top.append(verdict || el("span", "price", priceText2(leg.rung)));
+  if (leg.hit != null) {
+    top.append(el("span", `verdict ${leg.hit ? "hit" : "miss"}`, `${leg.hit ? "OVER" : "UNDER"} · ${leg.act}`));
+  } else {
+    top.append(tipOn(el("span", `pill solid ${setupTone(leg.setup.score)}`, setupText(leg.setup.score)), "How many of nine checks say the number is low for him tonight, minus how many say it is high. Picks need +3."));
+  }
   const who = el("div");
   who.append(el("div", "pick-who", leg.name));
-  who.append(el("div", "pick-where", `${leg.team} vs ${leg.opp} · ${leg.grade}`));
+  who.append(el("div", "pick-where", `${leg.team} ${leg.fav_by == null ? "vs" : leg.fav_by > 0 ? `-${formatNumber(leg.fav_by)} vs` : leg.fav_by < 0 ? `+${formatNumber(-leg.fav_by)} vs` : "vs"} ${leg.opp} · ${leg.grade}`));
   const line = el("div", "pick-leg");
-  line.append(el("b", "", rungText(leg)), el("span", "", leg.short));
-  if (verdict) line.append(el("span", "price", priceText2(leg.rung)));
+  line.append(el("b", "", `Over ${formatNumber(leg.line)}`), el("span", "", leg.short));
+  if (leg.p_over != null) line.append(el("span", "chance", pct(leg.p_over)));
   const facts = el("div", "pick-facts");
+  const over = legPeg(leg, "main");
+  const ten = Math.min(10, (leg.vals || []).length);
   facts.append(
-    el("b", "", `${leg.rung.k}/${leg.rung.n}`), document.createTextNode(" this season · "),
-    el("b", "", `${leg.rung.k10}/${leg.rung.n10}`), document.createTextNode(" last ten"),
-    document.createElement("br"),
-    document.createTextNode(`Main line ${formatNumber(leg.line)} · averages ${formatNumber(leg.mean)}`),
+    document.createTextNode("Over in "),
+    el("b", "", `${over.k}/${leg.n}`), document.createTextNode(" this season · "),
+    el("b", "", `${over.k10}/${ten}`), document.createTextNode(" last ten · averages "),
+    el("b", "", formatNumber(leg.mean)),
   );
-  card.append(top, who, line, anchorSpark(leg.vals || [], leg.rung.line), facts, anchorPills(leg, 4));
+  if (leg.lead_p != null && leg.lead_p >= 0.1) {
+    facts.append(document.createElement("br"), document.createTextNode(`${pct(leg.lead_p)} to lead ${leg.team} in scoring`));
+  }
+  card.append(top, who, line, anchorSpark(leg.vals || [], leg.line), anchorTiers(leg), facts, setupPills(leg, 5));
   card.addEventListener("click", () => openAnchorLeg(leg));
   return card;
 }
 
-function anchorParlay(day, picks, record) {
-  const info = day.anchor && day.anchor.parlay;
-  if (!info) return null;
-  const top = picks.slice(0, info.legs);
-  const row = el("div", "parlay");
-  const settled = top.every((leg) => leg.hit != null);
-  row.append(el("span", "big", `${Number(info.dec).toFixed(2)}x`));
-  const text = el("span");
-  const landed = settled ? (top.every((leg) => leg.hit) ? " It landed." : " It missed.") : "";
-  text.append(
-    document.createTextNode(`Top ${info.legs} together at the multiplied price. Needs to land `),
-    el("b", "", pct(1 / info.dec)),
-    document.createTextNode(` of the time to break even.${landed}`),
-  );
-  row.append(text);
-  const nights = record && record.nights;
-  if (nights && nights.n) {
-    const past = el("span");
-    past.append(
-      document.createTextNode("All three landed on "),
-      el("b", "", `${nights.all3} of ${nights.n}`),
-      document.createTextNode(" graded nights."),
-    );
-    row.append(past);
-  }
-  if (info.same_game) {
-    row.append(el("span", "", "Two legs share a game. Books price same-game slips below the multiplied number."));
-  }
-  return row;
+// Teams where the usual top scorer is less than even money to lead tonight.
+function anchorWatch(day) {
+  const games = (day.anchor && day.anchor.games) || {};
+  const rows = [];
+  (day.games || []).forEach((game) => {
+    const view = games[game.id];
+    if (!view) return;
+    Object.entries(view.teams || {}).forEach(([team, info]) => {
+      const carry = info.carry;
+      if (carry && carry.watch && carry.field) rows.push({ team, game, field: carry.field });
+    });
+  });
+  if (!rows.length) return null;
+  const box = el("div", "watch");
+  box.append(tipOn(el("b", "", "Takeover watch"), "Teams where the usual top scorer is under 50% to lead and a teammate is at 25% or better."));
+  rows.forEach((row) => {
+    const chip = el("button", "watch-chip");
+    chip.type = "button";
+    const [first, second] = row.field;
+    chip.append(el("b", "", row.team), document.createTextNode(` ${lastName(first.name)} ${pct(first.p)} · ${lastName(second.name)} ${pct(second.p)}`));
+    if (first.led != null) chip.append(el("i", first.led ? "right" : "wrong", first.led ? " held" : second.led ? " flipped" : " neither"));
+    chip.addEventListener("click", () => {
+      foldedSet().delete(row.game.id);
+      paintBoard();
+      requestAnimationFrame(() => {
+        const node = document.querySelector(`[data-game="${row.game.id}"]`);
+        if (node) node.scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+    });
+    box.append(chip);
+  });
+  return box;
 }
 
 function anchorTile(label, big, small, tone) {
@@ -201,44 +270,68 @@ function anchorTile(label, big, small, tone) {
 
 function anchorTiles(record) {
   const grid = el("div", "tiles");
-  const safe = (part) => part && part.n;
-  if (safe(record.top5)) {
-    grid.append(anchorTile("Picks graded", `${record.top5.hit}/${record.top5.n}`, `${pct(record.top5.rate)} landed · ${signedRate(record.top5.roi)} a leg`, record.top5.roi >= 0 ? "up" : "down"));
-  }
-  if (safe(record.pool)) {
-    grid.append(anchorTile("Every qualifying leg", `${record.pool.hit}/${record.pool.n}`, `${pct(record.pool.rate)} landed · ${signedRate(record.pool.roi)} a leg`, record.pool.roi >= 0 ? "up" : "down"));
-  }
-  if (record.nights && record.nights.n) {
-    grid.append(anchorTile("Top three all landed", `${record.nights.all3}/${record.nights.n}`, "nights with three picks"));
-  }
-  if (safe(record.control)) {
-    grid.append(anchorTile("Same rung, any player", signedRate(record.control.roi), `${record.control.hit}/${record.control.n} landed without the gates`, record.control.roi >= 0 ? "up" : "down"));
-  }
-  if (safe(record.raised)) {
-    grid.append(anchorTile("After a raised line", signedRate(record.raised.roi), `${record.raised.hit}/${record.raised.n} landed, so they are blocked`, record.raised.roi >= 0 ? "up" : "down"));
+  const picks = record.picks || {};
+  const add = (label, part, note) => {
+    if (!part || !part.n) return;
+    grid.append(anchorTile(label, `${part.hit}/${part.n}`, `${pct(part.rate)} landed · ${signedRate(part.roi)} a leg${note || ""}`, part.roi >= 0 ? "up" : "down"));
+  };
+  add("Picks at the line", picks.main);
+  add("One rung down", picks.down);
+  add("Safer rung", picks.safer);
+  add("Reach rung", picks.reach);
+  if (record.lead && record.lead.n) {
+    grid.append(anchorTile("Top scorer named", `${record.lead.right}/${record.lead.n}`, `${pct(record.lead.right / record.lead.n)} of team games`));
   }
   return grid;
+}
+
+function anchorSetupChart(record) {
+  const rows = record.setup || [];
+  if (!rows.length) return null;
+  const chart = el("div", "setup-chart");
+  rows.forEach((row) => {
+    const col = el("div", "setup-col");
+    const bar = el("i", row.score >= 3 ? "good" : row.score <= -1 ? "bad" : "");
+    bar.style.height = `${Math.round(Math.max(0, row.rate - 0.3) / 0.35 * 100)}%`;
+    const well = el("div", "setup-well");
+    well.append(bar);
+    col.append(el("b", "", pct(row.rate)), well, el("small", "", row.score === -2 ? "-2 or less" : `${row.score > 0 ? "+" : ""}${row.score}`));
+    col.title = `${row.hit} of ${row.n} overs at setup ${row.score}. Return ${signedRate(row.roi)} a leg.`;
+    chart.append(col);
+  });
+  return chart;
 }
 
 function anchorMethod(record) {
   const rules = record.rules || {};
   const box = el("details", "method");
-  box.append(el("summary", "", "How a leg makes the list, and what the record does and does not show"));
+  box.append(el("summary", "", "How a pick is made, and what the record does and does not show"));
   const list = el("ul");
   const item = (strong, rest) => {
     const li = el("li");
     li.append(el("b", "", strong), document.createTextNode(rest));
     list.append(li);
   };
-  item("A real role. ", `Top ${rules.role_rank} on his team in the stat among players active tonight, ${rules.role_minutes}+ minutes a game, ${rules.min_games}+ games played, and top three in at least half his games. Bench shooters and swing scorers stay off.`);
-  item("A scoring line. ", `Points, PRA, points + rebounds, or points + assists.${record.boards && record.boards.n ? ` Rebound and assist floors went ${record.boards.hit}/${record.boards.n} (${signedRate(record.boards.roi)} a leg), so they show on the game but are not picked.` : ""}`);
-  item("A floor, not a streak. ", `The alternate rung he has reached in ${pct(rules.clear)} or more of his games all season. The last five games do not move it.`);
-  item("A price that pays. ", `Between ${Number(rules.price_low).toFixed(2)}x and ${Number(rules.price_high).toFixed(2)}x. Shorter pays too little; longer means the book sees a problem the season average does not.`);
-  item("No raised line. ", "If tonight's main number is above his last five posted numbers, the leg is blocked. The book has already priced the hot run.");
-  item("Ranked by the chance it lands. ", "The book's price and his season record are blended, the way Bill Benter blended a model with the public odds. One leg per player, two per game, five at most.");
+  item("A real role. ", `Top ${rules.role_rank} on his team in the stat among players active tonight, ${rules.role_minutes}+ minutes, ${rules.min_games}+ games, and top three in at least half of them. Scoring lines only.`);
+  item("A low number. ", `The setup score counts nine checks: is the line under his last five numbers, did it move down today, is he on the road, is it under his season average, are teammates out; and against him, was the line raised, did it move up, is it over his average, is the lineup at full strength. A pick needs +${rules.setup_min}.`);
+  item("Not his last five games. ", "A hot or cold run did not move the over rate. What the book did to the line after it did.");
+  item("Ranked by the chance of going over. ", "The book's price, his season record at that number, and the setup score are blended into one chance. One leg a player, two a game, five a night.");
+  item("Three ways to play it. ", `The line itself, a safer rung he has cleared in ${pct(rules.safer_clear)} of his games, and a reach rung one step up.`);
   box.append(list);
-  const span = record.nights && record.nights.first ? `${shortDate(record.nights.first)} to ${shortDate(record.nights.last)}` : "the nights with full ladders";
-  box.append(el("p", "", `The record is walk-forward: each night is graded using only games played before it, at the last price captured before tip. It covers ${span}, which is a small sample. The blind ladder in the same price window lost ${record.blind && record.blind.roi != null ? signedRate(record.blind.roi).replace("-", "") : "about 5%"} a leg, so the book's margin is real and the edge shown here is thin and unproven. Size bets as if it could be zero.`));
+  const chart = anchorSetupChart(record);
+  if (chart) {
+    box.append(el("h5", "", "How often the over hit, by setup score"));
+    box.append(chart);
+  }
+  const lead = record.lead;
+  if (lead && lead.buckets && lead.buckets.length) {
+    const top = lead.buckets[lead.buckets.length - 1];
+    box.append(el("p", "", `Who leads: each scorer's line and game-to-game spread give him a chance to finish with the team high. Players given ${pct(top.low)} or more led ${pct(top.led)} of the time; the most likely scorer led ${lead.right} of ${lead.n} team games. Most teams do not have a lead that certain on a given night.`));
+  }
+  const nights = record.nights || {};
+  const span = nights.first ? `${shortDate(nights.first)} to ${shortDate(nights.last)}` : "this season";
+  const blind = record.blind && record.blind.roi != null ? signedRate(record.blind.roi).replace("-", "") : "about 5%";
+  box.append(el("p", "", `The record covers ${nights.n || 0} graded nights, ${span}. Each night uses only games played before it, but the checks and the blend were chosen on this same season, so expect less going forward. Every qualifying leg, not just the nightly five, went over ${record.shine && record.shine.main && record.shine.main.n ? pct(record.shine.main.rate) : "about 54%"} of the time, which is close to break-even. A blind alternate rung loses ${blind} a leg. Size bets as if the edge could be zero.`));
   return box;
 }
 
@@ -279,55 +372,52 @@ function anchorScript(game, view) {
   if (script.like) {
     box.append(el("p", "", `Games lined like this: favorite won ${script.like.won} of ${script.like.n}, and ${script.like.blow} reached 18 or more.`));
   }
-  const bits = [];
-  (script.h2h || []).slice(-2).forEach((meeting) => {
-    bits.push(`${shortDate(meeting.date)}: ${meeting.away} ${meeting.away_score}, ${meeting.home} ${meeting.home_score}`);
-  });
+  const bits = (script.h2h || []).slice(-2).map((meeting) => `${shortDate(meeting.date)}: ${meeting.away} ${meeting.away_score}, ${meeting.home} ${meeting.home_score}`);
   if (bits.length) box.append(el("p", "", `This season: ${bits.join(" · ")}.`));
-  if (script.form) {
-    const form = Object.entries(script.form).map(([team, margin]) => `${team} ${margin >= 0 ? "+" : ""}${formatNumber(margin)}`);
-    box.append(el("p", "", `Last ten, average margin: ${form.join(", ")}.`));
-  }
   return box;
 }
 
-function anchorCarry(team, info, final) {
+function anchorLead(team, info, final) {
   const box = el("div", "carry");
-  box.append(el("h4", "", `${team} scoring lead`));
+  box.append(el("h4", "", `Who leads ${team} in scoring`));
   const carry = info.carry;
-  if (!carry) {
+  const field = carry && carry.field;
+  if (!field) {
     box.append(el("p", "", "Not enough games yet to call it."));
   } else {
-    box.append(el("div", "who", carry.lead));
-    const unit = carry.source === "line" ? "line" : "average";
-    const versus = el("p");
-    versus.append(document.createTextNode(`${formatNumber(carry.lead_num)} ${unit}, ${formatNumber(carry.gap)} clear of ${carry.second} (${formatNumber(carry.second_num)}).`));
-    box.append(versus);
-    const held = el("p");
-    held.append(
-      document.createTextNode("A gap this size has held "),
-      el("b", "", pct(carry.conf)),
-      document.createTextNode(carry.conf_n ? ` of ${carry.conf_n} times.` : " of the time."),
-    );
-    if (carry.team_rate != null) {
-      held.append(document.createTextNode(` ${team}'s top line has led ${pct(carry.team_rate)} of ${carry.team_n} games.`));
+    const list = el("div", "lead-rows");
+    field.slice(0, 4).forEach((row, index) => {
+      const line = el("div", `lead-row${index === 0 ? " top" : ""}`);
+      const name = el("span", "lead-name", lastName(row.name));
+      if (row.led) name.append(el("i", "right", ` led, ${row.pts}`));
+      const track = el("span", "lead-track");
+      const fill = document.createElement("i");
+      fill.style.width = `${Math.round(row.p * 100)}%`;
+      track.append(fill);
+      line.append(name, track, el("b", "", pct(row.p)));
+      const share = row.share == null ? "" : ` He uses ${pct(row.share)} of ${team}'s shots and turnovers${row.share5 == null ? "" : `, ${pct(row.share5)} over the last five`}.`;
+      tipOn(line, `${row.name}: ${row.posted ? `points line ${formatNumber(row.proj)}` : `no line yet, averages ${formatNumber(row.proj)}`}.${share}`);
+      list.append(line);
+    });
+    box.append(list);
+    const [first, second] = field;
+    const note = el("p");
+    if (carry.watch) {
+      note.append(el("span", "pill warn", "Takeover watch"), document.createTextNode(` ${lastName(second.name)} is live to outscore ${lastName(first.name)}.`));
+    } else if (first.p >= 0.6) {
+      note.textContent = `${lastName(first.name)} is the clear lead.`;
+    } else {
+      note.textContent = `${lastName(first.name)} leads, without much room.`;
     }
-    box.append(held);
-    if (carry.lead_led != null && carry.second_led != null) {
-      box.append(el("p", "", `Led the team: ${carry.lead.split(" ").slice(-1)[0]} ${pct(carry.lead_led)}, ${carry.second.split(" ").slice(-1)[0]} ${pct(carry.second_led)} of recent games.`));
+    box.append(note);
+    const trend = field.slice(0, 3).filter((row) => row.share != null && row.share5 != null && Math.abs(row.share5 - row.share) >= 0.025);
+    if (trend.length) {
+      box.append(el("p", "", `Shot share, last five against the season: ${trend.map((row) => `${lastName(row.name)} ${pct(row.share5)} from ${pct(row.share)}`).join(", ")}.`));
     }
     if (carry.outscored) {
       const out = carry.outscored;
-      const better = out.pra > out.pts ? "PRA is the safer line for him." : out.pra < out.pts ? "He holds up on points alone." : "";
-      box.append(el("p", "", `When a teammate outscored him (${out.n} games), PRA stayed within 20% of its line ${out.pra} times and points ${out.pts}. ${better}`.trim()));
-    }
-    if (final && carry.right != null) {
-      const result = el("p");
-      result.append(
-        el("span", carry.right ? "right" : "wrong", carry.right ? "Held. " : "Flipped. "),
-        document.createTextNode(carry.actual ? `${carry.actual} led with ${carry.actual_pts}.` : ""),
-      );
-      box.append(result);
+      const better = out.pra > out.pts ? " PRA is the safer line for him." : "";
+      box.append(el("p", "", `When a teammate outscored ${lastName(carry.lead)} (${out.n} games), his PRA stayed within 20% of its line ${out.pra} times and his points ${out.pts}.${better}`));
     }
   }
   if ((info.out || []).length) {
@@ -337,98 +427,153 @@ function anchorCarry(team, info, final) {
   return box;
 }
 
-function anchorLegRow(leg) {
+function mapCell(leg, peg) {
+  const share = peg.k / leg.n;
+  const cell = el("div", `cell-peg${peg.main ? " main" : ""}`);
+  cell.style.background = heatColor(share, peg.main ? 0.5 : 0.36);
+  if (peg.hit != null) cell.classList.add(peg.hit ? "hit" : "miss");
+  const picked = leg.status === "pick" && ["safer", "reach"].some((tier) => legPeg(leg, tier) === peg);
+  if (picked) cell.classList.add("tiered");
+  cell.append(el("small", "", pegLabel(leg, peg)));
+  cell.append(el("b", "", pct(share)));
+  cell.append(el("span", "", peg.price || "–"));
+  const ten = Math.min(10, (leg.vals || []).length);
+  const bar = el("i", "l10");
+  bar.style.width = `${Math.round((peg.k10 / ten) * 100)}%`;
+  cell.append(bar);
+  tipOn(cell, `${pegLabel(leg, peg)} ${leg.short}: cleared in ${peg.k} of ${leg.n} games (${pct(share)}), ${peg.k10} of the last ${ten}.${peg.price ? ` Price ${peg.price} implies ${pct(1 / peg.dec)}.` : " No price posted."}${peg.est == null ? "" : ` Estimated chance ${pct(peg.est)}.`}${peg.hit == null ? "" : peg.hit ? ` Landed: he had ${leg.act}.` : ` Missed: he had ${leg.act}.`}`);
+  return cell;
+}
+
+// Four rungs under the line, the line, and three over it, so the line sits in the same column on every row.
+function mapWindow(leg) {
+  const at = leg.play ? leg.play.main : null;
+  if (at == null) return leg.pegs.slice(0, 8);
+  const out = [];
+  for (let index = at - 4; index < at + 4; index += 1) out.push(leg.pegs[index] || null);
+  return out;
+}
+
+function mapRow(leg) {
   const key = anchorKey(leg);
   const open = state.anchorOpen === key;
-  const row = el("button", `leg ${leg.status}${open ? " open" : ""}`);
-  row.type = "button";
+  const row = el("div", `map-row ${leg.status}${open ? " open" : ""}`);
   row.dataset.leg = key;
-  const name = el("div", "leg-name", leg.name);
-  name.append(el("small", "", leg.short));
-  const right = el("div", "leg-rung");
-  if (leg.rung) {
-    right.textContent = `${rungText(leg)} `;
-    right.append(el("small", "", `${leg.rung.price} · ${leg.rung.k}/${leg.rung.n}`));
-  } else {
-    right.textContent = leg.line == null ? "no line" : `line ${formatNumber(leg.line)}`;
-    right.append(el("small", "", leg.floors && leg.floors.f90 ? `90% floor ${leg.floors.f90}` : "no rung"));
+  const head = el("button", "map-who");
+  head.type = "button";
+  const name = el("span", "map-name", leg.name);
+  if (leg.status === "pick") name.append(el("i", "pick-dot", String(leg.pick)));
+  head.append(name);
+  const meta = el("span", "map-meta");
+  if (leg.setup) meta.append(el("i", `setup ${setupTone(leg.setup.score)}`, setupText(leg.setup.score)));
+  if (leg.hit != null) {
+    meta.append(el("i", leg.hit ? "right" : "wrong", `${leg.hit ? "over" : "under"}, ${leg.act}`));
+  } else if (leg.p_over != null) {
+    meta.append(document.createTextNode(`${pct(leg.p_over)} over`));
   }
-  const pills = anchorPills(leg, 4);
-  if (leg.status === "pick") pills.prepend(anchorPill({ t: `Pick ${leg.pick}`, k: "story", tip: "One of tonight's ranked picks." }));
-  const verdict = anchorVerdict(leg);
-  if (verdict) pills.prepend(verdict);
-  row.append(name, right, pills);
-  row.addEventListener("click", () => {
+  if (leg.line == null) meta.append(document.createTextNode("no line yet"));
+  if (leg.code === "pts" && leg.lead_p != null && leg.lead_p >= 0.25) meta.append(el("i", "lead", `${pct(leg.lead_p)} to lead`));
+  head.append(meta);
+  head.addEventListener("click", () => {
     state.anchorOpen = open ? "" : key;
     paintBoard();
   });
+  const cells = el("div", "map-cells");
+  mapWindow(leg).forEach((peg) => cells.append(peg ? mapCell(leg, peg) : el("div", "cell-peg blank")));
+  if (!leg.pegs.length) cells.append(el("span", "map-none", `Season floors: 90% of games at ${leg.floors.f90}+, 70% at ${leg.floors.f70}+.`));
+  row.append(head, cells);
   return row;
 }
 
-function anchorRungClass(share) {
-  if (share >= 1) return "c100";
-  if (share >= 0.9) return "c90";
-  if (share >= 0.8) return "c80";
-  if (share >= 0.7) return "c70";
-  return "";
+function anchorMap(game, view) {
+  const legs = view.legs || [];
+  const wrap = el("div", "covmap");
+  const codes = MAP_CODES.filter(([code]) => legs.some((leg) => leg.code === code));
+  if (!codes.length) return wrap;
+  if (!codes.some(([code]) => code === state.mapCode)) state.mapCode = codes[0][0];
+  const head = el("div", "covmap-head");
+  const title = el("div");
+  title.append(el("h4", "", "Coverage map"));
+  title.append(el("p", "", "Each box is a rung: how often he has cleared it this season, and the price. Green is a rung he lives above; red is one he rarely reaches. The outlined box is tonight's line."));
+  const tabs = el("div", "seg");
+  codes.forEach(([code, label]) => {
+    const button = el("button", code === state.mapCode ? "on" : "", label);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      state.mapCode = code;
+      state.anchorOpen = "";
+      paintBoard();
+    });
+    tabs.append(button);
+  });
+  head.append(title, tabs);
+  wrap.append(head);
+  [game.away, game.home].forEach((team) => {
+    const mine = legs
+      .filter((leg) => leg.team === team && leg.code === state.mapCode)
+      .sort((a, b) => (b.line || 0) - (a.line || 0) || b.mean - a.mean);
+    if (!mine.length) return;
+    wrap.append(el("h5", "covmap-team", team));
+    mine.forEach((leg) => {
+      wrap.append(mapRow(leg));
+      if (state.anchorOpen === anchorKey(leg)) wrap.append(anchorDetail(leg));
+    });
+  });
+  const key = el("div", "rung-key");
+  [[0.95, "almost always"], [0.75, "usually"], [0.5, "half the time"], [0.25, "rarely"]].forEach(([share, label]) => {
+    const item = el("span");
+    const swatch = document.createElement("i");
+    swatch.style.background = heatColor(share, 0.75);
+    item.append(swatch, document.createTextNode(label));
+    key.append(item);
+  });
+  key.append(el("span", "", "The bar under each box is his last ten games. Tap a name for the full ladder."));
+  wrap.append(key);
+  return wrap;
 }
 
-function anchorMap(leg) {
+function anchorDetail(leg) {
   const box = el("div", "map");
   const ten = Math.min(10, (leg.vals || []).length);
 
+  if (leg.setup) {
+    box.append(el("h5", "", `${setupText(leg.setup.score)}: is ${formatNumber(leg.line)} low for him tonight`));
+    const list = el("ul", "checks");
+    leg.setup.plus.forEach((item) => {
+      const li = el("li", "plus");
+      li.append(el("b", "", item.t), document.createTextNode(` ${item.tip}`));
+      list.append(li);
+    });
+    leg.setup.minus.forEach((item) => {
+      const li = el("li", "minus");
+      li.append(el("b", "", item.t), document.createTextNode(` ${item.tip}`));
+      list.append(li);
+    });
+    if (!leg.setup.plus.length && !leg.setup.minus.length) list.append(el("li", "", "Nothing stands out either way."));
+    box.append(list);
+    box.append(anchorTiers(leg));
+  }
+  if ((leg.why_not || []).length && leg.status === "watch") {
+    box.append(el("p", "", `Not a pick: ${leg.why_not.join(". ")}.`));
+  }
+
   box.append(el("h5", "", `${leg.label} by game, oldest to newest`));
-  const mark = leg.rung ? leg.rung.line : leg.line;
-  box.append(anchorSpark(leg.vals || [], mark, true));
+  box.append(anchorSpark(leg.vals || [], leg.line, true));
   const lineBits = [];
-  if (leg.line != null) lineBits.push(`Main line ${formatNumber(leg.line)}`);
+  if (leg.line != null) lineBits.push(`Line ${formatNumber(leg.line)}`);
   if (leg.open != null && leg.open !== leg.line) lineBits.push(`opened ${formatNumber(leg.open)}`);
-  if (leg.line_avg != null) lineBits.push(`last five numbers averaged ${formatNumber(leg.line_avg)}`);
-  if (mark != null) lineBits.push(`bars are green at ${formatNumber(mark)} or more`);
+  if (leg.line_avg != null) lineBits.push(`his last five numbers averaged ${formatNumber(leg.line_avg)}`);
+  lineBits.push(`season average ${formatNumber(leg.mean)}, median ${formatNumber(leg.median)}`);
   box.append(el("p", "", `${lineBits.join(" · ")}.`));
 
-  box.append(el("h5", "", "Alternate ladder"));
-  if ((leg.ladder || []).length) {
-    const rungs = el("div", "rungs");
-    leg.ladder.forEach(([line, price, clears, lastTen]) => {
-      const share = clears / leg.n;
-      const dec = american(price);
-      const chip = el("div", `rung ${anchorRungClass(share)}`.trim());
-      if (leg.rung && leg.rung.line === line) chip.classList.add("best");
-      if (dec && dec < 1.08) chip.classList.add("cheap");
-      if (leg.act != null) chip.classList.add(leg.act >= line ? "hit" : "miss");
-      chip.append(el("b", "", `${formatNumber(line)}+`));
-      chip.append(el("span", "", `${price}${dec ? ` · ${dec.toFixed(2)}x` : ""}`));
-      const bar = el("span", "bar");
-      const fill = document.createElement("i");
-      fill.style.width = `${Math.round(share * 100)}%`;
-      bar.append(fill);
-      chip.append(bar);
-      chip.append(el("span", "", `${clears}/${leg.n} · L10 ${lastTen}/${ten}`));
-      chip.title = `Reached ${formatNumber(line)} in ${clears} of ${leg.n} games (${Math.round(share * 100)}%). Price implies ${Math.round(impliedOf(price) * 100)}%.`;
-      rungs.append(chip);
-    });
-    box.append(rungs);
-    const key = el("div", "rung-key");
-    [["var(--accent-2)", "never missed"], ["var(--good)", "90%+"], ["#a3e635", "80%+"], ["var(--warn)", "70%+"]].forEach(([color, label]) => {
-      const item = el("span");
-      const swatch = document.createElement("i");
-      swatch.style.background = color;
-      item.append(swatch, document.createTextNode(label));
-      key.append(item);
-    });
-    key.append(el("span", "", "Outlined: the highest rung that clears the gates. Faded: pays under 1.08x."));
-    box.append(key);
-  } else {
-    box.append(el("p", "", "The alternate ladder is not posted yet."));
+  if (leg.pegs.length) {
+    box.append(el("h5", "", "Full ladder"));
+    const cells = el("div", "map-cells wide");
+    leg.pegs.forEach((peg) => cells.append(mapCell(leg, peg)));
+    box.append(cells);
   }
   const floors = leg.floors || {};
   box.append(el("p", "", `Season floors: never below ${formatNumber(leg.low)} · 90% of games at ${floors.f90 == null ? "–" : floors.f90}+ · 80% at ${floors.f80 == null ? "–" : floors.f80}+ · 70% at ${floors.f70 == null ? "–" : floors.f70}+.`));
-
-  if ((leg.why_not || []).length) {
-    box.append(el("h5", "", leg.status === "watch" ? "Why it is not a pick" : "Notes"));
-    leg.why_not.forEach((line) => box.append(el("p", "", `${line}.`.replace("..", "."))));
-  }
 
   box.append(el("h5", "", "Profile"));
   const facts = el("div", "facts");
@@ -438,8 +583,6 @@ function anchorMap(leg) {
     if (tip) item.title = tip;
     facts.append(item);
   };
-  fact("Average", formatNumber(leg.mean));
-  fact("Median", formatNumber(leg.median));
   fact("Swing", `±${formatNumber(leg.sd)}`, `Standard deviation. ${Math.round(leg.cv * 100)}% of his average; under 33% is tight.`);
   fact("Tail", leg.skew >= 0.3 ? "Upside" : leg.skew <= -0.3 ? "Downside" : "Even", `Skew ${leg.skew}. Upside means his misses are small and his big nights are big.`);
   fact("Last 5", formatNumber(leg.l5), "Shown for context. It does not move the pick.");
@@ -447,21 +590,23 @@ function anchorMap(leg) {
   fact("Team rank", `#${leg.rank}`, "Rank in this stat among teammates active tonight.");
   fact("Top three", leg.top3 == null ? "–" : pct(leg.top3), "Share of recent games he finished top three on his team in this stat.");
   fact("Role", leg.grade, "Star: top three in 70%+ of games with a tight spread. Core: top three in half or more. Swing: less.");
+  if (leg.lead_p != null) fact("Leads team", pct(leg.lead_p), "Chance he finishes as his team's top scorer tonight.");
   box.append(facts);
 
   const context = [];
   (leg.splits || []).forEach((split) => {
     context.push(`Without ${split.name} (${split.n} games): ${formatNumber(split.without)}. With him: ${formatNumber(split.with)}.`);
   });
-  if (leg.opp_ratio != null) {
-    context.push(`${leg.opp} allow ${Math.round(leg.opp_ratio * 100)}% of the league average in this stat.`);
-  }
-  if (leg.star_ratio != null) {
-    context.push(`Lead scorers post ${Math.round(leg.star_ratio * 100)}% of their average against ${leg.opp}.`);
-  }
+  if (leg.opp_ratio != null) context.push(`${leg.opp} allow ${Math.round(leg.opp_ratio * 100)}% of the league average in this stat.`);
+  if (leg.star_ratio != null) context.push(`Lead scorers post ${Math.round(leg.star_ratio * 100)}% of their average against ${leg.opp}.`);
   if (context.length) {
     box.append(el("h5", "", "Tonight"));
     context.forEach((line) => box.append(el("p", "", line)));
+  }
+  if ((leg.tags || []).length) {
+    const row = el("div", "pills");
+    leg.tags.forEach((tag) => row.append(anchorPill(tag)));
+    box.append(row);
   }
   const link = el("button", "leg-more", "Open his player page");
   link.type = "button";
@@ -470,62 +615,17 @@ function anchorMap(leg) {
   return box;
 }
 
-function american(price) {
-  const number = Number(String(price).replace("+", ""));
-  if (!Number.isFinite(number) || number === 0) return null;
-  return number < 0 ? 1 + 100 / -number : 1 + number / 100;
-}
-
-function impliedOf(price) {
-  const dec = american(price);
-  return dec ? 1 / dec : 0;
-}
-
 function anchorGame(game, view) {
   const wrap = el("div", "anchor-game");
+  wrap.dataset.game = game.id;
   const final = game.status === "final";
   const bar = el("div", "scriptbar");
   bar.append(anchorScript(game, view));
   [game.away, game.home].forEach((team) => {
     const info = (view.teams || {})[team];
-    if (info) bar.append(anchorCarry(team, info, final));
+    if (info) bar.append(anchorLead(team, info, final));
   });
   wrap.append(bar);
-
-  const legs = view.legs || [];
-  if (!legs.length) return wrap;
-  const showAll = Boolean(state.anchorAll && state.anchorAll[game.id]);
-  const grid = el("div", "legs");
-  let hidden = 0;
-  [game.away, game.home].forEach((team) => {
-    const order = { pick: 0, pool: 1, watch: 2 };
-    const mine = legs
-      .filter((leg) => leg.team === team)
-      .sort((a, b) => order[a.status] - order[b.status]
-        || (a.pick || 9) - (b.pick || 9)
-        || (a.status === "watch" ? a.rank - b.rank || a.name.localeCompare(b.name) : (b.score || 0) - (a.score || 0)));
-    if (!mine.length) return;
-    const column = el("div", "legs-team");
-    const live = mine.filter((leg) => leg.status !== "watch");
-    column.append(el("h4", "", `${team} · ${live.length ? `${live.length} ${live.length === 1 ? "leg clears" : "legs clear"} the gates` : "nothing clears the gates"}`));
-    const shown = showAll ? mine : mine.filter((leg, index) => leg.status !== "watch" || index < 2 || state.anchorOpen === anchorKey(leg));
-    hidden += mine.length - shown.length;
-    shown.forEach((leg) => {
-      column.append(anchorLegRow(leg));
-      if (state.anchorOpen === anchorKey(leg)) column.append(anchorMap(leg));
-    });
-    grid.append(column);
-  });
-  wrap.append(grid);
-  if (hidden || showAll) {
-    const more = el("button", "leg-more", showAll ? "Show fewer lines" : `Show ${hidden} more line${hidden === 1 ? "" : "s"} on the watch list`);
-    more.type = "button";
-    more.addEventListener("click", () => {
-      if (!state.anchorAll) state.anchorAll = {};
-      state.anchorAll[game.id] = !showAll;
-      paintBoard();
-    });
-    wrap.append(more);
-  }
+  if ((view.legs || []).length) wrap.append(anchorMap(game, view));
   return wrap;
 }

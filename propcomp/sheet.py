@@ -99,9 +99,9 @@ def _guide() -> list[list]:
             "Use Board for tonight's card. Use Lines to search a player or filter Hot night / Heat. Use Logs for the box score. Use Pairs before you stack teammates. Use Shares for points/rebounds/assists mix and Share proj for tonight's projected cut.",
         ],
         [
-            "Anchor picks",
-            "The site's nightly picks. A top-three scorer on his team, an alternate rung he has reached in at least nine games of ten this season, a price between 1.08x and 1.30x, and a main line the book has not raised above his last five. Points, PRA, P+R and P+A only.",
-            "They lead each date on Board as Anchor pick. Line shows the rung and its price. The record and the full ladder are on the site.",
+            "Shine picks",
+            "The site's nightly picks. A top-three scorer on his team whose number is low for tonight: under his recent lines, moved down, on the road, under his average, or teammates out. Ranked by the chance of going over the main line. Points, PRA, P+R and P+A only.",
+            "They lead each date on Board as Shine pick. Line shows the over and its price. Detail gives the safer rung under the line and the reach rung over it. The record and the coverage map are on the site.",
         ],
         [
             "Mean and median",
@@ -252,16 +252,27 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
         card = day.get("card") or {}
         slate = day["date"]
         for leg in _anchor_picks(day):
-            rung = leg["rung"]
+            play = leg.get("play") or {}
+            pegs = leg.get("pegs") or []
+            main = pegs[play["main"]] if play.get("main") is not None else None
+            if not main:
+                continue
             shape = _shape(history.get(leg["id"]) or [], slate, leg["code"])
+            notes = [f"Over in {main['k']} of {leg['n']} games, {main['k10']} of the last ten."]
+            if leg.get("p_over") is not None:
+                notes.append(f"Estimated chance {leg['p_over'] * 100:.0f}%.")
+            notes.append(f"Setup {(leg.get('setup') or {}).get('score', 0):+d}.")
+            for tier, word in (("safer", "Safer"), ("reach", "Reach")):
+                if play.get(tier) is not None:
+                    peg = pegs[play[tier]]
+                    notes.append(f"{word}: {peg['line']:g}+ at {peg['price']}, cleared {peg['k']} of {leg['n']}.")
             rows.append([
-                slate, "Anchor pick", f"{leg['team']} vs {leg['opp']}", leg["team"], leg["name"],
+                slate, "Shine pick", f"{leg['team']} vs {leg['opp']}", leg["team"], leg["name"],
                 "", "", "",
-                leg["label"], f"{rung['line']:g}+ at {rung['price']}", f"Pick {leg['pick']}",
+                leg["label"], f"{leg['line']:g} at {main['price'] or 'no price'}", f"Over, pick {leg['pick']}",
                 shape["mean"], shape["median"], shape["skew"], shape["spread"],
-                _percent(rung["k"] / rung["n"]),
-                f"Reached {rung['line']:g} in {rung['k']} of {rung['n']} games, {rung['k10']} of the last {rung['n10']}. "
-                f"Main line {leg['line']:g}.",
+                _percent(main["k"] / leg["n"]),
+                " ".join(notes),
                 _last_minutes(history.get(leg["id"]) or [], slate),
                 *_extra(history.get(leg["id"]) or [], slate, leg["code"], leg["line"]),
             ])

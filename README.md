@@ -11,40 +11,56 @@ The board stores every DraftKings player prop ESPN still publishes: points, rebo
 
 The interactive board loads one slate at a time, plus a precomputed season map. That is what keeps it quick as the season gets long.
 
-## Anchor picks
+## Shine picks
 
-The top of the Board is the Anchor system (`propcomp/anchor.py`). It looks for the steadiest legs on a slate, not the hottest ones. A leg is picked when all of these hold:
+The top of the Board answers one question: who is most likely to beat his number tonight. The engine is `propcomp/anchor.py`. It picks the over on the main line, and shows a safer rung under the line and a reach rung over it beside each pick.
 
-- **Role.** The player is top three on his team in that stat among players active tonight, plays 28+ minutes, has 10+ games, and finished top three in at least half of them.
-- **Scoring line.** Points, PRA, points + rebounds, or points + assists. Rebound and assist floors are shown on each game and are not picked.
-- **Floor.** The highest alternate rung he has reached in 90% or more of his games this season. The last five games do not move it.
-- **Price.** That rung pays between 1.08x and 1.30x.
-- **No raised line.** Tonight's main number is not above the average of his last five posted numbers by 0.15 standard deviations or more.
+A leg is picked when all of these hold:
+
+- **Role.** Top three on his team in that stat among players active tonight, 28+ minutes, 10+ games, and top three in at least half of them.
+- **Scoring line.** Points, PRA, points + rebounds, or points + assists.
+- **Setup score of +3 or better.** One point for each of: the line is under his last five posted numbers, it moved down half a point or more from the open, he is on the road, the line is under his season average, teammates worth 10 to 40 points a game are out. One point off for each of: the line was raised above his last five numbers, it moved up from the open, it sits well over his average, the lineup is at full strength.
 - **Available.** Not tagged questionable or day-to-day.
 
-Qualifying legs are ranked by a blend of the book's price and the season clear rate, then cut to one per player, two per game, five a night.
+Qualifying legs are ranked by the estimated chance of going over, a blend in log-odds of the book's price, his season record at that number, and the setup score. Then one per player, two per game, five a night. A hot or cold last five is shown and does not move the pick; it did not move the over rate.
 
-Each game also shows a script card (favorite win chance, chance it stays in single digits, chance it reaches 18 or more, from the closing spread and this season's games at similar spreads), a scoring-lead card for each team, and every leg with its full ladder.
+Each pick lists three ways to play it:
+
+- **The line.** The over at the posted number.
+- **Safer.** The highest rung under the line that he has cleared in 80% of his games and that still pays 1.08x or more. When there is none, the rung one step down is shown.
+- **Reach.** The next rung over the line, when it pays 3.5x or less.
+
+Each game then shows:
+
+- **Game script.** Favorite win chance, chance it stays in single digits, chance it reaches 18 or more.
+- **Who leads each team.** Every scorer is treated as a bell curve around his points line (his season average when no line is posted), and the card gives each one's chance of finishing with the team high. A team gets a takeover watch when the usual top scorer is under 50% and a teammate is at 25% or better. The card also shows each player's share of the team's shots, free throws and turnovers, season against last five.
+- **Coverage map.** A heat map of the alternate ladder: one row per rotation player, one box per rung, coloured by how often he has cleared that rung this season, with tonight's line outlined in the same column on every row. A line sitting in green is low for him; a line in amber is a coin flip. Tabs switch between points, PRA, P+R, P+A, rebounds, assists and R+A. Tap a name for the setup checks, the full ladder and his profile.
 
 ### What the backtest shows
 
-Walk-forward, Nov 16 to Dec 7, each night graded on games before it and the last price before tip. The record is rebuilt on every export into `docs/data/anchor.json`.
+Walk-forward, Nov 7 to Dec 7, 29 graded nights, each night graded on games before it and the last price before tip. Rungs under and over the line start Nov 16, when full ladders were first captured. The record is rebuilt on every export into `docs/data/anchor.json`.
 
 | Group | Landed | Return per leg |
 | --- | --- | --- |
-| Every alternate rung priced 1.08x to 1.30x | 3,866 of 4,782 (80.8%) | -5.2% |
-| Same rung rule, any player | 836 of 979 (85.4%) | -2.5% |
-| Every qualifying leg | 311 of 337 (92.3%) | +6.0% |
-| Nightly picks, up to five | 76 of 80 (95.0%) | +4.2% |
-| Top three all landed | 13 of 16 nights | +6.2% as a three-leg slip |
-| Blocked: main line raised | 69 of 84 (82.1%) | -6.4% |
+| Nightly picks at the line | 76 of 127 (59.8%) | +9.0% |
+| Nightly picks, one rung down | 51 of 63 (81.0%) | +17.2% |
+| Nightly picks, safer rung | 42 of 47 (89.4%) | +12.0% |
+| Nightly picks, reach rung | 28 of 66 (42.4%) | -3.6% |
+| Every leg that qualified, at the line | 437 of 809 (54.0%) | +0.6% |
+| Every leg that qualified, safer rung | 283 of 334 (84.7%) | +4.1% |
+| Overs at setup +4 or +5 | 368 of 648 (56.8%) | about +4% |
+| Overs at setup 0 or lower | 725 of 1,642 (44.2%) | about -15% |
+| Any alternate rung priced 1.08x to 1.30x, no filter | 3,866 of 4,782 (80.8%) | -5.2% |
+| Most likely scorer led his team | 321 of 560 (57.3%) | |
 
 Read it with these limits in mind:
 
-- It is three weeks and 16 graded nights. Full ladders were not captured before Nov 16. Several rules were chosen after looking at this same window, so the true edge is smaller than the table and may be zero.
+- Main lines are priced well. Across every qualifying leg the over is break-even, not a profit. The gain in the table comes from the nightly top five, which is 127 legs.
+- The two halves of the window disagree. Picks at the line went 31 of 58 (53%) in the first half and 45 of 69 (65%) in the second. Expect something between, and closer to the first.
+- The checks and the blend were chosen on this same season. The true edge is smaller than the table and may be zero.
+- The setup score separates the ends, not the middle: +2 went over 54% of the time and +3 went over 51%. It is most useful for what to avoid. Overs at zero or lower lose badly at every rung.
 - Legs on the same night and the same game move together. A night can lose several at once.
-- The scoring-lead call names the right top scorer 207 times in 376 (55%). It reaches 80% only when the top line is more than 0.9 standard deviations clear of the second. It is context, not a pick.
-- The best legs came from games expected to stay close, not from heavy favorites. Blowouts cost starters minutes.
+- The lead chances are calibrated: players given 60 to 75% led 64% of the time, and players given 15 to 30% led 19%. Only about one team in ten has a scorer above 75% on a given night. Being the likely leader did not by itself make his over more likely.
 - Story tags in `data/narratives.json` are labels. They do not change a score.
 - Some first-quarter rungs arrive filed under the full-game ladder. The engine drops rungs that break the ladder's price order. The extra-lines chips on the full board still show them.
 

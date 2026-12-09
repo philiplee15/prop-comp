@@ -855,7 +855,7 @@ def row_star(row: dict) -> str:
 
 
 def static_anchor(day: dict | None) -> str:
-    """Tonight's Anchor picks as a plain table."""
+    """Tonight's picks as a plain table: the line, then the rung under it and the rung over it."""
     if not day:
         return ""
     legs = {
@@ -864,31 +864,53 @@ def static_anchor(day: dict | None) -> str:
         for leg in game.get("legs") or []
     }
     picks = [legs[key] for ref in day.get("picks") or [] if (key := (ref["game"], ref["id"], ref["code"])) in legs]
-    parts = ['<div class="card-block"><h3>Anchor picks</h3>']
+    parts = ['<div class="card-block"><h3>Shine picks</h3>']
     parts.append(
-        '<p class="card-note">A top-three scorer on his team, an alternate rung he has reached in nine games of ten '
-        "or more this season, a price between 1.08x and 1.30x, and a main line the book has not raised. "
+        '<p class="card-note">A top-three scorer on his team whose number is low for tonight: under his recent lines, '
+        "moved down, on the road, under his average, or teammates out. Ranked by the chance of going over the line. "
+        "Safer is a rung under the line he has cleared in 80% of his games; reach is the next rung up. "
         "One leg per player, two per game, five at most.</p>"
     )
+
+    def rung(leg: dict, tier: str) -> str:
+        index = (leg.get("play") or {}).get(tier)
+        if index is None:
+            return ""
+        peg = leg["pegs"][index]
+        chance = f", {peg['est'] * 100:.0f}%" if peg.get("est") is not None else ""
+        price = f" {peg['price']}" if peg.get("price") else ""
+        mark = "" if peg.get("hit") is None else (" hit" if peg["hit"] else " miss")
+        return f"{_card_num(peg['line'])}+{price}{chance}{mark}"
+
+    def over(leg: dict) -> str:
+        index = (leg.get("play") or {}).get("main")
+        peg = leg["pegs"][index] if index is not None else {}
+        return f"{peg.get('price') or 'not posted'}"
+
+    def season(leg: dict) -> str:
+        index = (leg.get("play") or {}).get("main")
+        return f"{leg['pegs'][index]['k']}/{leg['n']}" if index is not None else ""
 
     def result(leg: dict) -> str:
         if leg.get("hit") is None:
             return "pending"
-        return f"{'hit' if leg['hit'] else 'miss'} ({_card_num(leg.get('act'))})"
+        return f"{'over' if leg['hit'] else 'under'} ({_card_num(leg.get('act'))})"
 
     parts.append(_card_table(
         picks,
-        ["Pick", "Player", "Against", "Leg", "Price", "Season", "Last 10", "Main line", "Average", "Result"],
+        ["Pick", "Player", "Against", "Over", "Price", "Chance", "Setup", "Season", "Average", "Safer", "Reach", "Result"],
         lambda leg: [
             str(leg.get("pick") or ""),
             f"{leg['team']} {leg['name']}",
             leg.get("opp") or "",
-            f"{_card_num(leg['rung']['line'])}+ {leg.get('short') or ''}",
-            f"{leg['rung']['price']} ({leg['rung']['dec']:.2f}x)",
-            f"{leg['rung']['k']}/{leg['rung']['n']}",
-            f"{leg['rung']['k10']}/{leg['rung']['n10']}",
-            _card_num(leg.get("line")),
+            f"{_card_num(leg.get('line'))} {leg.get('short') or ''}",
+            over(leg),
+            f"{leg['p_over'] * 100:.0f}%" if leg.get("p_over") is not None else "",
+            f"{(leg.get('setup') or {}).get('score', 0):+d}",
+            season(leg),
             _card_num(leg.get("mean")),
+            rung(leg, "safer"),
+            rung(leg, "reach"),
             result(leg),
         ],
     ))
