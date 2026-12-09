@@ -401,8 +401,8 @@ def store_game(conn, game: dict, fetched: dict) -> None:
     )
 
     if props is not None:
-        if game["status"] == "final":
-            keep_milestone_ladder(conn, game["id"], props, players)
+        if game["status"] in {"live", "final"}:
+            keep_milestone_ladder(conn, game["id"], props, players, game["status"] == "final")
         conn.execute("DELETE FROM props WHERE game_id=?", (game["id"],))
         conn.executemany(
             """
@@ -505,8 +505,8 @@ def regrade_incomplete(conn) -> None:
     conn.commit()
 
 
-def keep_milestone_ladder(conn, game_id: str, props: list[dict], players: dict) -> None:
-    """Finished games drop alternate milestones. Keep any ladder already stored."""
+def keep_milestone_ladder(conn, game_id: str, props: list[dict], players: dict, final: bool) -> None:
+    """The feed drops alternate milestones at tip-off. Keep the ladder stored before it."""
     seen = {
         (prop["player_id"], prop["market"], prop["line"] or "")
         for prop in props
@@ -533,9 +533,10 @@ def keep_milestone_ladder(conn, game_id: str, props: list[dict], players: dict) 
             "price_b": row["price_b"],
             "price_b_open": row["price_b_open"],
         }
-        result, actual = grade_prop(prop, players.get(row["player_id"]), {})
-        prop["result"] = result
-        prop["actual"] = actual
+        if final:
+            prop["result"], prop["actual"] = grade_prop(prop, players.get(row["player_id"]), {})
+        else:
+            prop["result"], prop["actual"] = "pending", None
         props.append(prop)
 
 
@@ -642,18 +643,28 @@ def backfill_shooting(conn) -> None:
             print(f"[{done}/{len(game_ids)}] {game_id} shooting stored", flush=True)
 
 
+def first_open_date(conn, today: date) -> date:
+    """Finished games are frozen, so the schedule only needs reading from the oldest open one."""
+    if not conn.execute("SELECT 1 FROM games LIMIT 1").fetchone():
+        return SEASON_START
+    oldest = conn.execute("SELECT MIN(slate_date) FROM games WHERE frozen=0").fetchone()[0]
+    yesterday = today - timedelta(days=1)
+    return min(date.fromisoformat(oldest), yesterday) if oldest else yesterday
+
+
 def main() -> None:
     today = slate_today()
     end = today + timedelta(days=2)
     limit = int(os.environ.get("PROPCOMP_LIMIT") or "0")
     workers = int(os.environ.get("PROPCOMP_WORKERS") or "5")
     conn = connect()
-    print(f"Prop Comp sync {SEASON_START.isoformat()} through {end.isoformat()}")
+    start = first_open_date(conn, today)
+    print(f"Prop Comp sync {start.isoformat()} through {end.isoformat()}")
     print("Refreshing teams and rosters")
     refresh_teams(conn)
     conn.commit()
     print("Reading the slate")
-    discover(conn, SEASON_START, end)
+    discover(conn, start, end)
     games = [
         dict(row)
         for row in conn.execute(

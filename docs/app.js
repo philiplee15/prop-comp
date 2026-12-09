@@ -52,6 +52,7 @@ document.querySelector("#theme").addEventListener("click", () => {
   else if (state.view === "board" && state.day) paintBoard();
 });
 document.querySelector("#copy").addEventListener("click", () => copyLink());
+document.querySelector("#refresh").addEventListener("click", () => refreshNow());
 window.addEventListener("popstate", queueRestore);
 window.addEventListener("hashchange", queueRestore);
 paintThemeButton();
@@ -93,7 +94,7 @@ async function copyLink() {
 }
 
 async function boot() {
-  state.manifest = await fetchJson("data/manifest.json");
+  state.manifest = await fetchJson("data/manifest.json", true);
   readPlace();
   if (!state.date) {
     const today = state.manifest.today || "";
@@ -106,6 +107,77 @@ async function boot() {
   paintChrome();
   await setView(state.view);
   refreshed.catch(() => {});
+  watchForPublish();
+}
+
+// The board is republished about every half hour. Look for a newer publish when the page
+// comes back to the front and every few minutes while it stays open, then swap the data in place.
+const PUBLISH_CHECK_MS = 3 * 60 * 1000;
+const publishCheck = { busy: false, last: Date.now() };
+
+function watchForPublish() {
+  setInterval(() => checkPublish(), PUBLISH_CHECK_MS);
+  document.addEventListener("visibilitychange", () => checkPublish());
+  window.addEventListener("focus", () => checkPublish());
+  window.addEventListener("online", () => checkPublish(true));
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) checkPublish(true);
+  });
+}
+
+// Resolves true when a newer publish was loaded.
+async function checkPublish(force) {
+  if (publishCheck.busy || !state.manifest) return false;
+  if (!force && (document.hidden || Date.now() - publishCheck.last < 60 * 1000)) return false;
+  publishCheck.busy = true;
+  try {
+    const latest = await fetchJson("data/manifest.json", true);
+    publishCheck.last = Date.now();
+    if (latest.generated_at === state.manifest.generated_at) {
+      paintMeta();
+      return false;
+    }
+    await adoptPublish(latest);
+    return true;
+  } catch (error) {
+    return false;
+  } finally {
+    publishCheck.busy = false;
+  }
+}
+
+async function adoptPublish(manifest) {
+  const [logs, season, record, shares] = await Promise.all([
+    fetchJson("data/logs.json", true),
+    fetchJson("data/season.json", true),
+    fetchJson("data/anchor.json", true).catch(() => null),
+    state.shares ? fetchJson("data/shares.json", true).catch(() => state.shares) : null,
+  ]);
+  state.manifest = manifest;
+  state.logs = logs;
+  state.season = season;
+  state.record = record;
+  state.shares = shares;
+  state.lookups = null;
+  state.playerIndex = null;
+  state.liveDays = {};
+  paintChrome();
+  if (state.view === "season") paintSeason();
+  if (state.view === "shares") paintShares();
+  await refreshOpenSlates();
+}
+
+async function refreshNow() {
+  const button = document.querySelector("#refresh");
+  button.disabled = true;
+  button.textContent = "Checking";
+  const fresh = await checkPublish(true);
+  if (!fresh) await refreshOpenSlates().catch(() => {});
+  button.textContent = fresh ? "Updated" : "Up to date";
+  setTimeout(() => {
+    button.textContent = "Refresh";
+    button.disabled = false;
+  }, 1500);
 }
 
 function knownDate(date) {
@@ -230,7 +302,7 @@ async function setView(view) {
 function paintChrome() {
   document.querySelector("#title").textContent = `${state.manifest.season} player props`;
   paintMeta();
-  document.querySelector("#foot").textContent = `${state.manifest.source}. The two prices on a total are the two sides of the number. ESPN does not label which one is the over. Players who did not play are void. Past slates stay on this site. Opening the board checks today and the next two days, then fills any lines posted since the last publish.`;
+  document.querySelector("#foot").textContent = `${state.manifest.source}. The two prices on a total are the two sides of the number. ESPN does not label which one is the over. Players who did not play are void. Past slates stay on this site. Opening the board checks today and the next two days, then fills any lines posted since the last publish. While it stays open it looks for a newer publish every few minutes and loads it in place.`;
   dates.replaceChildren();
   state.manifest.dates.forEach((item) => {
     const button = document.createElement("button");
@@ -1476,18 +1548,24 @@ function paintMeta() {
     document.title = "Prop Comp";
   }
   const meta = document.querySelector("#meta");
-  const updated = stamp(state.manifest.generated_at);
   const ageMin = syncAgeMinutes(state.manifest.generated_at);
+  const updated = ageMin == null ? stamp(state.manifest.generated_at) : ago(ageMin);
   const openToday = (state.manifest.dates || []).some(
     (item) => item.date === state.manifest.today && (item.scheduled || 0) > 0,
   );
   const stale = openToday && ageMin != null && ageMin >= 90;
   meta.textContent = `${slate}${counts.final} finals · ${counts.props} props · updated ${updated}`;
-  if (stale) {
-    const hours = ageMin >= 120 ? `${Math.round(ageMin / 60)}h` : `${ageMin}m`;
-    meta.textContent += ` · lines may be stale (${hours})`;
-  }
+  if (stale) meta.textContent += " · lines may be stale";
+  meta.title = `Published ${stamp(state.manifest.generated_at)}. The board syncs every hour, and every half hour from 10am to 8pm Pacific.`;
   meta.classList.toggle("stale", Boolean(stale));
+}
+
+function ago(minutes) {
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ${minutes % 60}m ago`;
+  return `${Math.floor(hours / 24)}d ago`;
 }
 
 function syncAgeMinutes(iso) {
@@ -2369,8 +2447,10 @@ function panelHeading(text) {
   return heading;
 }
 
+// Fresh reads skip every cache. Other reads are keyed to the publish, so a new publish is never served stale.
 async function fetchJson(path, fresh) {
-  const href = fresh ? `${path}${path.includes("?") ? "&" : "?"}t=${Date.now()}` : path;
+  const publish = state.manifest ? encodeURIComponent(state.manifest.generated_at) : "";
+  const href = `${path}${path.includes("?") ? "&" : "?"}${fresh ? `t=${Date.now()}` : `v=${publish}`}`;
   const response = await fetch(href, fresh ? { cache: "no-store" } : undefined);
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
   return response.json();

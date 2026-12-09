@@ -1,43 +1,117 @@
 name: Sync board
 
+# Pulls lines and results, rebuilds the site, and pushes it to main.
+#
+# GitHub drops most scheduled runs on this repo, so the schedule below is only a
+# watchdog. Each run starts the next one itself: the "next" job waits on the
+# sync-timer environment (a 30 minute wait timer under Settings > Environments),
+# then dispatches this workflow again. A run that finds a recent publish skips
+# the pull and only keeps the chain going.
 on:
   schedule:
-    # GitHub cron is UTC and often delayed or skipped near :00. Offset minutes and
-    # stack research-window pulls so 10am–3pm Pacific still gets fresh DraftKings lines.
-    # Winter Pacific = UTC-8. In daylight time these land one hour later on the Pacific clock.
-    - cron: "15 14-17 * * *"       # Hourly 6:15–9:15am PT warmup
-    - cron: "15,45 18-23 * * *"    # Every 30 min 10:15am–3:45pm PT research window
-    - cron: "15 0-6 * * *"         # Hourly 4:15–10:15pm PT games / grading
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      chained:
+        description: "Started by the previous run. Leave off when starting by hand."
+        type: boolean
+        default: false
   repository_dispatch:
     types: [sync]
 
 permissions:
   contents: write
-
-concurrency:
-  group: propcomp-sync
-  cancel-in-progress: false
+  actions: write
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    concurrency:
+      group: propcomp-sync
+      cancel-in-progress: false
     steps:
-      # Always sync from current main — workflow_dispatch keeps the SHA from
-      # queue time, which is stale when a sibling sync already pushed.
-      - uses: actions/checkout@v4
+      - name: Check whether a pull is due
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BY_HAND: ${{ github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && !inputs.chained) }}
+        run: |
+          if [ "$BY_HAND" = "true" ]; then
+            echo "Started by hand."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Every half hour from 18:00 to 04:00 UTC (10am to 8pm Pacific in winter), hourly otherwise.
+          hour=$(date -u +%-H)
+          if [ "$hour" -ge 18 ] || [ "$hour" -lt 4 ]; then gap=25; else gap=50; fi
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=docs/data/manifest.json&per_page=1" --jq '.[0].commit.committer.date' || true)
+          if [ -z "$last" ]; then
+            echo "Could not read the last publish time, so pulling."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          age=$(( ($(date +%s) - $(date -d "$last" +%s)) / 60 ))
+          echo "Last publish was $age minutes ago. A pull is due after $gap."
+          if [ "$age" -ge "$gap" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      # Always build from current main. A dispatched run keeps the SHA from queue time.
+      - uses: actions/checkout@v5
+        if: steps.due.outputs.run == 'true'
         with:
           ref: main
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
+        if: steps.due.outputs.run == 'true'
         with:
           python-version: "3.12"
       - name: Sync lines and rebuild the site
+        if: steps.due.outputs.run == 'true'
         run: python -m propcomp
-      - name: Commit the updated board
+      - name: Publish the updated board
+        if: steps.due.outputs.run == 'true'
         run: |
+          git config user.name "prop-comp"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data docs
-          git diff --cached --quiet && exit 0
-          git -c user.name="prop-comp" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh lines and results."
-          git pull --rebase origin main
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -q -m "Refresh lines and results."
+          # main can move while this run works. Replay this refresh on top; its data is the newer copy.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase -X theirs origin main
+          done
+          echo "Could not push after three tries."
+          exit 1
+
+  next:
+    needs: sync
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: sync-timer
+      deployment: false
+    steps:
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          started=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json createdAt --jq .createdAt)
+          waited=$(( ($(date +%s) - $(date -d "$started" +%s)) / 60 ))
+          if [ "$waited" -lt 20 ]; then
+            echo "Only $waited minutes since this run started, so the sync-timer wait is missing. Stopping here so runs do not loop."
+            exit 1
+          fi
+          newer=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sync.yml --limit 40 --json createdAt,conclusion \
+            --jq "[.[] | select(.createdAt > \"$started\" and .conclusion != \"cancelled\")] | length")
+          if [ "$newer" -gt 0 ]; then
+            echo "A newer run is already carrying the chain."
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh workflow run sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f chained=true; then exit 0; fi
+            sleep 20
+          done
+          exit 1
