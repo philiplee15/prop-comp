@@ -96,7 +96,6 @@ MIL,Ousmane Dieng,Nate Ament,12,-0.62,0.21,-0.77,No assist-to-points link across
 SAC,Nique Clifford,Emanuel Sharp,8,0.62,-0.5,0.18,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 ATL,Jalen Johnson,Zuby Ejiofor,14,0.61,0.44,0.24,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 GS,Stephen Curry,Brandin Podziemski,10,-0.61,-0.29,-0.33,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
-MEM,Jahmai Mashack,Javon Small,11,-0.61,-0.29,-0.07,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Andrew Wiggins,13,0.61,0.02,0.36,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIL,Tyler Herro,Kasparas Jakucionis,18,-0.61,-0.04,-0.17,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MIN,Trey Lyles,Cody Williams,13,0.61,0.61,-0.27,"Cody Williams's assists have lined up with Trey Lyles's points across 13 shared games (r 0.61). Pairing check, not a star."
@@ -115,6 +114,7 @@ BOS,Paul George,Chris Cenac Jr.,8,-0.59,0.22,-0.44,No assist-to-points link acro
 DAL,Daniel Gafford,Jett Howard,8,0.59,-0.35,-0.1,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 DET,Javonte Green,Tolu Smith,12,0.59,0.33,0.36,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Cameron Carr,8,0.59,-0.48,-0.48,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
+MEM,Quinten Post,Javon Small,10,0.59,0.65,0.69,"Quinten Post's assists have lined up with Javon Small's points across 10 shared games (r 0.69). Pairing check, not a star."
 NY,Mikal Bridges,Pacome Dadiet,10,-0.59,-0.05,-0.47,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 UTAH,Lauri Markkanen,Brice Sensabaugh,8,-0.59,0.32,-0.24,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 CHA,Sion James,Hannes Steinbach,8,-0.58,-0.14,0.13,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
@@ -139,7 +139,7 @@ GS,Gary Payton II,Malevy Leons,9,-0.56,-0.38,-0.17,No assist-to-points link acro
 GS,LJ Cryer,Malevy Leons,11,0.56,0.06,0.72,"LJ Cryer's assists have lined up with Malevy Leons's points across 11 shared games (r 0.72). Pairing check, not a star."
 HOU,Isaiah Crawford,Reed Sheppard,12,-0.56,0.07,-0.35,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 LAC,Derrick Jones Jr.,Keaton Wagler,21,0.56,0.29,-0.17,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-MEM,Quinten Post,Javon Small,9,0.56,0.65,0.68,"Quinten Post's assists have lined up with Javon Small's points across 9 shared games (r 0.68). Pairing check, not a star."
+MEM,Jahmai Mashack,Javon Small,12,-0.56,-0.26,-0.09,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Klay Thompson,12,-0.56,-0.27,-0.65,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 OKC,Isaiah Hartenstein,Nique Clifford,12,-0.56,-0.14,-0.1,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 SAC,Leaky Black,Emanuel Sharp,17,0.56,0.0,0.3,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
@@ -152,7 +152,6 @@ DET,Chaz Lanier,Daniss Jenkins,11,-0.55,0.1,0.02,No assist-to-points link across
 HOU,Clint Capela,Jabari Smith Jr.,8,-0.55,-0.18,0.03,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 HOU,Marcus Smart,Bruce Thornton,8,0.55,,0.71,"Marcus Smart's assists have lined up with Bruce Thornton's points across 8 shared games (r 0.71). Pairing check, not a star."
 MEM,Jerami Grant,Zach Edey,12,-0.55,-0.22,0.23,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Olivier-Maxence Prosper,Javon Small,14,0.55,0.56,-0.08,"Javon Small's assists have lined up with Olivier-Maxence Prosper's points across 14 shared games (r 0.56). Pairing check, not a star."
 MIA,Andrew Wiggins,Myron Gardner,16,0.55,0.6,-0.52,"Myron Gardner's assists have lined up with Andrew Wiggins's points across 16 shared games (r 0.6). Pairing check, not a star."
 NO,Dejounte Murray,Jeremiah Fears,9,-0.55,-0.69,-0.47,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 ORL,Wendell Carter Jr.,Alex Morales,11,-0.55,-0.34,-0.09,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
@@ -197,11 +196,12 @@ IND,Kelly Oubre Jr.,Braden Smith,12,0.52,0.32,-0.03,No assist-to-points link acr
 LAC,Cam Christie,Baba Miller,9,-0.52,-0.36,-0.47,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 LAC,Cam Christie,Gradey Dick,9,-0.52,0.46,-0.05,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 LAL,Jake LaRavia,Cameron Carr,8,0.52,-0.24,-0.63,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
+MEM,Quinten Post,Kris Murray,13,-0.52,-0.47,0.03,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIL,AJ Green,Ousmane Dieng,14,0.52,0.49,-0.17,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 NO,Trey Murphy III,Yves Missi,8,-0.52,0.07,-0.22,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 OKC,Alex Caruso,Micah Peavy,11,-0.52,0.52,0.17,"Micah Peavy's assists have lined up with Alex Caruso's points across 11 shared games (r 0.52). Pairing check, not a star."
 OKC,Isaiah Hartenstein,Josh Dix,10,-0.52,0.06,-0.15,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
-SA,Keldon Johnson,Victor Wembanyama,22,-0.52,0.25,0.05,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+SA,Keldon Johnson,Victor Wembanyama,23,-0.52,0.26,0.04,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,Malik Monk,Alex Karaban,8,-0.52,-0.01,-0.5,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 SAC,Malik Monk,Keegan Murray,11,-0.52,-0.3,-0.14,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 TOR,Scottie Barnes,Ja'Kobe Walter,16,-0.52,-0.38,-0.43,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
@@ -211,11 +211,9 @@ HOU,Jae'Sean Tate,Tari Eason,12,0.51,0.3,-0.24,No assist-to-points link across 1
 IND,Jalen Slawson,Braden Smith,13,0.51,0.49,0.38,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 IND,Jay Huff,Obi Toppin,15,-0.51,0.19,0.34,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 LAC,Rui Hachimura,Isaiah Jackson,18,-0.51,-0.26,-0.42,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
-MEM,Quinten Post,Kris Murray,12,-0.51,-0.49,0.04,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
+MEM,Olivier-Maxence Prosper,Javon Small,15,0.51,0.53,-0.04,"Javon Small's assists have lined up with Olivier-Maxence Prosper's points across 15 shared games (r 0.53). Pairing check, not a star."
 MIL,Gary Trent Jr.,Tyler Herro,8,-0.51,-0.07,-0.57,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 OKC,Jared McCain,Aday Mara,18,0.51,0.14,-0.03,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Dylan Harper,18,0.51,0.1,0.52,"De'Aaron Fox's assists have lined up with Dylan Harper's points across 18 shared games (r 0.52). Pairing check, not a star."
-SA,Keldon Johnson,Stephon Castle,23,0.51,-0.02,0.27,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,Daeqwon Plowden,Dylan Cardwell,9,0.51,0.33,0.46,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 UTAH,Keyonte George,Isaiah Collier,16,-0.51,0.03,-0.22,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 UTAH,Mo Bamba,Jaxson Hayes,13,-0.51,0.05,-0.04,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
@@ -230,6 +228,7 @@ NO,Dejounte Murray,Bennedict Mathurin,8,0.5,0.54,0.41,"Bennedict Mathurin's assi
 NO,Trey Murphy III,Derik Queen,15,0.5,0.14,0.16,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 NY,Karl-Anthony Towns,James Wiseman,11,-0.5,,0.12,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 POR,Toumani Camara,Damian Lillard,18,0.5,-0.44,0.55,"Toumani Camara's assists have lined up with Damian Lillard's points across 18 shared games (r 0.55). Pairing check, not a star."
+SA,Keldon Johnson,Stephon Castle,24,0.5,0.0,0.26,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
 TOR,Jaden Bradley,Ja'Kobe Walter,10,0.5,-0.04,0.34,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 WSH,Tre Mann,Khris Middleton,8,0.5,0.59,0.42,"Khris Middleton's assists have lined up with Tre Mann's points across 8 shared games (r 0.59). Pairing check, not a star."
 BOS,Jordan Walsh,Chris Cenac Jr.,9,0.49,-0.07,-0.21,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -252,7 +251,7 @@ ATL,Jalen Johnson,Kingston Flemings,17,-0.48,-0.39,-0.08,No assist-to-points lin
 DAL,Daniel Gafford,Tobi Lawal,8,0.48,-0.24,-0.15,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 HOU,Jae'Sean Tate,Jabari Smith Jr.,12,-0.48,0.09,0.04,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 LAL,Sandro Mamukelashvili,Cameron Carr,8,-0.48,-0.25,-0.18,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Javon Small,15,-0.48,-0.54,0.0,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Javon Small,16,-0.48,-0.54,0.02,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 MIL,AJ Green,Nate Ament,20,-0.48,-0.36,0.1,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 NY,Landry Shamet,OG Anunoby,18,0.48,-0.1,0.12,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 OKC,Aday Mara,Bennett Stirtz,18,0.48,0.28,0.05,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
@@ -281,7 +280,6 @@ IND,Ivica Zubac,Jay Huff,13,-0.46,-0.42,-0.35,No assist-to-points link across 13
 IND,Larry Nance Jr.,Andrew Nembhard,19,-0.46,0.1,0.13,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAL,Jarred Vanderbilt,Sandro Mamukelashvili,18,0.46,0.38,-0.01,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,Olivier-Maxence Prosper,9,-0.46,-0.25,-0.5,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
-MEM,Olivier-Maxence Prosper,Zach Edey,12,0.46,0.21,0.15,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 NO,Zion Williamson,Saddiq Bey,21,-0.46,-0.15,0.14,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 ORL,Jevon Carter,Nikola Vucevic,13,0.46,0.49,0.24,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 SAC,Malik Monk,Dylan Cardwell,12,0.46,0.12,0.69,"Malik Monk's assists have lined up with Dylan Cardwell's points across 12 shared games (r 0.69). Pairing check, not a star."
@@ -302,6 +300,8 @@ NO,Saddiq Bey,Bennedict Mathurin,13,-0.45,-0.24,0.17,No assist-to-points link ac
 OKC,Micah Peavy,Brooks Barnhizer,10,0.45,0.44,0.41,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 PHX,Luke Kennard,Koa Peat,11,0.45,-0.24,0.37,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 POR,Deni Avdija,Chris Youngblood,8,-0.45,-0.75,-0.52,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Dylan Harper,19,0.45,0.09,0.4,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Julian Champagnie,17,-0.45,-0.07,0.01,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 TOR,Jakob Poeltl,Alijah Martin,18,0.45,0.43,0.05,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 TOR,Kyle Anderson,Jamison Battle,11,0.45,0.22,0.21,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 BOS,Payton Pritchard,Luka Garza,23,-0.44,0.1,-0.05,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
@@ -314,9 +314,7 @@ PHI,Joel Embiid,Jabari Walker,14,0.44,0.25,0.02,No assist-to-points link across 
 POR,Branden Carlson,Scoot Henderson,16,-0.44,-0.56,0.06,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 POR,Chris Youngblood,Donovan Clingan,8,-0.44,0.17,-0.15,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 POR,Scoot Henderson,Chris Youngblood,8,-0.44,-0.07,0.09,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Dylan Harper,11,0.44,-0.13,-0.07,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Tarris Reed Jr.,12,0.44,0.79,0.1,"Tarris Reed Jr.'s assists have lined up with Jordan McLaughlin's points across 12 shared games (r 0.79). Pairing check, not a star."
-SA,Stephon Castle,Victor Wembanyama,21,-0.44,0.12,0.11,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Keldon Johnson,Julian Champagnie,25,0.44,0.15,0.07,No assist-to-points link across 25 shared games. The correlation columns still show the raw numbers.
 SAC,De'Andre Hunter,Malik Monk,16,-0.44,0.06,0.27,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 SAC,Leaky Black,Dylan Cardwell,15,0.44,0.43,0.27,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 TOR,Kyle Anderson,Jamal Shead,11,0.44,0.71,0.14,"Jamal Shead's assists have lined up with Kyle Anderson's points across 11 shared games (r 0.71). Pairing check, not a star."
@@ -334,7 +332,6 @@ IND,Jalen Slawson,Kobe Brown,8,0.43,-0.01,0.35,No assist-to-points link across 8
 IND,Obi Toppin,Quenton Jackson,18,-0.43,-0.25,0.19,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 IND,T.J. McConnell,Andrew Nembhard,8,-0.43,-0.55,0.08,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 IND,T.J. McConnell,Pascal Siakam,10,0.43,-0.34,0.36,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
-MEM,Zach Edey,Jaylen Wells,18,-0.43,0.29,0.29,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Bobby Portis,13,0.43,0.4,0.08,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIN,Ayo Dosunmu,Isaiah Evans,8,0.43,-0.46,-0.08,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIN,Ayo Dosunmu,Terrence Shannon Jr.,21,-0.43,0.07,-0.04,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
@@ -344,9 +341,7 @@ NY,Miles McBride,Andre Drummond,17,-0.43,0.07,0.0,No assist-to-points link acros
 OKC,Shai Gilgeous-Alexander,Micah Peavy,16,0.43,0.27,0.15,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 PHX,Dillon Brooks,Miles Bridges,22,0.43,0.3,0.14,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 PHX,Duop Reath,Khaman Maluach,8,-0.43,-0.14,,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-SA,Carter Bryant,Tarris Reed Jr.,13,-0.43,0.03,0.12,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
-SA,Keldon Johnson,Dylan Harper,19,-0.43,0.42,-0.19,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-SA,Keldon Johnson,Julian Champagnie,24,0.43,0.16,0.05,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
+SA,Stephon Castle,Victor Wembanyama,22,-0.43,0.08,0.1,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 TOR,Jakob Poeltl,Trayce Jackson-Davis,13,-0.43,-0.32,-0.35,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 TOR,RJ Barrett,Immanuel Quickley,12,0.43,-0.13,-0.4,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 TOR,RJ Barrett,Scottie Barnes,10,-0.43,0.21,0.72,"RJ Barrett's assists have lined up with Scottie Barnes's points across 10 shared games (r 0.72). Pairing check, not a star."
@@ -372,7 +367,9 @@ DAL,Daniel Gafford,Max Christie,19,-0.41,-0.46,0.24,No assist-to-points link acr
 HOU,Reed Sheppard,Alperen Sengun,19,-0.41,-0.0,-0.02,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 IND,Pascal Siakam,Jarace Walker,19,-0.41,-0.53,0.39,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAL,Walker Kessler,Cameron Carr,8,-0.41,-0.42,-0.33,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Olivier-Maxence Prosper,Cedric Coward,17,0.41,0.24,0.12,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Quinten Post,16,-0.41,-0.01,0.12,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Olivier-Maxence Prosper,13,-0.41,-0.16,0.37,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+MEM,Olivier-Maxence Prosper,Cedric Coward,18,0.41,0.25,0.12,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,Kris Murray,15,-0.41,-0.31,-0.15,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 MIA,Davion Mitchell,Nikola Jovic,13,-0.41,-0.21,-0.65,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIN,LaMelo Ball,Bones Hyland,19,0.41,0.08,0.12,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -384,7 +381,6 @@ PHX,Jordan Goodwin,Koa Peat,9,0.41,,0.1,No assist-to-points link across 9 shared
 POR,Branden Carlson,Jayson Kent,9,0.41,-0.39,0.42,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 POR,Jayson Kent,Damian Lillard,9,-0.41,0.01,0.19,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Robert Williams III,16,0.41,0.38,0.03,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
-SA,Julian Champagnie,Dylan Harper,19,-0.41,0.3,-0.05,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Darius Acuff Jr.,21,-0.41,-0.04,0.13,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 UTAH,Josh Okogie,Kyle Filipowski,16,-0.41,-0.32,0.11,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 UTAH,Mo Bamba,Kyle Filipowski,11,-0.41,-0.15,0.51,"Mo Bamba's assists have lined up with Kyle Filipowski's points across 11 shared games (r 0.51). Pairing check, not a star."
@@ -406,7 +402,7 @@ IND,Jay Huff,Jalen Slawson,18,0.4,0.45,0.13,No assist-to-points link across 18 s
 IND,Quenton Jackson,Jarace Walker,18,0.4,0.49,-0.12,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 LAC,Darius Garland,Gradey Dick,17,0.4,-0.31,0.23,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAC,Rui Hachimura,Keaton Wagler,19,-0.4,-0.22,-0.07,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Quinten Post,15,-0.4,0.01,0.14,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
+MEM,Olivier-Maxence Prosper,Jahmai Mashack,12,-0.4,0.35,-0.32,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MIA,Giannis Antetokounmpo,Nikola Jovic,11,0.4,0.37,-0.13,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MIL,Gary Trent Jr.,AJ Green,8,-0.4,-0.57,-0.34,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIL,Gary Trent Jr.,Nate Ament,10,-0.4,0.15,-0.17,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
@@ -415,7 +411,8 @@ NO,Trendon Watford,Jeremiah Fears,11,0.4,0.05,-0.4,No assist-to-points link acro
 PHI,LeBron James,Joel Embiid,14,0.4,0.76,0.08,"Joel Embiid's assists have lined up with LeBron James's points across 14 shared games (r 0.76). Pairing check, not a star."
 POR,Ja Morant,Deni Avdija,8,-0.4,-0.37,-0.66,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Jayson Kent,11,0.4,0.54,-0.11,"Jayson Kent's assists have lined up with Jrue Holiday's points across 11 shared games (r 0.54). Pairing check, not a star."
-SA,Jordan McLaughlin,Julian Champagnie,16,-0.4,-0.09,-0.05,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Carter Bryant,17,-0.4,0.07,-0.06,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
+SA,Tarris Reed Jr.,Harrison Barnes,14,0.4,-0.06,0.43,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 SAC,De'Andre Hunter,Leaky Black,15,-0.4,-0.41,-0.02,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Collin Murray-Boyles,18,0.4,0.02,0.45,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 UTAH,Tony Bradley,Brice Sensabaugh,9,0.4,0.48,0.61,"Tony Bradley's assists have lined up with Brice Sensabaugh's points across 9 shared games (r 0.61). Pairing check, not a star."
@@ -433,8 +430,7 @@ GS,Brandin Podziemski,Will Richard,19,-0.39,-0.18,-0.14,No assist-to-points link
 IND,Ivica Zubac,Obi Toppin,18,0.39,0.26,-0.11,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 LAC,Isaiah Jackson,Gradey Dick,16,0.39,0.18,0.02,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 LAC,Kris Dunn,Kobe Sanders,21,0.39,-0.03,-0.11,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Olivier-Maxence Prosper,12,-0.39,-0.22,0.41,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Olivier-Maxence Prosper,Jahmai Mashack,11,-0.39,0.33,-0.38,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
+MEM,Zach Edey,Jaylen Wells,19,-0.39,0.29,0.28,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIA,Bobby Portis,Klay Thompson,21,-0.39,-0.01,0.21,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 MIA,Bobby Portis,Nikola Jovic,13,0.39,0.33,-0.01,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIA,Simone Fontecchio,Ryan Conwell,12,0.39,0.08,0.81,"Simone Fontecchio's assists have lined up with Ryan Conwell's points across 12 shared games (r 0.81). Pairing check, not a star."
@@ -445,8 +441,6 @@ ORL,Jalen Suggs,Tristan da Silva,13,-0.39,-0.31,0.29,No assist-to-points link ac
 ORL,Wendell Carter Jr.,Jalen Suggs,13,0.39,0.4,0.36,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 PHX,Jalen Green,Koa Peat,10,-0.39,-0.46,-0.46,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 POR,Robert Williams III,Yang Hansen,8,-0.39,-0.57,0.16,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-SA,Devin Vassell,Julian Champagnie,22,0.39,-0.12,0.64,"Devin Vassell's assists have lined up with Julian Champagnie's points across 22 shared games (r 0.64). Pairing check, not a star."
-SA,Dylan Harper,Tarris Reed Jr.,10,-0.39,-0.64,-0.04,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Alex Karaban,9,-0.39,-0.15,0.09,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 SAC,Dylan Cardwell,Darius Acuff Jr.,15,0.39,0.03,0.02,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 TOR,Jakob Poeltl,Collin Murray-Boyles,17,0.39,-0.13,0.12,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
@@ -467,7 +461,6 @@ LAL,Collin Sexton,Quentin Grimes,20,0.38,0.25,0.16,No assist-to-points link acro
 LAL,Jarred Vanderbilt,Quentin Grimes,16,0.38,0.29,-0.04,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 LAL,Sandro Mamukelashvili,Adou Thiero,8,0.38,0.19,0.23,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MEM,Kris Murray,Cameron Boozer,12,-0.38,-0.38,-0.19,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Olivier-Maxence Prosper,Jaylen Wells,17,0.38,0.2,0.09,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIN,Rudy Gobert,Jaden McDaniels,21,-0.38,-0.38,-0.09,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 OKC,Jared McCain,Bennett Stirtz,23,0.38,0.22,0.11,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 ORL,Wendell Carter Jr.,Nikola Vucevic,18,-0.38,-0.37,0.49,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
@@ -492,7 +485,6 @@ GS,De'Anthony Melton,Brandon Williams,15,0.37,0.01,0.26,No assist-to-points link
 HOU,Bogdan Bogdanovic,Tari Eason,21,0.37,-0.19,0.31,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 HOU,Steven Adams,Tari Eason,8,0.37,-0.3,0.0,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 LAL,Jake LaRavia,Jaden Hardy,8,-0.37,-0.4,0.4,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Olivier-Maxence Prosper,17,-0.37,-0.05,-0.3,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Dru Smith,8,0.37,0.66,-0.54,"Dru Smith's assists have lined up with Andrew Wiggins's points across 8 shared games (r 0.66). Pairing check, not a star."
 MIA,Davion Mitchell,Myron Gardner,16,-0.37,0.2,0.06,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 MIA,Giannis Antetokounmpo,Pelle Larsson,17,-0.37,-0.31,0.18,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
@@ -521,7 +513,9 @@ GS,Georges Niang,Draymond Green,19,-0.36,0.35,-0.44,No assist-to-points link acr
 HOU,Oscar Tshiebwe,Amen Thompson,11,0.36,-0.1,0.45,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 IND,Andrew Nembhard,Quenton Jackson,17,0.36,0.12,-0.07,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAC,Isaiah Jackson,Cam Christie,8,-0.36,-0.19,0.1,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Quinten Post,Olivier-Maxence Prosper,11,0.36,-0.17,-0.05,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Cedric Coward,18,-0.36,-0.21,-0.03,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Olivier-Maxence Prosper,18,-0.36,-0.05,-0.3,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
+MEM,Olivier-Maxence Prosper,Jaylen Wells,18,0.36,0.2,0.1,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MIA,Pelle Larsson,Nikola Jovic,12,0.36,-0.03,0.16,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 NY,Mikal Bridges,Miles McBride,20,-0.36,-0.14,0.04,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 ORL,Goga Bitadze,Anthony Black,16,-0.36,0.11,-0.25,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
@@ -529,7 +523,7 @@ PHI,Joel Embiid,Adem Bona,10,0.36,0.37,-0.65,No assist-to-points link across 10 
 PHX,Luke Kennard,Ryan Dunn,21,0.36,0.08,0.44,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 POR,Donovan Clingan,Yang Hansen,11,-0.36,-0.34,-0.45,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 POR,Micah Potter,Scoot Henderson,14,0.36,0.47,0.72,"Micah Potter's assists have lined up with Scoot Henderson's points across 14 shared games (r 0.72). Pairing check, not a star."
-SA,Dylan Harper,Victor Wembanyama,19,0.36,0.07,-0.12,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Julian Champagnie,23,0.36,-0.1,0.6,"Devin Vassell's assists have lined up with Julian Champagnie's points across 23 shared games (r 0.6). Pairing check, not a star."
 SA,Luke Kornet,Stephon Castle,23,0.36,0.12,0.37,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,Zach LaVine,Precious Achiuwa,14,0.36,-0.1,0.61,"Zach LaVine's assists have lined up with Precious Achiuwa's points across 14 shared games (r 0.61). Pairing check, not a star."
 UTAH,Lauri Markkanen,Isaiah Collier,8,-0.36,-0.5,-0.27,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
@@ -546,7 +540,7 @@ GS,Gary Payton II,Al Horford,16,0.35,0.18,0.23,No assist-to-points link across 1
 GS,Georges Niang,Graham Ike,14,-0.35,-0.04,-0.16,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 GS,Stephen Curry,Will Richard,10,-0.35,0.43,-0.2,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 HOU,Kevin Durant,Bruce Thornton,13,-0.35,,-0.06,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Cedric Coward,17,-0.35,-0.2,-0.03,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
+MEM,Olivier-Maxence Prosper,Zach Edey,13,0.35,0.23,0.2,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIL,Kyle Kuzma,Kel'el Ware,22,0.35,0.21,0.26,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 NO,Trey Murphy III,Bennedict Mathurin,9,0.35,0.38,-0.59,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 NY,Jalen Brunson,Miles McBride,20,-0.35,-0.29,-0.2,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
@@ -556,8 +550,8 @@ PHI,Labaron Philon Jr.,VJ Edgecombe,15,0.35,0.08,0.18,No assist-to-points link a
 PHX,Devin Booker,Luke Kennard,21,-0.35,-0.26,0.54,"Devin Booker's assists have lined up with Luke Kennard's points across 21 shared games (r 0.54). Pairing check, not a star."
 POR,Micah Potter,Deni Avdija,13,-0.35,-0.22,-0.23,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 POR,Robert Williams III,Sidy Cissoko,17,0.35,0.14,-0.46,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
+SA,Julian Champagnie,Tarris Reed Jr.,14,0.35,0.03,0.08,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 SA,Luke Kornet,Jordan McLaughlin,16,0.35,-0.25,-0.21,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
-SA,Tarris Reed Jr.,Harrison Barnes,13,0.35,0.12,0.4,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 TOR,Kyle Anderson,RJ Barrett,9,-0.35,-0.29,-0.65,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 ATL,Aaron Wiggins,Jalen Johnson,20,0.34,0.16,0.31,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 BKN,Day'Ron Sharpe,Noah Clowney,22,0.34,0.1,0.12,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
@@ -581,8 +575,6 @@ ORL,Jamal Cain,Jase Richardson,14,0.34,0.5,0.16,No assist-to-points link across 
 PHI,LeBron James,Adem Bona,12,-0.34,-0.49,-0.28,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Branden Carlson,15,-0.34,-0.17,0.05,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Sidy Cissoko,22,0.34,-0.13,0.12,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
-SA,Devin Vassell,Harrison Barnes,19,0.34,0.09,-0.26,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-SA,Dylan Harper,Harrison Barnes,16,-0.34,0.33,0.27,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 SAC,Leaky Black,Precious Achiuwa,14,-0.34,0.08,-0.01,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 UTAH,Mo Bamba,Ace Bailey,17,-0.34,0.48,-0.35,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 WSH,Tre Mann,Bub Carrington,10,0.34,0.4,0.39,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
@@ -602,7 +594,6 @@ GS,Al Horford,Graham Ike,11,-0.33,-0.3,0.05,No assist-to-points link across 11 s
 LAC,Darius Garland,Baba Miller,17,-0.33,-0.09,0.05,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MEM,Cedric Coward,GG Jackson,11,-0.33,-0.04,-0.02,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MEM,GG Jackson,Jaylen Wells,12,-0.33,-0.63,-0.09,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Jaylen Wells,18,-0.33,-0.23,0.26,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Myron Gardner,8,-0.33,-0.05,-0.16,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIN,Ayo Dosunmu,LaMelo Ball,19,0.33,-0.2,0.16,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIN,Jaden McDaniels,Joan Beringer,23,-0.33,-0.28,0.18,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
@@ -616,6 +607,8 @@ ORL,Jamal Cain,Anthony Black,13,0.33,0.37,0.37,No assist-to-points link across 1
 PHX,Devin Booker,Jamaree Bouyea,9,-0.33,-0.25,-0.35,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 PHX,Jordan Goodwin,Collin Gillespie,18,0.33,0.36,0.73,"Jordan Goodwin's assists have lined up with Collin Gillespie's points across 18 shared games (r 0.73). Pairing check, not a star."
 POR,Micah Potter,Jayson Kent,8,-0.33,0.02,-0.2,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
+SA,Keldon Johnson,Dylan Harper,20,-0.33,0.42,-0.1,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+SA,Stephon Castle,Dylan Harper,19,-0.33,-0.25,0.09,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 TOR,Jakob Poeltl,Jamal Shead,20,0.33,0.66,0.32,"Jamal Shead's assists have lined up with Jakob Poeltl's points across 20 shared games (r 0.66). Pairing check, not a star."
 WSH,Bub Carrington,Bilal Coulibaly,18,-0.33,-0.34,0.07,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 WSH,Bub Carrington,Will Riley,16,0.33,-0.04,0.1,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
@@ -629,6 +622,7 @@ GS,Brandon Williams,Brandin Podziemski,13,-0.32,0.37,-0.05,No assist-to-points l
 GS,Charles Bassey,Draymond Green,17,0.32,-0.33,0.52,"Charles Bassey's assists have lined up with Draymond Green's points across 17 shared games (r 0.52). Pairing check, not a star."
 HOU,Marcus Smart,Bogdan Bogdanovic,15,0.32,0.16,0.26,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 LAC,Derrick Jones Jr.,Isaiah Jackson,20,0.32,0.38,0.3,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Zach Edey,16,-0.32,-0.06,-0.31,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 MIN,Ayo Dosunmu,Joan Beringer,24,-0.32,0.04,-0.23,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
 NO,Zion Williamson,Bennedict Mathurin,12,-0.32,-0.35,-0.5,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 NY,Jose Alvarado,Mohamed Diawara,10,-0.32,-0.19,-0.16,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
@@ -638,7 +632,8 @@ PHI,Jaylen Brown,Anfernee Simons,16,-0.32,-0.03,-0.18,No assist-to-points link a
 PHX,Luke Kennard,Jalen Green,19,-0.32,-0.14,-0.18,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 POR,Deni Avdija,Damian Lillard,16,0.32,0.08,0.29,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 POR,Yang Hansen,Damian Lillard,11,-0.32,0.33,-0.54,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Stephon Castle,20,-0.32,-0.28,-0.31,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+SA,Carter Bryant,Tarris Reed Jr.,14,-0.32,0.09,0.12,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Stephon Castle,21,-0.32,-0.28,-0.29,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 SA,Luke Kornet,Keldon Johnson,24,0.32,0.32,0.26,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
 TOR,Alijah Martin,Collin Murray-Boyles,17,0.32,0.31,-0.19,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Scottie Barnes,16,-0.32,-0.04,0.66,"Immanuel Quickley's assists have lined up with Scottie Barnes's points across 16 shared games (r 0.66). Pairing check, not a star."
@@ -664,10 +659,9 @@ HOU,Jae'Sean Tate,Reed Sheppard,11,-0.31,0.31,-0.12,No assist-to-points link acr
 IND,Larry Nance Jr.,Jarace Walker,19,0.31,-0.05,0.23,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAL,Collin Sexton,Jarred Vanderbilt,18,0.31,0.09,0.74,"Collin Sexton's assists have lined up with Jarred Vanderbilt's points across 18 shared games (r 0.74). Pairing check, not a star."
 LAL,Quentin Grimes,Ziaire Williams,18,-0.31,-0.08,0.11,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Kris Murray,20,0.31,0.38,-0.1,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-MEM,Jahmai Mashack,Taylor Hendricks,12,0.31,-0.29,0.05,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Zach Edey,15,-0.31,-0.06,-0.32,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-MEM,Zach Edey,Jahmai Mashack,8,-0.31,0.09,-0.48,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Kris Murray,21,0.31,0.38,-0.1,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+MEM,Jahmai Mashack,Taylor Hendricks,13,0.31,-0.32,0.04,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+MEM,Quinten Post,Olivier-Maxence Prosper,12,0.31,-0.11,-0.06,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MIA,Myron Gardner,Pelle Larsson,13,-0.31,0.08,0.39,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIL,Jericho Sims,AJ Green,11,-0.31,-0.48,0.3,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MIL,Jericho Sims,Kel'el Ware,12,0.31,0.68,0.45,"Kel'el Ware's assists have lined up with Jericho Sims's points across 12 shared games (r 0.68). Pairing check, not a star."
@@ -681,8 +675,6 @@ PHX,Devin Booker,Jordan Goodwin,18,-0.31,0.24,0.12,No assist-to-points link acro
 PHX,Luke Kennard,Collin Gillespie,21,0.31,0.1,0.19,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 POR,Branden Carlson,Sidy Cissoko,16,-0.31,0.05,-0.07,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 POR,Toumani Camara,Jayson Kent,12,-0.31,0.04,-0.23,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Carter Bryant,16,-0.31,0.08,-0.14,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
-SA,Julian Champagnie,Tarris Reed Jr.,13,0.31,-0.02,0.08,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 TOR,Ja'Kobe Walter,Alijah Martin,20,-0.31,-0.12,-0.27,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 TOR,Jamal Shead,Collin Murray-Boyles,19,-0.31,-0.16,0.52,"Jamal Shead's assists have lined up with Collin Murray-Boyles's points across 19 shared games (r 0.52). Pairing check, not a star."
 TOR,Scottie Barnes,Alijah Martin,14,0.31,0.04,0.25,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
@@ -709,8 +701,8 @@ IND,Kelly Oubre Jr.,Andrew Nembhard,18,-0.3,0.12,0.1,No assist-to-points link ac
 IND,Pascal Siakam,Andrew Nembhard,19,-0.3,0.31,-0.13,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 IND,T.J. McConnell,Aaron Nesmith,10,-0.3,-0.25,-0.04,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 LAC,Brook Lopez,Keaton Wagler,22,0.3,0.02,0.14,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
-MEM,Jahmai Mashack,Cedric Coward,12,-0.3,0.18,-0.13,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Javon Small,Cedric Coward,16,0.3,0.03,0.23,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Jaylen Wells,19,-0.3,-0.22,0.28,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+MEM,Jahmai Mashack,Cedric Coward,13,-0.3,0.15,-0.13,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIL,Ousmane Dieng,Brayden Burries,14,0.3,0.43,0.48,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 MIL,Ousmane Dieng,Kel'el Ware,14,0.3,0.48,0.67,"Ousmane Dieng's assists have lined up with Kel'el Ware's points across 14 shared games (r 0.67). Pairing check, not a star."
 MIN,Rudy Gobert,Isaiah Evans,8,-0.3,0.15,0.06,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
@@ -720,9 +712,8 @@ OKC,Isaiah Hartenstein,Micah Peavy,17,-0.3,0.04,0.31,No assist-to-points link ac
 ORL,Jamal Cain,Jalen Suggs,10,-0.3,-0.01,-0.45,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 PHX,Dillon Brooks,Duop Reath,8,-0.3,,-0.01,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 POR,Robert Williams III,Branden Carlson,11,-0.3,-0.39,0.69,"Robert Williams III's assists have lined up with Branden Carlson's points across 11 shared games (r 0.69). Pairing check, not a star."
-SA,Carter Bryant,Victor Wembanyama,21,0.3,-0.07,0.01,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Julian Champagnie,Dylan Harper,20,-0.3,0.33,-0.09,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 SA,Luke Kornet,Harrison Barnes,21,0.3,0.06,0.48,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Stephon Castle,Dylan Harper,18,-0.3,-0.22,0.0,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 ATL,Corey Kispert,Dyson Daniels,16,0.29,0.17,0.09,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 BKN,Danny Wolf,Egor Demin,13,-0.29,-0.08,0.16,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 CHA,Naz Reid,Liam McNeeley,9,0.29,-0.14,-0.16,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -738,6 +729,8 @@ HOU,Marcus Smart,Alperen Sengun,16,-0.29,0.08,-0.03,No assist-to-points link acr
 IND,Kelly Oubre Jr.,Jarace Walker,18,-0.29,-0.2,-0.08,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 IND,Obi Toppin,Aaron Nesmith,18,0.29,0.39,0.1,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 LAL,Jarred Vanderbilt,Cameron Carr,8,-0.29,-0.52,0.25,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
+MEM,Cedric Coward,Jaylen Wells,24,-0.29,0.16,-0.12,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
+MEM,Javon Small,Cedric Coward,17,0.29,0.02,0.22,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Klay Thompson,21,-0.29,-0.14,-0.35,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Simone Fontecchio,12,0.29,0.35,-0.25,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MIA,Myron Gardner,Ryan Conwell,16,0.29,0.55,0.46,"Ryan Conwell's assists have lined up with Myron Gardner's points across 16 shared games (r 0.55). Pairing check, not a star."
@@ -763,9 +756,8 @@ GS,Stephen Curry,Yaxel Lendeborg,11,-0.28,0.14,-0.14,No assist-to-points link ac
 IND,Kelly Oubre Jr.,Jalen Slawson,18,0.28,-0.21,0.29,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 LAC,Baba Miller,Keaton Wagler,17,0.28,0.13,0.39,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAC,Kris Dunn,Isaiah Jackson,21,0.28,0.37,-0.21,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Taylor Hendricks,19,0.28,0.4,0.33,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-MEM,Cedric Coward,Jaylen Wells,23,-0.28,0.16,-0.11,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
-MEM,Quinten Post,Cedric Coward,14,0.28,0.2,0.38,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Taylor Hendricks,20,0.28,0.4,0.33,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Taylor Hendricks,15,-0.28,-0.34,0.2,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 MIL,Kyle Kuzma,Tyler Herro,21,-0.28,0.12,0.09,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 MIL,Myles Turner,Gary Trent Jr.,8,-0.28,-0.11,-0.44,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIN,Rudy Gobert,Terrence Shannon Jr.,19,0.28,0.32,0.27,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -780,6 +772,7 @@ PHX,Jordan Goodwin,Khaman Maluach,18,0.28,0.08,0.17,No assist-to-points link acr
 PHX,Luke Kennard,Oso Ighodaro,19,-0.28,-0.25,-0.23,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 PHX,Oso Ighodaro,Ryan Dunn,20,-0.28,-0.04,-0.14,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 POR,Deni Avdija,Jayson Kent,10,0.28,-0.2,0.0,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
+SA,Victor Wembanyama,Tarris Reed Jr.,12,-0.28,-0.08,0.47,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 SAC,Alex Karaban,Darius Acuff Jr.,9,0.28,0.77,0.24,"Darius Acuff Jr.'s assists have lined up with Alex Karaban's points across 9 shared games (r 0.77). Pairing check, not a star."
 SAC,De'Andre Hunter,Daeqwon Plowden,14,-0.28,-0.5,-0.34,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Dylan Cardwell,14,-0.28,0.05,-0.18,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
@@ -801,9 +794,9 @@ HOU,Bogdan Bogdanovic,Alperen Sengun,19,0.27,-0.08,0.34,No assist-to-points link
 HOU,Fred VanVleet,Amen Thompson,18,0.27,-0.34,0.29,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 LAC,Derrick Jones Jr.,Darius Garland,21,-0.27,0.33,0.4,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Luka Doncic,21,-0.27,0.08,-0.17,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Taylor Hendricks,14,-0.27,-0.31,0.22,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,GG Jackson,11,0.27,0.28,-0.24,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-MEM,Taylor Hendricks,Jaylen Wells,19,-0.27,0.26,-0.22,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+MEM,Quinten Post,Taylor Hendricks,12,-0.27,-0.3,-0.2,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
+MEM,Taylor Hendricks,Jaylen Wells,20,-0.27,0.26,-0.25,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 MEM,Zach Edey,Cameron Boozer,12,0.27,0.38,0.21,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MIA,Bam Adebayo,Ryan Conwell,20,0.27,-0.07,-0.03,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 MIL,Jaime Jaquez Jr.,Nate Ament,20,-0.27,-0.13,0.02,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
@@ -818,6 +811,10 @@ PHI,Jaylen Brown,Adem Bona,10,0.27,0.0,-0.14,No assist-to-points link across 10 
 PHX,Jordan Goodwin,Ryan Dunn,18,0.27,0.16,0.4,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Damian Lillard,18,0.27,-0.23,0.16,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 POR,Robert Williams III,Jayson Kent,9,0.27,0.19,0.65,"Robert Williams III's assists have lined up with Jayson Kent's points across 9 shared games (r 0.65). Pairing check, not a star."
+SA,Carter Bryant,Victor Wembanyama,22,0.27,0.01,0.02,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Harrison Barnes,19,-0.27,-0.36,-0.4,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Harrison Barnes,20,0.27,0.17,-0.29,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+SA,Dylan Harper,Victor Wembanyama,20,0.27,0.21,-0.15,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 SAC,Zach LaVine,Domantas Sabonis,15,-0.27,-0.12,0.11,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 TOR,Collin Murray-Boyles,Allen Graves,19,-0.27,-0.02,-0.05,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 TOR,Kyle Anderson,Trayce Jackson-Davis,9,-0.27,-0.16,0.23,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -856,7 +853,7 @@ NY,Landry Shamet,Pacome Dadiet,10,0.26,0.26,-0.55,No assist-to-points link acros
 OKC,Nique Clifford,Bennett Stirtz,12,0.26,0.25,0.2,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 PHX,Jalen Green,Ryan Dunn,20,-0.26,-0.04,0.02,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 POR,Jayson Kent,Sidy Cissoko,12,-0.26,-0.43,0.31,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Harrison Barnes,18,-0.26,-0.45,-0.38,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Dylan Harper,18,-0.26,0.23,-0.29,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Emanuel Sharp,21,0.26,0.46,-0.02,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 WSH,Kyshawn George,Khris Middleton,15,-0.26,-0.17,-0.08,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 ATL,Aaron Wiggins,Zuby Ejiofor,17,0.25,0.22,0.19,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
@@ -873,8 +870,8 @@ HOU,Fred VanVleet,Kevin Durant,19,-0.25,0.18,-0.21,No assist-to-points link acro
 IND,Larry Nance Jr.,Jalen Slawson,19,-0.25,-0.05,-0.13,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAC,Max Strus,Isaiah Jackson,15,0.25,0.36,0.46,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 LAL,Luka Doncic,Jake LaRavia,20,-0.25,0.21,-0.12,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Cedric Coward,23,0.25,0.15,0.26,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
-MEM,Taylor Hendricks,Cedric Coward,19,0.25,0.52,0.56,"Taylor Hendricks's assists have lined up with Cedric Coward's points across 19 shared games (r 0.56). Pairing check, not a star."
+MEM,Cam Spencer,Cedric Coward,24,0.25,0.15,0.26,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
+MEM,Taylor Hendricks,Cedric Coward,20,0.25,0.52,0.56,"Taylor Hendricks's assists have lined up with Cedric Coward's points across 20 shared games (r 0.56). Pairing check, not a star."
 MEM,Ty Jerome,Zach Edey,15,-0.25,0.03,-0.38,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Bam Adebayo,22,-0.25,-0.18,0.29,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 NO,Dejounte Murray,Saddiq Bey,9,0.25,-0.44,0.27,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -883,7 +880,8 @@ NY,Mikal Bridges,Tyler Kolek,19,-0.25,-0.49,-0.39,No assist-to-points link acros
 NY,OG Anunoby,James Wiseman,9,-0.25,0.21,0.06,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 OKC,Shai Gilgeous-Alexander,Brooks Barnhizer,12,0.25,-0.09,0.3,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 ORL,Franz Wagner,Jase Richardson,15,-0.25,-0.12,0.13,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-SA,Dylan Harper,Carter Bryant,18,-0.25,-0.19,0.43,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Harrison Barnes,17,-0.25,0.54,0.41,"Harrison Barnes's assists have lined up with Jordan McLaughlin's points across 17 shared games (r 0.54). Pairing check, not a star."
+SA,Keldon Johnson,Carter Bryant,24,0.25,0.27,0.2,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
 SAC,De'Andre Hunter,Darius Acuff Jr.,20,-0.25,0.43,-0.39,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 TOR,Trayce Jackson-Davis,Jamal Shead,15,-0.25,-0.17,0.18,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 UTAH,Jaxson Hayes,Isaiah Collier,15,0.25,0.28,-0.06,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
@@ -906,8 +904,8 @@ HOU,Oscar Tshiebwe,Bruce Thornton,8,0.24,,-0.36,No assist-to-points link across 
 IND,Larry Nance Jr.,Jay Huff,17,-0.24,0.0,0.5,"Larry Nance Jr.'s assists have lined up with Jay Huff's points across 17 shared games (r 0.5). Pairing check, not a star."
 IND,Larry Nance Jr.,Pascal Siakam,22,0.24,0.19,-0.38,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 LAC,Brook Lopez,Derrick Jones Jr.,21,0.24,0.0,0.25,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Cedric Coward,19,0.24,-0.26,0.11,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-MEM,Quinten Post,Taylor Hendricks,11,-0.24,-0.19,-0.18,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Cedric Coward,20,0.24,-0.25,0.11,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+MEM,Quinten Post,Cedric Coward,15,0.24,0.15,0.36,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 MIA,Bam Adebayo,Myron Gardner,16,-0.24,0.03,0.16,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 MIL,Kel'el Ware,Kasparas Jakucionis,19,0.24,0.11,0.04,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIL,Kel'el Ware,Nate Ament,22,-0.24,0.2,-0.34,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
@@ -926,9 +924,9 @@ PHX,Miles Bridges,Oso Ighodaro,20,-0.24,0.13,-0.11,No assist-to-points link acro
 PHX,Ryan Dunn,Khaman Maluach,22,0.24,0.11,0.05,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 POR,Micah Potter,Branden Carlson,12,-0.24,0.0,-0.09,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 POR,Sidy Cissoko,Donovan Clingan,23,-0.24,0.25,0.07,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,De'Aaron Fox,13,0.24,-0.11,-0.4,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+SA,Julian Champagnie,Carter Bryant,24,0.24,0.27,0.27,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
+SA,Keldon Johnson,Harrison Barnes,22,0.24,-0.05,0.51,"Keldon Johnson's assists have lined up with Harrison Barnes's points across 22 shared games (r 0.51). Pairing check, not a star."
 SA,Luke Kornet,De'Aaron Fox,21,0.24,-0.03,-0.55,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Victor Wembanyama,Tarris Reed Jr.,11,-0.24,-0.06,0.42,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 SAC,Precious Achiuwa,Emanuel Sharp,19,-0.24,-0.16,0.0,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 UTAH,Isaiah Collier,Brice Sensabaugh,17,0.24,0.47,0.29,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 WSH,Bilal Coulibaly,Will Riley,19,0.24,-0.25,-0.32,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -960,6 +958,7 @@ LAL,Walker Kessler,Jake LaRavia,21,0.23,0.26,0.17,No assist-to-points link acros
 MEM,Jerami Grant,Quinten Post,11,-0.23,-0.12,-0.14,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,Taylor Hendricks,10,0.23,0.31,-0.71,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,Jaylen Wells,19,0.23,0.32,0.37,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+MEM,Zach Edey,Javon Small,12,0.23,0.63,-0.09,"Javon Small's assists have lined up with Zach Edey's points across 12 shared games (r 0.63). Pairing check, not a star."
 MIA,Bam Adebayo,Klay Thompson,21,0.23,0.34,0.19,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Bam Adebayo,13,-0.23,0.17,0.15,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIL,Jericho Sims,Brayden Burries,12,0.23,0.13,0.34,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
@@ -972,8 +971,8 @@ OKC,Isaiah Hartenstein,Aday Mara,18,-0.23,-0.15,0.25,No assist-to-points link ac
 PHX,Collin Gillespie,Khaman Maluach,22,0.23,-0.17,0.36,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 POR,Ja Morant,Donovan Clingan,8,-0.23,-0.28,-0.38,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 POR,Sidy Cissoko,Damian Lillard,18,0.23,-0.37,0.23,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Keldon Johnson,21,-0.23,-0.26,-0.06,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Keldon Johnson,Carter Bryant,23,0.23,0.28,0.17,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Keldon Johnson,22,-0.23,-0.26,-0.07,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+SA,Keldon Johnson,Tarris Reed Jr.,14,0.23,0.11,0.06,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Alijah Martin,17,-0.23,-0.23,-0.06,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 TOR,Trayce Jackson-Davis,Alijah Martin,13,-0.23,0.05,-0.19,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 UTAH,Josh Green,Ace Bailey,20,-0.23,0.36,0.51,"Josh Green's assists have lined up with Ace Bailey's points across 20 shared games (r 0.51). Pairing check, not a star."
@@ -1014,7 +1013,7 @@ OKC,Alex Caruso,Kenrich Williams,17,0.22,-0.36,-0.13,No assist-to-points link ac
 PHI,LeBron James,Jaylen Brown,12,-0.22,-0.13,-0.01,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 PHX,Collin Gillespie,Jamaree Bouyea,9,-0.22,-0.1,0.32,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 PHX,Miles Bridges,Khaman Maluach,22,-0.22,-0.14,0.22,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
-SA,Keldon Johnson,Harrison Barnes,21,0.22,0.01,0.49,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,De'Aaron Fox,14,0.22,0.03,-0.4,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 SAC,Daeqwon Plowden,Darius Acuff Jr.,15,0.22,0.21,-0.2,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 TOR,Jaden Bradley,Collin Murray-Boyles,8,-0.22,0.05,-0.28,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 WSH,Trae Young,Anthony Davis,20,0.22,0.12,0.04,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
@@ -1037,12 +1036,13 @@ HOU,Bogdan Bogdanovic,Kevin Durant,21,0.21,0.26,0.14,No assist-to-points link ac
 IND,Obi Toppin,Jarace Walker,17,0.21,0.13,0.39,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Austin Reaves,17,-0.21,0.1,-0.08,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Jaden Hardy,8,0.21,0.37,-0.32,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Javon Small,16,-0.21,-0.06,0.12,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Javon Small,17,-0.21,-0.06,0.12,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MEM,Cameron Boozer,GG Jackson,12,0.21,0.15,-0.06,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,Cameron Boozer,15,-0.21,-0.44,-0.01,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,Javon Small,8,-0.21,-0.34,-0.24,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MEM,Kris Murray,GG Jackson,8,-0.21,-0.46,-0.29,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Zach Edey,Javon Small,11,0.21,0.63,-0.07,"Javon Small's assists have lined up with Zach Edey's points across 11 shared games (r 0.63). Pairing check, not a star."
+MEM,Quinten Post,Jaylen Wells,16,0.21,-0.13,0.22,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Zach Edey,Jahmai Mashack,9,-0.21,0.01,-0.49,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 MIL,AJ Green,Ryan Rollins,20,0.21,0.12,0.4,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 MIN,Trey Lyles,Terrence Shannon Jr.,21,0.21,0.27,0.07,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 NO,Herbert Jones,Trendon Watford,9,-0.21,0.05,-0.61,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -1054,8 +1054,6 @@ NY,Jordan Clarkson,Mikal Bridges,13,-0.21,-0.18,-0.37,No assist-to-points link a
 OKC,Kenrich Williams,Nique Clifford,12,-0.21,-0.51,-0.08,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 ORL,Goga Bitadze,Tristan da Silva,17,-0.21,0.3,-0.08,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 PHI,LeBron James,Labaron Philon Jr.,11,0.21,-0.17,-0.18,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-SA,Devin Vassell,Tarris Reed Jr.,11,0.21,0.06,-0.04,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-SA,Julian Champagnie,Carter Bryant,23,0.21,0.28,0.29,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,Daeqwon Plowden,Emanuel Sharp,15,0.21,0.22,0.55,"Daeqwon Plowden's assists have lined up with Emanuel Sharp's points across 15 shared games (r 0.55). Pairing check, not a star."
 SAC,Malik Monk,Daeqwon Plowden,11,0.21,0.1,0.55,"Malik Monk's assists have lined up with Daeqwon Plowden's points across 11 shared games (r 0.55). Pairing check, not a star."
 TOR,Kyle Anderson,Jaden Bradley,8,-0.21,0.77,-0.22,"Jaden Bradley's assists have lined up with Kyle Anderson's points across 8 shared games (r 0.77). Pairing check, not a star."
@@ -1096,6 +1094,7 @@ PHI,Kentavious Caldwell-Pope,Tyrese Maxey,23,-0.2,-0.08,0.14,No assist-to-points
 PHX,Devin Booker,Jalen Green,20,-0.2,-0.13,0.03,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 PHX,Ryan Dunn,Koa Peat,12,-0.2,-0.18,0.03,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 POR,Scoot Henderson,Donovan Clingan,23,-0.2,-0.09,-0.17,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Keldon Johnson,17,-0.2,0.08,0.23,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 SA,Luke Kornet,Julian Champagnie,24,0.2,0.07,0.45,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
 SAC,Dylan Cardwell,Emanuel Sharp,15,0.2,-0.19,0.08,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 SAC,Zach LaVine,Nique Clifford,8,0.2,-0.16,0.5,"Zach LaVine's assists have lined up with Nique Clifford's points across 8 shared games (r 0.5). Pairing check, not a star."
@@ -1168,9 +1167,10 @@ IND,Kelly Oubre Jr.,Aaron Nesmith,19,0.18,0.49,0.24,No assist-to-points link acr
 IND,Larry Nance Jr.,Obi Toppin,20,-0.18,-0.09,-0.42,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 LAC,Kris Dunn,Baba Miller,17,0.18,0.32,-0.06,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAC,Rui Hachimura,Kobe Sanders,18,0.18,-0.25,-0.44,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Jaylen Wells,25,-0.18,0.11,-0.35,No assist-to-points link across 25 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Zach Edey,13,0.18,-0.42,-0.26,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,Cam Spencer,19,-0.18,-0.39,-0.14,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,Olivier-Maxence Prosper,12,0.18,-0.13,0.56,"Ty Jerome's assists have lined up with Olivier-Maxence Prosper's points across 12 shared games (r 0.56). Pairing check, not a star."
-MEM,Zach Edey,Cedric Coward,17,0.18,0.37,-0.07,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIA,Bobby Portis,Bam Adebayo,22,-0.18,0.02,0.29,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 MIL,Myles Turner,Kasparas Jakucionis,16,-0.18,0.14,-0.21,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 MIL,Tyler Herro,Kel'el Ware,22,-0.18,-0.02,0.07,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
@@ -1190,6 +1190,7 @@ ORL,Jevon Carter,Jalen Suggs,10,-0.18,0.78,0.31,"Jalen Suggs's assists have line
 ORL,Wendell Carter Jr.,Tristan da Silva,19,-0.18,-0.12,0.25,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 PHI,Dean Wade,Jabari Walker,11,-0.18,0.04,0.5,"Dean Wade's assists have lined up with Jabari Walker's points across 11 shared games (r 0.5). Pairing check, not a star."
 PHI,Dean Wade,Tyrese Maxey,15,0.18,0.34,0.64,"Dean Wade's assists have lined up with Tyrese Maxey's points across 15 shared games (r 0.64). Pairing check, not a star."
+SA,Carter Bryant,Harrison Barnes,21,0.18,-0.22,0.16,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 SAC,Dylan Cardwell,Keegan Murray,13,-0.18,-0.12,-0.08,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Trayce Jackson-Davis,13,0.18,0.1,0.5,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 TOR,Jamison Battle,Jaden Bradley,10,-0.18,0.64,0.15,"Jaden Bradley's assists have lined up with Jamison Battle's points across 10 shared games (r 0.64). Pairing check, not a star."
@@ -1227,9 +1228,7 @@ HOU,Fred VanVleet,Reed Sheppard,17,-0.17,-0.27,0.01,No assist-to-points link acr
 IND,Braden Smith,Jarace Walker,13,0.17,0.14,0.23,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 LAC,Darius Garland,Keaton Wagler,22,-0.17,-0.05,-0.05,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 LAL,Collin Sexton,Jake LaRavia,21,-0.17,0.03,-0.04,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Jaylen Wells,24,-0.17,0.11,-0.35,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Zach Edey,12,0.17,-0.42,-0.32,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Quinten Post,Jaylen Wells,15,0.17,-0.15,0.2,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Jaylen Wells,21,-0.17,-0.22,-0.05,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Ryan Conwell,20,0.17,0.15,0.46,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 MIA,Simone Fontecchio,Bam Adebayo,12,-0.17,0.26,0.05,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Pelle Larsson,12,0.17,0.26,0.07,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
@@ -1246,8 +1245,7 @@ NY,Josh Hart,Jose Alvarado,12,0.17,0.02,0.76,"Josh Hart's assists have lined up 
 OKC,Kenrich Williams,Bennett Stirtz,23,0.17,0.43,0.35,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 PHI,Jabari Walker,Adem Bona,12,0.17,0.43,0.1,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 POR,Micah Potter,Damian Lillard,9,-0.17,0.69,-0.67,"Damian Lillard's assists have lined up with Micah Potter's points across 9 shared games (r 0.69). Pairing check, not a star."
-SA,Devin Vassell,Dylan Harper,17,-0.17,0.38,-0.19,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
-SA,Keldon Johnson,Tarris Reed Jr.,13,0.17,0.06,-0.0,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Tarris Reed Jr.,13,0.17,0.48,0.17,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 SA,Luke Kornet,Dylan Harper,19,-0.17,0.22,-0.54,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Malik Monk,17,-0.17,0.14,-0.29,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 TOR,RJ Barrett,Ja'Kobe Walter,14,-0.17,0.24,0.01,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
@@ -1280,8 +1278,7 @@ LAC,Kris Dunn,Darius Garland,22,-0.16,0.39,0.12,No assist-to-points link across 
 LAL,Collin Sexton,Sandro Mamukelashvili,22,0.16,0.16,0.46,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 LAL,Luka Doncic,Austin Reaves,15,0.16,-0.44,0.24,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 LAL,Quentin Grimes,Jake LaRavia,20,-0.16,0.04,0.1,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Jahmai Mashack,12,0.16,-0.31,-0.29,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Jaylen Wells,20,-0.16,-0.22,-0.05,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+MEM,Zach Edey,Cedric Coward,18,0.16,0.33,-0.06,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MIA,Bobby Portis,Pelle Larsson,19,0.16,0.2,-0.04,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIL,Myles Turner,AJ Green,18,-0.16,0.51,-0.04,"AJ Green's assists have lined up with Myles Turner's points across 18 shared games (r 0.51). Pairing check, not a star."
 MIN,Terrence Shannon Jr.,Isaiah Evans,8,-0.16,0.01,0.47,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
@@ -1295,8 +1292,7 @@ PHI,LeBron James,Anfernee Simons,18,-0.16,0.32,0.24,No assist-to-points link acr
 PHI,Tyrese Maxey,Justin Edwards,10,-0.16,,0.18,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 POR,Scoot Henderson,Sidy Cissoko,23,-0.16,-0.02,0.2,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 POR,Scoot Henderson,Yang Hansen,11,0.16,0.15,-0.17,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Tarris Reed Jr.,12,0.16,-0.15,-0.22,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Devin Vassell,14,-0.16,-0.51,-0.36,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
+SA,Dylan Harper,Harrison Barnes,17,-0.16,-0.0,0.34,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 UTAH,Jaxson Hayes,Kyle Filipowski,15,0.16,-0.21,-0.12,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 UTAH,Keyonte George,Darryn Peterson,23,-0.16,-0.28,-0.16,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 UTAH,Mo Bamba,Isaiah Collier,13,-0.16,0.34,-0.36,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
@@ -1330,7 +1326,8 @@ IND,Pascal Siakam,Jalen Slawson,19,0.15,-0.1,-0.06,No assist-to-points link acro
 LAC,Kris Dunn,Derrick Jones Jr.,21,-0.15,0.45,-0.11,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 LAL,Collin Sexton,Cameron Carr,8,0.15,0.06,0.05,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 LAL,Ziaire Williams,Jake LaRavia,19,-0.15,0.11,0.01,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-MEM,Olivier-Maxence Prosper,Taylor Hendricks,16,0.15,0.37,-0.11,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Jahmai Mashack,13,0.15,-0.31,-0.26,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+MEM,Olivier-Maxence Prosper,Taylor Hendricks,17,0.15,0.39,-0.11,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Davion Mitchell,13,-0.15,-0.2,0.22,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIN,Jonathan Kuminga,Zyon Pullin,9,0.15,0.18,0.77,"Jonathan Kuminga's assists have lined up with Zyon Pullin's points across 9 shared games (r 0.77). Pairing check, not a star."
 NO,Herbert Jones,Derik Queen,22,-0.15,0.25,0.15,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
@@ -1395,7 +1392,6 @@ PHI,Kentavious Caldwell-Pope,VJ Edgecombe,23,0.14,0.16,-0.11,No assist-to-points
 PHX,Dillon Brooks,Khaman Maluach,22,0.14,0.06,0.25,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Yang Hansen,11,-0.14,-0.02,-0.41,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 POR,Micah Potter,Donovan Clingan,14,-0.14,-0.42,-0.07,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Keldon Johnson,16,-0.14,0.24,0.2,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 TOR,Trayce Jackson-Davis,Ja'Kobe Walter,15,0.14,0.19,0.52,"Trayce Jackson-Davis's assists have lined up with Ja'Kobe Walter's points across 15 shared games (r 0.52). Pairing check, not a star."
 UTAH,Josh Green,Brice Sensabaugh,20,0.14,-0.18,-0.23,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 UTAH,Josh Okogie,Tony Bradley,9,0.14,0.3,0.35,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -1463,7 +1459,8 @@ POR,Branden Carlson,Damian Lillard,12,-0.13,0.54,-0.52,"Damian Lillard's assists
 POR,Branden Carlson,Deni Avdija,14,0.13,-0.04,-0.26,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 POR,Branden Carlson,Yang Hansen,8,0.13,0.49,-0.03,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 POR,Deni Avdija,Scoot Henderson,21,-0.13,-0.09,-0.24,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Carter Bryant,Harrison Barnes,20,0.13,-0.14,0.17,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Tarris Reed Jr.,13,0.13,-0.16,-0.24,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Tarris Reed Jr.,12,0.13,0.01,-0.07,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 SA,Luke Kornet,Carter Bryant,23,-0.13,0.23,0.2,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,Daeqwon Plowden,Precious Achiuwa,13,0.13,0.26,0.36,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 SAC,Zach LaVine,Daeqwon Plowden,11,-0.13,0.68,-0.2,"Daeqwon Plowden's assists have lined up with Zach LaVine's points across 11 shared games (r 0.68). Pairing check, not a star."
@@ -1510,8 +1507,7 @@ LAC,Brook Lopez,Kobe Sanders,21,-0.12,0.21,-0.29,No assist-to-points link across
 LAC,Kris Dunn,Max Strus,16,0.12,-0.08,-0.57,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 LAC,Max Strus,Baba Miller,12,-0.12,-0.34,-0.37,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Quentin Grimes,21,0.12,0.51,-0.14,"Quentin Grimes's assists have lined up with Matisse Thybulle's points across 21 shared games (r 0.51). Pairing check, not a star."
-MEM,Cam Spencer,Jahmai Mashack,12,-0.12,-0.49,0.02,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
-MEM,Jahmai Mashack,Jaylen Wells,12,-0.12,0.3,0.42,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Jahmai Mashack,13,-0.12,-0.48,0.03,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIA,Bam Adebayo,Davion Mitchell,22,-0.12,0.47,-0.13,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 MIA,Bobby Portis,Davion Mitchell,22,-0.12,-0.19,-0.33,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 MIA,Giannis Antetokounmpo,Andrew Wiggins,20,0.12,0.05,0.21,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
@@ -1525,7 +1521,7 @@ OKC,Jared McCain,Brooks Barnhizer,13,-0.12,0.23,0.05,No assist-to-points link ac
 PHI,Dean Wade,Labaron Philon Jr.,10,-0.12,0.02,0.54,"Dean Wade's assists have lined up with Labaron Philon Jr.'s points across 10 shared games (r 0.54). Pairing check, not a star."
 PHI,Kentavious Caldwell-Pope,Jaylen Brown,16,0.12,0.12,-0.32,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 POR,Deni Avdija,Donovan Clingan,21,-0.12,0.22,0.41,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Harrison Barnes,16,-0.12,0.4,0.36,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+SA,Julian Champagnie,Harrison Barnes,22,0.12,0.06,-0.02,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 SAC,Malik Monk,Darius Acuff Jr.,18,-0.12,-0.21,-0.29,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 UTAH,Keyonte George,Brice Sensabaugh,23,0.12,-0.05,0.16,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 WSH,AJ Dybantsa,Anthony Davis,16,0.12,-0.13,0.16,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
@@ -1568,8 +1564,7 @@ PHI,LeBron James,Dean Wade,11,-0.11,0.01,0.35,No assist-to-points link across 11
 PHI,Tyrese Maxey,VJ Edgecombe,22,-0.11,-0.27,0.37,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 PHX,Devin Booker,Collin Gillespie,22,-0.11,0.18,0.35,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 PHX,Jalen Green,Khaman Maluach,20,0.11,-0.08,0.13,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Julian Champagnie,21,-0.11,0.13,-0.02,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Julian Champagnie,Stephon Castle,23,0.11,0.37,0.44,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Julian Champagnie,22,-0.11,0.13,-0.03,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 SAC,Precious Achiuwa,Darius Acuff Jr.,19,0.11,0.28,0.18,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Ja'Kobe Walter,19,-0.11,0.53,-0.39,"Ja'Kobe Walter's assists have lined up with Immanuel Quickley's points across 19 shared games (r 0.53). Pairing check, not a star."
 TOR,Jamal Shead,Alijah Martin,20,0.11,0.45,0.72,"Jamal Shead's assists have lined up with Alijah Martin's points across 20 shared games (r 0.72). Pairing check, not a star."
@@ -1609,6 +1604,7 @@ IND,Ivica Zubac,Jalen Slawson,15,0.1,-0.11,-0.24,No assist-to-points link across
 IND,Ivica Zubac,Jarace Walker,15,0.1,-0.03,0.08,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 LAL,Austin Reaves,Collin Sexton,16,0.1,0.09,-0.37,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Ziaire Williams,20,-0.1,-0.2,0.01,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Quinten Post,10,0.1,-0.39,-0.11,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,Ty Jerome,11,0.1,0.33,0.42,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MIA,Pelle Larsson,Klay Thompson,19,-0.1,0.36,-0.1,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIA,Tim Hardaway Jr.,Ryan Conwell,11,-0.1,-0.62,0.61,"Tim Hardaway Jr.'s assists have lined up with Ryan Conwell's points across 11 shared games (r 0.61). Pairing check, not a star."
@@ -1636,6 +1632,9 @@ PHX,Miles Bridges,Ryan Dunn,22,0.1,0.14,0.12,No assist-to-points link across 22 
 POR,Micah Potter,Toumani Camara,14,0.1,-0.1,-0.19,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 POR,Robert Williams III,Deni Avdija,16,-0.1,0.61,-0.07,"Deni Avdija's assists have lined up with Robert Williams III's points across 16 shared games (r 0.61). Pairing check, not a star."
 POR,Toumani Camara,Scoot Henderson,23,0.1,0.16,0.36,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
+SA,Dylan Harper,Carter Bryant,19,-0.1,-0.19,0.48,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+SA,Julian Champagnie,Stephon Castle,24,0.1,0.39,0.44,No assist-to-points link across 24 shared games. The correlation columns still show the raw numbers.
+SA,Victor Wembanyama,Harrison Barnes,20,-0.1,0.13,0.3,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Daeqwon Plowden,14,-0.1,-0.03,-0.21,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 SAC,Precious Achiuwa,Dylan Cardwell,12,0.1,-0.01,0.3,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 TOR,RJ Barrett,Jaden Bradley,9,-0.1,-0.39,-0.29,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
@@ -1674,8 +1673,10 @@ LAC,Brook Lopez,Isaiah Jackson,21,-0.09,0.22,0.23,No assist-to-points link acros
 LAL,Austin Reaves,Jarred Vanderbilt,12,0.09,0.36,0.18,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 LAL,Luka Doncic,Ziaire Williams,19,0.09,0.07,0.32,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAL,Sandro Mamukelashvili,Walker Kessler,22,0.09,0.07,0.47,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Jahmai Mashack,10,0.09,-0.29,-0.49,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
+MEM,Jahmai Mashack,Jaylen Wells,13,-0.09,0.3,0.4,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MEM,Olivier-Maxence Prosper,Cameron Boozer,10,0.09,-0.06,0.08,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
-MEM,Taylor Hendricks,Javon Small,16,0.09,0.13,0.21,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Taylor Hendricks,Javon Small,17,0.09,0.13,0.17,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIA,Davion Mitchell,Klay Thompson,21,-0.09,-0.37,0.41,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 MIA,Davion Mitchell,Pelle Larsson,19,-0.09,-0.38,-0.26,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIA,Giannis Antetokounmpo,Klay Thompson,19,0.09,-0.12,0.26,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -1707,8 +1708,8 @@ POR,Jrue Holiday,Scoot Henderson,22,0.09,0.32,-0.25,No assist-to-points link acr
 POR,Robert Williams III,Donovan Clingan,17,-0.09,-0.06,0.24,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 POR,Toumani Camara,Sidy Cissoko,23,-0.09,0.12,0.31,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 POR,Toumani Camara,Yang Hansen,11,-0.09,-0.62,-0.41,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Devin Vassell,19,0.09,0.08,-0.08,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-SA,Julian Champagnie,Harrison Barnes,21,0.09,0.14,-0.02,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Devin Vassell,20,0.09,0.09,-0.06,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Dylan Harper,12,0.09,-0.35,0.14,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Nique Clifford,8,0.09,-0.31,0.12,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 TOR,Ja'Kobe Walter,Allen Graves,22,0.09,0.15,-0.07,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 UTAH,Isaiah Collier,Kyle Filipowski,13,0.09,0.1,-0.42,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
@@ -1740,8 +1741,9 @@ HOU,Marcus Smart,Tari Eason,17,0.08,0.13,0.41,No assist-to-points link across 17
 IND,Kelly Oubre Jr.,Jay Huff,16,0.08,0.27,0.23,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 LAC,Brook Lopez,Cam Christie,9,-0.08,0.17,-0.33,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Walker Kessler,22,-0.08,-0.18,0.13,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Javon Small,12,0.08,0.11,0.56,"Isaiah Stewart's assists have lined up with Javon Small's points across 12 shared games (r 0.56). Pairing check, not a star."
 MEM,Jerami Grant,Cam Spencer,15,-0.08,-0.13,-0.22,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-MEM,Kris Murray,Taylor Hendricks,17,0.08,-0.0,0.19,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
+MEM,Kris Murray,Taylor Hendricks,18,0.08,0.01,0.19,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,GG Jackson,10,-0.08,-0.55,0.32,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,Javon Small,11,0.08,0.53,0.06,"Javon Small's assists have lined up with Ty Jerome's points across 11 shared games (r 0.53). Pairing check, not a star."
 MEM,Ty Jerome,Quinten Post,12,-0.08,-0.09,0.45,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
@@ -1765,7 +1767,7 @@ PHI,Dean Wade,VJ Edgecombe,14,0.08,0.5,-0.3,"VJ Edgecombe's assists have lined u
 PHI,LeBron James,Tyrese Maxey,17,-0.08,-0.05,0.42,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 PHX,Devin Booker,Dillon Brooks,22,0.08,-0.02,0.18,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 PHX,Luke Kennard,Khaman Maluach,21,-0.08,-0.04,0.12,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,Victor Wembanyama,Harrison Barnes,19,-0.08,0.1,0.25,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Stephon Castle,16,0.08,-0.01,-0.07,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 SAC,Keegan Murray,Darius Acuff Jr.,15,-0.08,0.4,-0.07,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 UTAH,Kyle Filipowski,Brice Sensabaugh,17,0.08,-0.06,0.1,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 UTAH,Lauri Markkanen,Ace Bailey,8,-0.08,-0.08,-0.41,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
@@ -1797,7 +1799,6 @@ IND,Pascal Siakam,Ivica Zubac,18,0.07,-0.39,0.12,No assist-to-points link across
 LAC,Gradey Dick,Keaton Wagler,17,-0.07,0.47,-0.31,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAL,Ziaire Williams,Adou Thiero,8,-0.07,-0.72,0.18,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MEM,Cedric Coward,Cameron Boozer,15,-0.07,-0.05,0.37,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Quinten Post,9,0.07,-0.43,-0.2,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 MEM,Ty Jerome,Isaiah Stewart,15,-0.07,0.45,-0.16,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 MIL,AJ Green,Kasparas Jakucionis,17,-0.07,0.08,-0.24,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIL,Jericho Sims,Nate Ament,11,-0.07,0.71,-0.01,"Nate Ament's assists have lined up with Jericho Sims's points across 11 shared games (r 0.71). Pairing check, not a star."
@@ -1818,11 +1819,10 @@ PHX,Devin Booker,Ryan Dunn,22,0.07,-0.11,0.2,No assist-to-points link across 22 
 POR,Donovan Clingan,Damian Lillard,18,-0.07,0.11,0.16,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 POR,Ja Morant,Scoot Henderson,8,0.07,0.73,0.15,"Scoot Henderson's assists have lined up with Ja Morant's points across 8 shared games (r 0.73). Pairing check, not a star."
 POR,Toumani Camara,Deni Avdija,21,0.07,0.38,0.23,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Carter Bryant,20,-0.07,-0.24,-0.07,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Stephon Castle,15,0.07,0.16,-0.06,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-SA,Jordan McLaughlin,Victor Wembanyama,14,-0.07,0.52,-0.13,"Victor Wembanyama's assists have lined up with Jordan McLaughlin's points across 14 shared games (r 0.52). Pairing check, not a star."
-SA,Julian Champagnie,Victor Wembanyama,22,-0.07,-0.27,0.16,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
-SA,Stephon Castle,Harrison Barnes,20,0.07,0.08,0.1,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Carter Bryant,21,-0.07,-0.24,-0.09,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Victor Wembanyama,21,0.07,0.02,0.08,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Julian Champagnie,Victor Wembanyama,23,-0.07,-0.21,0.17,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
+SA,Stephon Castle,Carter Bryant,23,-0.07,0.22,0.01,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,De'Andre Hunter,Precious Achiuwa,18,-0.07,-0.08,-0.24,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Precious Achiuwa,18,-0.07,-0.25,-0.06,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 UTAH,Svi Mykhailiuk,Lauri Markkanen,8,0.07,0.59,-0.17,"Lauri Markkanen's assists have lined up with Svi Mykhailiuk's points across 8 shared games (r 0.59). Pairing check, not a star."
@@ -1854,9 +1854,6 @@ LAC,Darius Garland,Isaiah Jackson,21,0.06,0.11,0.44,No assist-to-points link acr
 LAC,Kris Dunn,Rui Hachimura,19,-0.06,-0.06,-0.1,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAL,Collin Sexton,Ziaire Williams,19,0.06,0.18,0.03,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Adou Thiero,8,0.06,0.12,-0.4,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Javon Small,11,0.06,0.1,0.55,"Isaiah Stewart's assists have lined up with Javon Small's points across 11 shared games (r 0.55). Pairing check, not a star."
-MEM,Quinten Post,Zach Edey,13,-0.06,-0.2,-0.46,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
-MEM,Zach Edey,Taylor Hendricks,13,0.06,-0.19,0.12,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Pelle Larsson,19,0.06,0.23,0.1,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MIA,Giannis Antetokounmpo,Ryan Conwell,18,-0.06,0.07,-0.03,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MIL,Gary Trent Jr.,Brayden Burries,10,-0.06,0.23,0.43,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
@@ -1870,6 +1867,9 @@ PHI,Kentavious Caldwell-Pope,Joel Embiid,17,-0.06,0.63,0.18,"Joel Embiid's assis
 PHX,Jordan Goodwin,Oso Ighodaro,16,0.06,0.19,-0.49,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Micah Potter,13,-0.06,0.1,-0.3,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 POR,Toumani Camara,Branden Carlson,16,-0.06,-0.21,-0.56,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+SA,Dylan Harper,Tarris Reed Jr.,11,-0.06,-0.33,0.14,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Devin Vassell,15,-0.06,-0.38,-0.39,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
+SA,Stephon Castle,Harrison Barnes,21,0.06,0.09,0.14,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 SAC,Leaky Black,Darius Acuff Jr.,17,0.06,-0.13,-0.04,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 TOR,Alijah Martin,Allen Graves,20,0.06,-0.16,0.19,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Jamison Battle,19,0.06,-0.1,-0.17,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -1932,8 +1932,6 @@ OKC,Shai Gilgeous-Alexander,Jaylin Williams,9,0.05,-0.38,0.01,No assist-to-point
 ORL,Jalen Suggs,Nikola Vucevic,10,-0.05,-0.12,0.33,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
 POR,Jrue Holiday,Donovan Clingan,22,-0.05,0.3,0.14,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 POR,Robert Williams III,Damian Lillard,15,-0.05,-0.55,-0.02,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-SA,Devin Vassell,Victor Wembanyama,20,0.05,0.1,0.06,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-SA,Stephon Castle,Carter Bryant,22,-0.05,0.22,-0.04,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 TOR,Jakob Poeltl,Allen Graves,20,0.05,-0.12,0.42,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 TOR,Jamal Shead,Ja'Kobe Walter,22,0.05,-0.23,-0.31,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 UTAH,Josh Green,Darryn Peterson,20,-0.05,0.17,0.31,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
@@ -1963,7 +1961,7 @@ IND,Kelly Oubre Jr.,Obi Toppin,19,-0.04,0.02,0.32,No assist-to-points link acros
 IND,Obi Toppin,Braden Smith,11,-0.04,0.13,0.04,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 LAC,Derrick Jones Jr.,Cam Christie,9,0.04,-0.15,-0.54,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 LAL,Quentin Grimes,Walker Kessler,20,0.04,0.26,0.15,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Jahmai Mashack,9,0.04,-0.26,-0.57,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
+MEM,Cam Spencer,Zach Edey,19,-0.04,0.14,0.17,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 MEM,Taylor Hendricks,Cameron Boozer,11,0.04,-0.24,-0.31,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MIL,AJ Green,Kel'el Ware,22,0.04,0.03,0.25,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 MIL,Brayden Burries,Kasparas Jakucionis,19,0.04,-0.09,-0.19,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -2033,7 +2031,7 @@ PHX,Dillon Brooks,Ryan Dunn,22,0.03,0.15,0.13,No assist-to-points link across 22
 PHX,Duop Reath,Miles Bridges,8,0.03,-0.04,,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 PHX,Jamaree Bouyea,Khaman Maluach,9,-0.03,0.48,0.1,No assist-to-points link across 9 shared games. The correlation columns still show the raw numbers.
 POR,Micah Potter,Sidy Cissoko,14,0.03,-0.02,0.1,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
-SA,Stephon Castle,Tarris Reed Jr.,13,-0.03,0.06,0.35,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
+SA,Stephon Castle,Tarris Reed Jr.,14,-0.03,0.05,0.39,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 TOR,Jakob Poeltl,RJ Barrett,12,-0.03,-0.11,0.04,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 UTAH,Mo Bamba,Josh Green,16,0.03,-0.08,0.23,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 UTAH,Mo Bamba,Keyonte George,16,-0.03,0.21,0.0,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
@@ -2072,8 +2070,8 @@ LAC,Derrick Jones Jr.,Baba Miller,16,-0.02,0.19,0.06,No assist-to-points link ac
 LAC,Derrick Jones Jr.,Gradey Dick,16,0.02,-0.1,0.39,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 LAC,Max Strus,Kobe Sanders,15,-0.02,0.2,0.36,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 LAL,Austin Reaves,Jake LaRavia,16,0.02,-0.1,0.11,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Zach Edey,18,-0.02,0.13,0.18,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
 MEM,Jerami Grant,Isaiah Stewart,10,-0.02,-0.15,0.09,No assist-to-points link across 10 shared games. The correlation columns still show the raw numbers.
+MEM,Zach Edey,Taylor Hendricks,14,0.02,-0.27,0.14,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 MIL,AJ Green,Jaime Jaquez Jr.,20,-0.02,-0.08,-0.09,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 MIL,Caris LeVert,Brayden Burries,8,-0.02,-0.68,-0.36,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIN,Jaden McDaniels,LaMelo Ball,19,0.02,0.1,0.12,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -2094,7 +2092,8 @@ PHX,Devin Booker,Oso Ighodaro,20,-0.02,0.37,-0.23,No assist-to-points link acros
 PHX,Luke Kennard,Miles Bridges,21,0.02,0.12,0.02,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
 POR,Jayson Kent,Donovan Clingan,12,0.02,0.33,-0.32,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
 POR,Scoot Henderson,Jayson Kent,12,-0.02,0.53,-0.07,"Jayson Kent's assists have lined up with Scoot Henderson's points across 12 shared games (r 0.53). Pairing check, not a star."
-SA,Devin Vassell,Stephon Castle,21,-0.02,0.42,0.07,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Carter Bryant,22,-0.02,0.09,0.31,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Keldon Johnson,23,-0.02,0.35,0.2,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
 SAC,Domantas Sabonis,Leaky Black,16,-0.02,0.11,0.03,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 SAC,Emanuel Sharp,Darius Acuff Jr.,22,-0.02,-0.3,-0.1,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Jamal Shead,19,0.02,-0.16,-0.23,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
@@ -2122,11 +2121,10 @@ LAL,Jake LaRavia,Adou Thiero,8,-0.01,-0.11,0.49,No assist-to-points link across 
 LAL,Luka Doncic,Collin Sexton,20,0.01,-0.0,0.29,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 LAL,Matisse Thybulle,Jake LaRavia,22,-0.01,-0.19,0.08,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 LAL,Walker Kessler,Ziaire Williams,19,-0.01,0.18,0.07,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
-MEM,Cam Spencer,Olivier-Maxence Prosper,17,-0.01,-0.06,0.29,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MEM,Cameron Boozer,Jaylen Wells,16,-0.01,0.29,0.1,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
-MEM,Isaiah Stewart,Cam Spencer,18,0.01,0.52,0.34,"Cam Spencer's assists have lined up with Isaiah Stewart's points across 18 shared games (r 0.52). Pairing check, not a star."
-MEM,Isaiah Stewart,Kris Murray,15,-0.01,0.05,-0.05,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
-MEM,Javon Small,Jaylen Wells,16,-0.01,0.28,-0.08,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Kris Murray,16,-0.01,0.06,-0.06,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
+MEM,Javon Small,Jaylen Wells,17,0.01,0.28,-0.06,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
+MEM,Quinten Post,Zach Edey,14,0.01,-0.19,-0.4,No assist-to-points link across 14 shared games. The correlation columns still show the raw numbers.
 MIA,Andrew Wiggins,Nick Richards,8,0.01,-0.16,-0.25,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIA,Pelle Larsson,Ryan Conwell,17,-0.01,-0.36,-0.09,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 MIN,Rudy Gobert,Jonathan Kuminga,21,-0.01,-0.17,-0.01,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
@@ -2144,8 +2142,9 @@ PHI,Jabari Walker,VJ Edgecombe,20,0.01,0.06,0.34,No assist-to-points link across
 PHI,Joel Embiid,Tyrese Maxey,16,-0.01,0.25,-0.05,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 PHI,Kentavious Caldwell-Pope,Jabari Walker,20,-0.01,0.24,0.24,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
 POR,Toumani Camara,Donovan Clingan,23,-0.01,-0.07,-0.19,No assist-to-points link across 23 shared games. The correlation columns still show the raw numbers.
-SA,De'Aaron Fox,Victor Wembanyama,20,-0.01,-0.03,0.32,No assist-to-points link across 20 shared games. The correlation columns still show the raw numbers.
-SA,Devin Vassell,Carter Bryant,21,0.01,0.08,0.37,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,De'Aaron Fox,Victor Wembanyama,21,-0.01,-0.03,0.32,No assist-to-points link across 21 shared games. The correlation columns still show the raw numbers.
+SA,Devin Vassell,Stephon Castle,22,-0.01,0.36,0.08,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
+SA,Jordan McLaughlin,Victor Wembanyama,15,-0.01,0.29,-0.16,No assist-to-points link across 15 shared games. The correlation columns still show the raw numbers.
 TOR,Immanuel Quickley,Allen Graves,19,-0.01,0.24,0.18,No assist-to-points link across 19 shared games. The correlation columns still show the raw numbers.
 TOR,Jamal Shead,Scottie Barnes,16,0.01,0.02,0.63,"Jamal Shead's assists have lined up with Scottie Barnes's points across 16 shared games (r 0.63). Pairing check, not a star."
 TOR,Jamison Battle,Allen Graves,22,-0.01,-0.31,-0.23,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
@@ -2166,6 +2165,8 @@ HOU,Jabari Smith Jr.,Reed Sheppard,20,-0.0,-0.06,0.28,No assist-to-points link a
 HOU,Marcus Smart,Oscar Tshiebwe,8,0.0,0.07,-0.01,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 LAC,Brook Lopez,Gradey Dick,17,0.0,0.09,0.26,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
 LAC,Kobe Sanders,Baba Miller,16,-0.0,0.13,0.57,"Kobe Sanders's assists have lined up with Baba Miller's points across 16 shared games (r 0.57). Pairing check, not a star."
+MEM,Cam Spencer,Olivier-Maxence Prosper,18,-0.0,-0.06,0.28,No assist-to-points link across 18 shared games. The correlation columns still show the raw numbers.
+MEM,Isaiah Stewart,Cam Spencer,19,-0.0,0.51,0.32,"Cam Spencer's assists have lined up with Isaiah Stewart's points across 19 shared games (r 0.51). Pairing check, not a star."
 MEM,Jerami Grant,Kris Murray,11,0.0,0.04,-0.18,No assist-to-points link across 11 shared games. The correlation columns still show the raw numbers.
 MIN,Cody Williams,Isaiah Evans,8,,,,No assist-to-points link across 8 shared games. The correlation columns still show the raw numbers.
 MIN,Jaden McDaniels,Cody Williams,12,,,,No assist-to-points link across 12 shared games. The correlation columns still show the raw numbers.
@@ -2176,7 +2177,6 @@ NY,Landry Shamet,Andre Drummond,19,0.0,-0.23,0.42,No assist-to-points link acros
 OKC,Shai Gilgeous-Alexander,Jared McCain,22,-0.0,-0.49,0.14,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 ORL,Jevon Carter,Anthony Black,13,-0.0,0.12,0.05,No assist-to-points link across 13 shared games. The correlation columns still show the raw numbers.
 ORL,Wendell Carter Jr.,Jamal Cain,17,-0.0,-0.29,-0.33,No assist-to-points link across 17 shared games. The correlation columns still show the raw numbers.
-SA,Devin Vassell,Keldon Johnson,22,-0.0,0.39,0.23,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 SAC,Zach LaVine,Emanuel Sharp,16,0.0,-0.1,-0.08,No assist-to-points link across 16 shared games. The correlation columns still show the raw numbers.
 UTAH,Josh Okogie,Keyonte George,22,0.0,0.13,0.23,No assist-to-points link across 22 shared games. The correlation columns still show the raw numbers.
 WSH,AJ Dybantsa,Will Riley,17,-0.0,0.55,-0.11,"Will Riley's assists have lined up with AJ Dybantsa's points across 17 shared games (r 0.55). Pairing check, not a star."
