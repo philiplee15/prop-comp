@@ -109,4 +109,6 @@ GitHub drops most scheduled runs on this repo (one to six of 35 a day fired in e
 
 To sync right now, press Run workflow on the Actions tab, or run `python3 -m propcomp` locally and push. A `repository_dispatch` with `event_type: sync` also starts one (needs a token with `actions:write`). Runs started by hand always pull.
 
+Each sync drops price snapshots for finished games and vacuums the database before commit. GitHub rejects any file over 100 MB, and the snapshot table was what pushed `data/propcomp.sqlite` over that line.
+
 The open page checks for a newer publish when it loads, when you come back to it, and every three minutes, and swaps the new data in without a reload. The Refresh button does the same on demand. The header shows how long ago the board was published and turns amber when today's slate is still open and the publish is older than 90 minutes. Clear Stars also counts how many candidates are still `waiting on line`.

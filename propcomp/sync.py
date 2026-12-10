@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from propcomp import availability, espn, export
-from propcomp.db import connect
+from propcomp.db import DB_PATH, connect
 from propcomp.grade import (
     american_value,
     code_for,
@@ -652,6 +653,35 @@ def first_open_date(conn, today: date) -> date:
     return min(date.fromisoformat(oldest), yesterday) if oldest else yesterday
 
 
+def prune_snapshots(conn) -> None:
+    """Drop price history for finished games so the committed DB stays under GitHub's 100 MB limit.
+
+    Open and live games keep their snapshots (needed if the feed drops alternate
+    rungs at tip-off). Finished games already hold their ladder in props.
+    """
+    before = conn.execute("SELECT COUNT(*) FROM line_snapshots").fetchone()[0]
+    conn.execute(
+        """
+        DELETE FROM line_snapshots
+        WHERE game_id IN (SELECT id FROM games WHERE status='final')
+        """
+    )
+    conn.commit()
+    after = conn.execute("SELECT COUNT(*) FROM line_snapshots").fetchone()[0]
+    print(f"Pruned price snapshots on finished games: {before - after} dropped, {after} kept")
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+
+def compact_store() -> None:
+    """Rewrite the DB file after deletes so git does not push a bloated copy."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    conn.execute("VACUUM")
+    conn.close()
+    size = DB_PATH.stat().st_size
+    print(f"Database compacted to {size / (1024 * 1024):.1f} MB")
+
+
 def main() -> None:
     today = slate_today()
     end = today + timedelta(days=2)
@@ -697,9 +727,11 @@ def main() -> None:
     regrade_incomplete(conn)
     backfill_shooting(conn)
     availability.refresh(conn)
+    prune_snapshots(conn)
     print("Writing the site")
     export.build(conn)
     conn.close()
+    compact_store()
     print("Sync finished")
 
 

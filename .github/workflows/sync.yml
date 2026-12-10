@@ -69,6 +69,13 @@ jobs:
       - name: Publish the updated board
         if: steps.due.outputs.run == 'true'
         run: |
+          # GitHub rejects any blob over 100 MB. Fail here with a clear reason.
+          size=$(wc -c < data/propcomp.sqlite)
+          echo "Database is $(( size / 1024 / 1024 )) MB after compacting."
+          if [ "$size" -gt 95000000 ]; then
+            echo "data/propcomp.sqlite is over 95 MB. GitHub will reject the push at 100 MB."
+            exit 1
+          fi
           git config user.name "prop-comp"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data docs
