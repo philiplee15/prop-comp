@@ -24,7 +24,7 @@ ALGO = {
     "name": "Challenge Double",
     "goal": "2–3 leg parlays, 2.0×–3.0× payout, absolute floors only",
     "legs": {"min": 2, "max": 3},
-    "payout": {"min": 2.0, "max": 3.0},
+    "payout": {"min": 1.95, "max": 3.0, "target": 2.0},
     "markets": ["pts", "pra", "pr", "pa", "reb", "ast", "ra"],
     "source": "milestone rungs (N+), not main O/U",
     "gates": [
@@ -89,6 +89,16 @@ ALGO = {
             "rule": "Points allowed vs league, projected total, and whether similar absence nights have gone over the total. Weak defense + missing rim protection favors core volume floors; low totals still prefer combo/peripheral.",
         },
         {
+            "id": "h2h",
+            "title": "Head-to-head clear",
+            "rule": "Prior games vs tonight's opponent must clear the milestone. A sole H2H miss is a hard block. Clearing by ≤1 is treated as an H2H slim-miss — blocked unless season cushion ≥ 6.",
+        },
+        {
+            "id": "peripheral",
+            "title": "Stronger peripheral combo",
+            "rule": "On P+R vs P+A, prefer the combo built on the player's stronger secondary (season mean reb vs ast). Do not lean on the thin peripheral when assists clearly outrun rebounds (or the reverse).",
+        },
+        {
             "id": "price",
             "title": "Leg price window",
             "rule": "Decimal 1.12–1.55 per leg. Juice for safety; stretch only when season gates still pass.",
@@ -96,7 +106,7 @@ ALGO = {
         {
             "id": "stack",
             "title": "Ticket stack",
-            "rule": "One leg per player. Prefer mixing sides. Product of decimals must land in 2.0×–3.0×.",
+            "rule": "One leg per player. Prefer mixing sides. Target 2.0×–3.0×; allow ≥1.95× only when a juice-capped slate cannot reach 2.0× without breaking other gates.",
         },
     ],
 }
@@ -145,19 +155,95 @@ NEAR_MISS_SHARE = 0.22
 NEAR_MISS_CUSHION = 4.5
 SCRIPT_DEATH = 0.35
 SCRIPT_DEATH_SHARE = 0.15
-DEC_MIN = 1.12
+DEC_MIN = 1.11
 DEC_MAX = 1.55
 PER_GAME = 3
-PAYOUT_MIN = 2.0
+PAYOUT_MIN = 1.95
+PAYOUT_TARGET = 2.0
 PAYOUT_MAX = 3.0
 TOP_POOL = 14
 STAR_MINUTES = 28.0
 ABSORB_MIN_GAMES = 2
 OUTLIER_Z = 2.0
+H2H_SLIM_MARGIN = 1.0
+H2H_SLIM_CUSHION = 6.0
+PERIPH_EDGE = 0.5  # mean gap reb vs ast before combo preference kicks in
 
 
 def value(row: dict, code: str) -> float:
     return sum((row.get(field) or 0) for field in FIELDS[code])
+
+
+def _h2h_rows(rows: list[dict], opp_id: str) -> list[dict]:
+    out = []
+    for row in rows:
+        home_id = row.get("home_id")
+        away_id = row.get("away_id")
+        team_id = row.get("team_id")
+        if not home_id or not away_id or not team_id:
+            continue
+        faced = away_id if team_id == home_id else home_id
+        if faced == opp_id:
+            out.append(row)
+    return out
+
+
+def _h2h_check(rows: list[dict], opp_id: str, code: str, line: float, cushion: float) -> dict:
+    """Prior matchups vs tonight's opponent — hard clear / slim-miss screen."""
+    games = _h2h_rows(rows, opp_id)
+    vals = [value(row, code) for row in games]
+    if not vals:
+        return {"n": 0, "vals": [], "clear": None, "slim": False, "miss": False, "ok": True}
+    clears = sum(v >= line for v in vals)
+    clear = clears / len(vals)
+    # Sole / majority miss → not challenge-safe.
+    miss = clear < 0.5 or (len(vals) == 1 and vals[0] < line)
+    # Cleared but by ≤1 — Pritchard 11 on 10+, Castle 21 on 20+.
+    slim = (not miss) and any(line <= v <= line + H2H_SLIM_MARGIN for v in vals)
+    ok = (not miss) and (not slim or cushion >= H2H_SLIM_CUSHION)
+    return {
+        "n": len(vals),
+        "vals": vals,
+        "clear": round(clear, 3),
+        "slim": slim,
+        "miss": miss,
+        "ok": ok,
+        "last": vals[-1],
+    }
+
+
+def _peripheral_fit(rows: list[dict], code: str) -> dict:
+    """Is this combo market leaning on the player's stronger secondary?"""
+    reb = statistics.mean((r.get("reb") or 0) for r in rows)
+    ast = statistics.mean((r.get("ast") or 0) for r in rows)
+    edge = reb - ast
+    if code == "pr":
+        ok = edge >= -PERIPH_EDGE
+        boost = 0.35 if edge >= PERIPH_EDGE else (-0.7 if edge < -PERIPH_EDGE else 0.0)
+        fit = "reb-led" if edge >= PERIPH_EDGE else ("ast-led mismatch" if edge < -PERIPH_EDGE else "balanced")
+    elif code == "pa":
+        ok = edge <= PERIPH_EDGE
+        boost = 0.35 if edge <= -PERIPH_EDGE else (-0.7 if edge > PERIPH_EDGE else 0.0)
+        fit = "ast-led" if edge <= -PERIPH_EDGE else ("reb-led mismatch" if edge > PERIPH_EDGE else "balanced")
+    elif code == "pra":
+        # Full stack — preferred when either secondary is real; still surfaces the split.
+        ok = True
+        boost = 0.3
+        fit = "ast-led" if edge <= -PERIPH_EDGE else ("reb-led" if edge >= PERIPH_EDGE else "balanced")
+    elif code == "ra":
+        ok = True
+        boost = 0.15
+        fit = "ra"
+    else:
+        return {"fit": "n/a", "reb": round(reb, 1), "ast": round(ast, 1), "edge": round(edge, 1), "ok": True, "boost": 0.0}
+    return {
+        "fit": fit,
+        "reb": round(reb, 1),
+        "ast": round(ast, 1),
+        "edge": round(edge, 1),
+        "ok": ok,
+        "boost": boost,
+    }
 
 
 def american_dec(price) -> float | None:
@@ -416,7 +502,17 @@ def _absence_total_env(games, stats_by_game, hist, team_id: str, missing_ids: se
     return {"n": len(overs), "over_rate": round(statistics.mean(overs), 3)}
 
 
-def _blocked(shape: dict, line: float, code: str, dec: float, minutes: float, min_sd: float, role: int | None) -> list[str]:
+def _blocked(
+    shape: dict,
+    line: float,
+    code: str,
+    dec: float,
+    minutes: float,
+    min_sd: float,
+    role: int | None,
+    h2h: dict | None = None,
+    periph: dict | None = None,
+) -> list[str]:
     why = []
     if minutes < MIN_MINUTES:
         why.append(f"minutes {minutes:.1f} < {MIN_MINUTES:g}")
@@ -451,6 +547,20 @@ def _blocked(shape: dict, line: float, code: str, dec: float, minutes: float, mi
         why.append(f"price {dec:.2f} outside {DEC_MIN}–{DEC_MAX}")
     if min_sd > 6.5 and minutes < 30:
         why.append(f"volatile minutes SD {min_sd:.1f}")
+    if h2h and h2h.get("n"):
+        if h2h.get("miss"):
+            why.append(
+                f"H2H miss vs opponent ({h2h['n']} game(s), last {h2h.get('last')} vs {line:g}+)"
+            )
+        elif h2h.get("slim") and shape["cushion"] < H2H_SLIM_CUSHION:
+            why.append(
+                f"H2H slim-clear ({h2h.get('last')} on {line:g}+); need cushion ≥ {H2H_SLIM_CUSHION:g}"
+            )
+    if periph and code in {"pr", "pa"} and not periph.get("ok"):
+        why.append(
+            f"wrong peripheral for {code.upper()}: "
+            f"reb {periph.get('reb')} / ast {periph.get('ast')} ({periph.get('fit')})"
+        )
     return why
 
 
@@ -467,6 +577,8 @@ def _score(
     opp: dict,
     total_env: dict,
     league_allowed: float | None,
+    h2h: dict | None = None,
+    periph: dict | None = None,
 ) -> float:
     early = (shape["robust_f80"] or shape["f80"] or 0) - line
     # Season dominates. Last-N is a light nudge only.
@@ -510,6 +622,13 @@ def _score(
         score -= 0.25
     if low_total and code in ("pra", "pr", "pa", "ra", "reb", "ast"):
         score += 0.2
+    if h2h and h2h.get("n") and h2h.get("ok") and not h2h.get("slim"):
+        score += 0.4 + min(0.3, ((h2h.get("last") or 0) - line) / 10)
+    if periph:
+        score += periph.get("boost") or 0.0
+        if code == "pra" and periph.get("reb") is not None:
+            # PRA is safest when either secondary is real.
+            score += 0.25
     return round(score, 3)
 
 
@@ -527,6 +646,8 @@ def _hist_index(games, stats_by_game) -> dict[str, list[dict]]:
             item = dict(row)
             item["slate_date"] = game["slate_date"]
             item["game_id"] = game["id"]
+            item["home_id"] = game["home_id"]
+            item["away_id"] = game["away_id"]
             out[player_id].append(item)
     return out
 
@@ -743,7 +864,10 @@ def _game_challenge(
         if dec is None:
             continue
         role, role_avg = _role_rank(hist, team_id, code, pid, slate, role_cache)
-        why = _blocked(shape, line, code, dec, minutes, min_sd, role)
+        opp_id = game["away_id"] if team_id == game["home_id"] else game["home_id"]
+        h2h = _h2h_check(rows, opp_id, code, line, shape["cushion"])
+        periph = _peripheral_fit(rows, code)
+        why = _blocked(shape, line, code, dec, minutes, min_sd, role, h2h, periph)
         fav_by = _fav_by(spread, team, home, away)
         is_fav = (fav_by or 0) > 0
         early = (shape["robust_f80"] or shape["f80"] or 0) - line
@@ -755,9 +879,11 @@ def _game_challenge(
         if not why:
             score = _score(
                 shape, line, code, is_fav, minutes, min_sd, low_total,
-                role, absence, facing, total_env, league_allowed,
+                role, absence, facing, total_env, league_allowed, h2h, periph,
             )
-        bits = _bits(shape, line, code, is_fav, early, low_total, role, absence, facing, total_env)
+        bits = _bits(
+            shape, line, code, is_fav, early, low_total, role, absence, facing, total_env, h2h, periph,
+        )
         leg = {
             "game": game["id"],
             "id": pid,
@@ -787,6 +913,8 @@ def _game_challenge(
             "role": role,
             "role_avg": role_avg,
             "absence": absence if absence.get("hits") else None,
+            "h2h": h2h if h2h.get("n") else None,
+            "periph": periph if code in {"pr", "pa", "ra", "pra"} else None,
             "opp_allowed": facing.get("allowed"),
             "n": shape["n"],
             "min": round(minutes, 1),
@@ -843,7 +971,10 @@ def _game_challenge(
     }
 
 
-def _bits(shape, line, code, is_fav, early, low_total, role, absence, facing, total_env) -> list[str]:
+def _bits(
+    shape, line, code, is_fav, early, low_total, role, absence, facing, total_env,
+    h2h=None, periph=None,
+) -> list[str]:
     bits = [
         f"season {shape['clear']:.0%} · robust {shape['robust_clear']:.0%} · L5 {shape['clear5']:.0%} (soft)",
         f"f80 {shape['f80']} vs {line:g}+ (early {early:+.0f})",
@@ -855,6 +986,10 @@ def _bits(shape, line, code, is_fav, early, low_total, role, absence, facing, to
         bits.append("favorite side")
     if early >= 2:
         bits.append("half-clear cushion")
+    if h2h and h2h.get("n"):
+        bits.append(f"H2H {h2h['last']} on {line:g}+ ({h2h['n']}g)")
+    if periph and periph.get("reb") is not None and code in {"pr", "pa", "pra"}:
+        bits.append(f"reb {periph['reb']} / ast {periph['ast']} · {periph['fit']}")
     if absence.get("boost"):
         names = ", ".join(f"{h['out']} +{h['delta']}" for h in absence.get("hits", [])[:2])
         bits.append(f"absence absorb {names}")
@@ -923,7 +1058,8 @@ def _ticket(candidates: list[dict]) -> dict | None:
             teams = len({leg["team"] for leg in combo})
             avg_score = sum(leg["score"] or 0 for leg in combo) / n + 0.12 * teams
             target_fit = 1 - min(abs(payout - 2.3) / 1.0, 1.0)
-            rank = avg_score + gclear * 2 + target_fit * 0.4
+            over_two = 0.25 if payout >= PAYOUT_TARGET else 0.0
+            rank = avg_score + gclear * 2 + target_fit * 0.4 + over_two
             item = {
                 "n": n,
                 "payout": round(payout, 3),
