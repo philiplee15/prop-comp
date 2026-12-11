@@ -130,6 +130,9 @@ function openAnchorLeg(leg) {
 
 function anchorHero(day, record) {
   const section = el("section", "hero");
+  const challengeBlock = challengeHero(day);
+  if (challengeBlock) section.append(challengeBlock);
+
   const picks = anchorPicks(day);
   const games = day.games || [];
   const open = games.some((game) => game.status !== "final");
@@ -164,6 +167,121 @@ function anchorHero(day, record) {
     section.append(anchorMethod(record));
   }
   return section;
+}
+
+function challengeHero(day) {
+  const payload = day && day.challenge;
+  if (!payload) return null;
+  const games = payload.games || [];
+  const hasTop = games.some((game) => (game.top || []).length);
+  const ticket = payload.ticket;
+  if (!hasTop && !ticket) return null;
+
+  const wrap = el("div", "challenge");
+  const head = el("div", "hero-head");
+  const block = el("div");
+  block.append(el("p", "eyebrow", "Challenge Double"));
+  block.append(el("h2", "", "Safe 2–3× climb ticket"));
+  const sub = el("p", "hero-sub");
+  sub.textContent = "Reduced milestone floors only. Season clear ≥80%, last five ≥4/5, f80 at or above the mark, healthy cushion, no slim-miss or script-death legs. Stack to 2.0×–3.0×.";
+  block.append(sub);
+  head.append(block);
+  if (ticket) {
+    const badge = el("div", "challenge-payout");
+    badge.append(el("small", "", "Tonight’s ticket"), el("b", "", `${ticket.payout.toFixed(2)}×`), el("span", "", `${ticket.n} legs · ~${pct(ticket.gclear)} joint clear`));
+    head.append(badge);
+  }
+  wrap.append(head);
+
+  if (ticket && ticket.legs && ticket.legs.length) {
+    const strip = el("div", "challenge-ticket");
+    ticket.legs.forEach((leg, index) => {
+      if (index) strip.append(el("span", "challenge-x", "×"));
+      strip.append(challengeLegCard(leg, true));
+    });
+    wrap.append(strip);
+  }
+
+  games.forEach((game) => {
+    if (!(game.top || []).length) return;
+    const blockGame = el("div", "challenge-game");
+    const title = el("div", "challenge-game-head");
+    title.append(el("b", "", `${game.away} @ ${game.home}`));
+    const meta = [];
+    if (game.spread) meta.push(game.spread);
+    if (game.total) meta.push(`total ${game.total}`);
+    if (meta.length) title.append(el("span", "", meta.join(" · ")));
+    blockGame.append(title);
+    (game.notes || []).forEach((note) => blockGame.append(el("p", "challenge-note", note)));
+    const grid = el("div", "picks challenge-picks");
+    game.top.forEach((leg) => grid.append(challengeLegCard(leg, false)));
+    blockGame.append(grid);
+    wrap.append(blockGame);
+  });
+
+  const algo = payload.algo;
+  if (algo && algo.gates) {
+    const box = el("details", "method challenge-algo");
+    box.append(el("summary", "", "Challenge Double algo — approve, revise, or suggest"));
+    const list = el("ul");
+    (algo.gates || []).forEach((gate) => {
+      const li = el("li");
+      li.append(el("b", "", `${gate.title}. `), document.createTextNode(gate.rule));
+      list.append(li);
+    });
+    box.append(list);
+    box.append(el("p", "", `${algo.goal}. Markets: ${(algo.markets || []).join(", ")}. Source: ${algo.source}.`));
+    wrap.append(box);
+  }
+  return wrap;
+}
+
+function challengeLegCard(leg, compact) {
+  const card = el(compact ? "div" : "button", compact ? "challenge-leg" : "pick challenge-leg-card");
+  if (!compact) card.type = "button";
+  const top = el("div", "pick-top");
+  if (leg.rank != null) top.append(el("span", "pick-rank", String(leg.rank)));
+  top.append(tipOn(el("span", "pill solid good", pct(leg.clear)), `Season clear of ${leg.mark}. L5 ${pct(leg.clear5)}.`));
+  const who = el("div");
+  who.append(el("div", "pick-who", leg.name));
+  who.append(el("div", "pick-where", `${leg.team} vs ${leg.opp}`));
+  const line = el("div", "pick-leg");
+  line.append(el("b", "", leg.mark || `${leg.line}+`), el("span", "", leg.short || ""));
+  if (leg.price) line.append(el("span", "price", String(leg.price)));
+  if (leg.dec) line.append(el("span", "chance", `${Number(leg.dec).toFixed(2)}×`));
+  const facts = el("div", "pick-facts");
+  facts.append(
+    document.createTextNode("Clear "),
+    el("b", "", pct(leg.clear)),
+    document.createTextNode(" · L5 "),
+    el("b", "", pct(leg.clear5)),
+    document.createTextNode(" · cushion "),
+    el("b", "", String(leg.cushion)),
+    document.createTextNode(" · f80 "),
+    el("b", "", String(leg.f80)),
+  );
+  if (leg.early != null) {
+    facts.append(document.createTextNode(" · early "), el("b", "", `${leg.early >= 0 ? "+" : ""}${leg.early}`));
+  }
+  card.append(top, who, line);
+  if (leg.l5 && leg.l5.length) card.append(anchorSpark(leg.l5, leg.line - 0.5));
+  card.append(facts);
+  if (!compact && leg.bits && leg.bits.length) {
+    const pills = el("div", "pills");
+    leg.bits.slice(0, 4).forEach((bit) => pills.append(el("span", "pill info", bit)));
+    card.append(pills);
+  }
+  if (!compact) {
+    card.addEventListener("click", () => {
+      foldedSet().delete(leg.game);
+      paintBoard();
+      requestAnimationFrame(() => {
+        const node = document.querySelector(`[data-game="${leg.game}"]`);
+        if (node) node.scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+    });
+  }
+  return card;
 }
 
 function tierCell(leg, label, peg, strong) {

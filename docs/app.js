@@ -395,7 +395,7 @@ function paintBoard() {
   bar.append(heading, count, actions);
   app.append(bar);
   const anchorGames = (state.day && state.day.anchor && state.day.anchor.games) || {};
-  if (state.day && state.day.anchor) app.append(anchorHero(state.day, state.record));
+  if (state.day && (state.day.anchor || state.day.challenge)) app.append(anchorHero(state.day, state.record));
   if (state.day && state.day.card) app.append(clearGatesPanel(state.day.card));
   const gamesTitle = document.createElement("div");
   gamesTitle.className = "section-title";

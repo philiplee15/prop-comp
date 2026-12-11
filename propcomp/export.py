@@ -7,7 +7,7 @@ from datetime import datetime
 from html import escape
 from zoneinfo import ZoneInfo
 
-from propcomp import anchor
+from propcomp import anchor, challenge
 from propcomp.db import DOCS
 from propcomp.grade import CORE_MARKETS, parse_line
 from propcomp.signals import earlier_history, points_pause, project_call, qualifying_stars, ramp_text, slate_card
@@ -73,6 +73,9 @@ def build(conn) -> None:
     )
     anchor_record["generated_at"] = generated
     write_json(DOCS / "data" / "anchor.json", anchor_record)
+    challenge_days = challenge.build(
+        games, props_by_game, stats_by_game, teams, players, avail_by_game
+    )
 
     standings: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for slate, slate_games in by_date.items():
@@ -147,6 +150,7 @@ def build(conn) -> None:
                 "games": payload_games,
                 "card": slate_card(payload_games, history),
                 "anchor": anchor_days.get(slate),
+                "challenge": challenge_days.get(slate),
             },
         )
 
