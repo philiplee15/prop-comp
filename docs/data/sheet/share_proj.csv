@@ -83,7 +83,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-10,DEN@GS,GS,DEN,LJ Cryer,active,rotation,5.2%,0.9%,5.7%,4.2%,6.4%,1.0%,6.8%,5.1%,season share
 2026-12-10,DEN@GS,GS,DEN,Georges Niang,active,rotation,4.6%,5.1%,3.7%,4.7%,5.8%,5.9%,4.4%,5.6%,season share
 2026-12-10,DEN@GS,GS,DEN,Will Richard,active,rotation,4.5%,4.4%,3.7%,4.4%,5.7%,5.1%,4.5%,5.4%,season share
-2026-12-10,DEN@GS,GS,DEN,Gary Payton II,risk,rotation,3.8%,4.0%,1.8%,3.6%,4.7%,4.7%,2.2%,4.3%,season share
+2026-12-10,DEN@GS,GS,DEN,Gary Payton II,active,rotation,3.8%,4.0%,1.8%,3.6%,4.7%,4.7%,2.2%,4.3%,season share
 2026-12-10,DEN@GS,GS,DEN,Graham Ike,active,rotation,3.1%,4.4%,3.2%,3.4%,3.8%,5.1%,3.9%,4.2%,season share
 2026-12-10,DEN@GS,GS,DEN,Draymond Green,active,starter,3.0%,8.8%,17.5%,6.0%,3.8%,10.3%,21.1%,8.0%,season share
 2026-12-10,DEN@GS,GS,DEN,Al Horford,active,rotation,2.7%,7.7%,5.8%,4.2%,3.3%,8.9%,6.9%,5.3%,season share
@@ -111,7 +111,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-10,DET@PHI,PHI,DET,Rayan Rupert,active,rotation,2.6%,6.2%,2.8%,3.3%,3.1%,8.0%,3.4%,4.3%,season share
 2026-12-10,DET@PHI,PHI,DET,Labaron Philon Jr.,active,rotation,2.5%,1.8%,3.3%,2.4%,3.0%,2.3%,4.0%,2.9%,season share
 2026-12-10,DET@PHI,PHI,DET,Adem Bona,active,rotation,2.2%,8.5%,2.6%,3.6%,2.6%,11.0%,3.1%,4.7%,season share
-2026-12-10,DET@PHI,PHI,DET,Justin Edwards,active,rotation,2.2%,5.6%,0.0%,3.1%,2.6%,2.8%,0.0%,2.3%,Dean Wade out → +2.7% Rebounds; Jaylen Brown out → +2.7% Rebounds
+2026-12-10,DET@PHI,PHI,DET,Justin Edwards,active,rotation,2.2%,5.6%,0.0%,3.1%,2.6%,2.8%,0.0%,2.3%,Jaylen Brown out → +2.7% Rebounds; Dean Wade out → +2.7% Rebounds
 2026-12-10,DET@PHI,PHI,DET,Tacko Fall,active,rotation,1.7%,3.6%,0.6%,1.9%,2.0%,4.7%,0.7%,2.4%,season share
 2026-12-10,DET@PHI,PHI,DET,Caleb Love,active,rotation,0.8%,1.1%,0.6%,0.8%,0.9%,1.5%,0.7%,1.0%,season share
 2026-12-10,HOU@LAC,HOU,LAC,Alperen Sengun,active,starter,16.9%,16.6%,21.4%,17.3%,19.2%,20.6%,25.4%,20.4%,season share
@@ -493,13 +493,13 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-12,GS@CLE,GS,CLE,LJ Cryer,active,rotation,5.2%,0.9%,5.7%,4.2%,6.4%,1.0%,6.8%,5.1%,season share
 2026-12-12,GS@CLE,GS,CLE,Georges Niang,active,rotation,4.6%,5.1%,3.7%,4.7%,5.8%,5.9%,4.4%,5.6%,season share
 2026-12-12,GS@CLE,GS,CLE,Will Richard,active,rotation,4.5%,4.4%,3.7%,4.4%,5.7%,5.1%,4.5%,5.4%,season share
-2026-12-12,GS@CLE,GS,CLE,Gary Payton II,risk,rotation,3.8%,4.0%,1.8%,3.6%,4.7%,4.7%,2.2%,4.3%,season share
+2026-12-12,GS@CLE,GS,CLE,Gary Payton II,active,rotation,3.8%,4.0%,1.8%,3.6%,4.7%,4.7%,2.2%,4.3%,season share
 2026-12-12,GS@CLE,GS,CLE,Graham Ike,active,rotation,3.1%,4.4%,3.2%,3.4%,3.8%,5.1%,3.9%,4.2%,season share
 2026-12-12,GS@CLE,GS,CLE,Draymond Green,active,starter,3.0%,8.8%,17.5%,6.0%,3.8%,10.3%,21.1%,8.0%,season share
 2026-12-12,GS@CLE,GS,CLE,Al Horford,active,rotation,2.7%,7.7%,5.8%,4.2%,3.3%,8.9%,6.9%,5.3%,season share
 2026-12-12,GS@CLE,GS,CLE,Malevy Leons,active,rotation,0.9%,2.3%,0.4%,1.1%,1.1%,2.7%,0.4%,1.3%,season share
 2026-12-12,MIL@MEM,MEM,MIL,Cedric Coward,active,starter,18.7%,16.3%,11.0%,15.5%,13.9%,17.5%,12.3%,14.6%,Jerami Grant out → +5.3% Points; Cameron Boozer out → +4.8% Points
-2026-12-12,MIL@MEM,MEM,MIL,Cam Spencer,active,rotation,18.1%,6.6%,32.3%,17.6%,11.3%,7.1%,21.5%,11.8%,Jerami Grant out → +6.2% Points; Cameron Boozer out → +6.1% Points; Cameron Boozer out → +7.6% Assists; Ty Jerome out → +9.6% Assists
+2026-12-12,MIL@MEM,MEM,MIL,Cam Spencer,active,rotation,18.1%,6.6%,32.3%,17.6%,11.3%,7.1%,21.5%,11.8%,Jerami Grant out → +6.2% Points; Cameron Boozer out → +6.1% Points; Ty Jerome out → +9.6% Assists; Cameron Boozer out → +7.6% Assists
 2026-12-12,MIL@MEM,MEM,MIL,Kris Murray,active,starter,11.9%,9.4%,9.3%,10.0%,3.9%,5.4%,5.0%,4.5%,Jerami Grant out → +5.9% Points; Cameron Boozer out → +6.3% Points; Cameron Boozer out → +5.5% Rebounds; Cameron Boozer out → +6.2% Assists
 2026-12-12,MIL@MEM,MEM,MIL,Jaylen Wells,active,starter,7.9%,6.9%,4.1%,7.5%,9.5%,7.4%,4.6%,8.3%,season share
 2026-12-12,MIL@MEM,MEM,MIL,Isaiah Stewart,active,rotation,7.6%,11.2%,2.5%,8.4%,9.1%,8.8%,2.8%,8.2%,Cameron Boozer out → +3.8% Rebounds
@@ -605,6 +605,6 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-12,ORL@PHI,PHI,ORL,Rayan Rupert,active,rotation,2.6%,6.2%,2.8%,3.3%,3.1%,8.0%,3.4%,4.3%,season share
 2026-12-12,ORL@PHI,PHI,ORL,Labaron Philon Jr.,active,rotation,2.5%,1.8%,3.3%,2.4%,3.0%,2.3%,4.0%,2.9%,season share
 2026-12-12,ORL@PHI,PHI,ORL,Adem Bona,active,rotation,2.2%,8.5%,2.6%,3.6%,2.6%,11.0%,3.1%,4.7%,season share
-2026-12-12,ORL@PHI,PHI,ORL,Justin Edwards,active,rotation,2.2%,5.6%,0.0%,3.1%,2.6%,2.8%,0.0%,2.3%,Dean Wade out → +2.7% Rebounds; Jaylen Brown out → +2.7% Rebounds
+2026-12-12,ORL@PHI,PHI,ORL,Justin Edwards,active,rotation,2.2%,5.6%,0.0%,3.1%,2.6%,2.8%,0.0%,2.3%,Jaylen Brown out → +2.7% Rebounds; Dean Wade out → +2.7% Rebounds
 2026-12-12,ORL@PHI,PHI,ORL,Tacko Fall,active,rotation,1.7%,3.6%,0.6%,1.9%,2.0%,4.7%,0.7%,2.4%,season share
 2026-12-12,ORL@PHI,PHI,ORL,Caleb Love,active,rotation,0.8%,1.1%,0.6%,0.8%,0.9%,1.5%,0.7%,1.0%,season share
