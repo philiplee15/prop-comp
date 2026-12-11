@@ -4,6 +4,10 @@ This sits beside Shine. Shine ranks favored lead/support scorers at the main
 line. Challenge Double only uses reduced milestone floors that clear with a
 healthy margin, survive bad scripts, and stack to at least 2× (cap 3×).
 
+Season baseline dominates Last-N. Recency is a soft check, never the thesis.
+Absence / opponent / total environment only boosts established role cores —
+never fringe breakout lottery tickets (Champagnie 27-point nights).
+
 Gates are intentional and editable — the payload ships `algo` so the board can
 show the rules for approval and revision.
 """
@@ -27,57 +31,72 @@ ALGO = {
         {
             "id": "avail",
             "title": "Active only",
-            "rule": "Skip Out / Day-To-Day / Questionable. Challenge does not ride availability coin flips.",
+            "rule": "Skip Out / Day-To-Day / Questionable as legs. Their absence still feeds the opportunity matrix for teammates.",
         },
         {
-            "id": "minutes",
-            "title": "Minute floor",
-            "rule": "Season average ≥ 26 minutes. Starters only in practice; blowout-minute dogs need low minute SD.",
+            "id": "season_first",
+            "title": "Season >> Last-N",
+            "rule": "Season clear rate, f80, median cushion, and robust (outlier-trimmed) clear dominate the score. Last-5 / Last-10 are soft checks with low weight — never the thesis.",
+        },
+        {
+            "id": "role_core",
+            "title": "Role core only",
+            "rule": "Must be a season top-3 on his team in the market among 24+ minute players. Fringe breakout lottery tickets stay off even when stars are out.",
+        },
+        {
+            "id": "outlier",
+            "title": "Anomaly reject",
+            "rule": "Clear rate must still hold after dropping right-tail outlier nights (> mean+2σ). A Champagnie 27-point spike cannot prop up a floor.",
         },
         {
             "id": "clear",
             "title": "Season clear",
-            "rule": "Cleared this milestone in ≥ 80% of prior games this season (min 8 games).",
+            "rule": "Cleared this milestone in ≥ 80% of prior games (min 8). Robust clear (ex-outliers) must also clear 75%.",
         },
         {
             "id": "form",
-            "title": "Last-five hard gate",
-            "rule": "Cleared in ≥ 4 of last 5. Recency alone is not enough — it is required, not sufficient.",
+            "title": "Last-five soft check",
+            "rule": "L5 clear ≥ 60% soft floor. Only a hard block if L5 < 40% and season clear < 90%. Hot/cold streaks do not promote a leg.",
         },
         {
             "id": "early",
             "title": "Early-clear floor",
-            "rule": "20th-percentile season mark (f80) must sit at or above the milestone. Prefer legs that can be mostly done by half.",
+            "rule": "Season f80 (20th pct) at or above the milestone. Prefer legs that can be mostly done by half.",
         },
         {
             "id": "cushion",
             "title": "Healthy cushion",
-            "rule": "Season mean at least 2.5 above the equivalent half-line. No one-rebound / one-assist tightropes.",
+            "rule": "Season median (not mean) at least 2.0 above the equivalent half-line when the distribution is right-skewed; else mean cushion ≥ 2.5.",
         },
         {
             "id": "slim",
             "title": "Anti slim-miss",
-            "rule": "Block legs where ≥ 22% of games miss by 1–2 of the milestone unless cushion ≥ 4.5. Kills Markkanen-style one-board shorts.",
+            "rule": "Block legs where ≥ 22% of games miss by 1–2 of the milestone unless cushion ≥ 4.5.",
         },
         {
             "id": "script",
             "title": "Script death filter",
-            "rule": "If any of the last five is a catastrophic script night (< 35% of the milestone on a volume market), skip. Covers Fox 2-pt / early-checkout blowouts.",
+            "rule": "Hard block if ≥ 15% of season games are catastrophic (< 35% of milestone) on volume markets, or if the single worst L5 is that bad and season clear < 88%.",
+        },
+        {
+            "id": "absence",
+            "title": "Absence × role absorb",
+            "rule": "When usage stars are Out or Day-To-Day, only established cores get a boost — and only if their with/without split shows a real absorb (sample ≥ 2). Fringe players do not inherit the vacancy.",
+        },
+        {
+            "id": "opponent",
+            "title": "Opponent defense + total env",
+            "rule": "Points allowed vs league, projected total, and whether similar absence nights have gone over the total. Weak defense + missing rim protection favors core volume floors; low totals still prefer combo/peripheral.",
         },
         {
             "id": "price",
             "title": "Leg price window",
-            "rule": "Decimal 1.12–1.55 per leg. Juice for safety; stretch only when clear/form/early still pass.",
+            "rule": "Decimal 1.12–1.55 per leg. Juice for safety; stretch only when season gates still pass.",
         },
         {
             "id": "stack",
             "title": "Ticket stack",
             "rule": "One leg per player. Prefer mixing sides. Product of decimals must land in 2.0×–3.0×.",
-        },
-        {
-            "id": "context",
-            "title": "Slate context",
-            "rule": "Low totals tilt toward combo / peripheral floors. Tiny spreads + dog minutes stay off volume overs. Favorite equity is a bonus, not a free pass.",
         },
     ],
 }
@@ -114,18 +133,27 @@ VOLUME = {"pts", "pra", "pr", "pa"}
 
 MIN_GAMES = 8
 MIN_MINUTES = 26.0
+ROLE_MINUTES = 24.0
+ROLE_RANK = 3
 CLEAR_MIN = 0.80
-CLEAR5_MIN = 0.80
+ROBUST_CLEAR_MIN = 0.75
+CLEAR5_SOFT = 0.60
+CLEAR5_HARD = 0.40
 CUSHION_MIN = 2.5
+MEDIAN_CUSHION_MIN = 2.0
 NEAR_MISS_SHARE = 0.22
 NEAR_MISS_CUSHION = 4.5
 SCRIPT_DEATH = 0.35
+SCRIPT_DEATH_SHARE = 0.15
 DEC_MIN = 1.12
 DEC_MAX = 1.55
 PER_GAME = 3
 PAYOUT_MIN = 2.0
 PAYOUT_MAX = 3.0
 TOP_POOL = 14
+STAR_MINUTES = 28.0
+ABSORB_MIN_GAMES = 2
+OUTLIER_Z = 2.0
 
 
 def value(row: dict, code: str) -> float:
@@ -143,7 +171,6 @@ def american_dec(price) -> float | None:
 
 
 def _fav_by(spread, team: str, home: str, away: str) -> float | None:
-    """Points the team is favored by (positive = favorite)."""
     if not spread:
         return None
     parts = str(spread).strip().split()
@@ -161,51 +188,265 @@ def _fav_by(spread, team: str, home: str, away: str) -> float | None:
     return None
 
 
+def _pct(sorted_vals: list[float], share: float):
+    if not sorted_vals:
+        return None
+    idx = max(0, int(math.ceil(share * len(sorted_vals)) - 1))
+    return sorted_vals[idx]
+
+
 def _shape(vals: list[float], line: float) -> dict | None:
     if len(vals) < MIN_GAMES:
         return None
     l5 = vals[-5:]
     l10 = vals[-10:]
     mean = statistics.mean(vals)
+    median = statistics.median(vals)
+    sd = statistics.pstdev(vals) if len(vals) > 1 else 0.0
     sorted_v = sorted(vals)
-    f80 = sorted_v[max(0, int(math.ceil(0.2 * len(vals)) - 1))]
-    f90 = sorted_v[max(0, int(math.ceil(0.1 * len(vals)) - 1))]
+    f80 = _pct(sorted_v, 0.2)
+    f90 = _pct(sorted_v, 0.1)
     clear = sum(v >= line for v in vals) / len(vals)
     clear5 = sum(v >= line for v in l5) / len(l5)
     clear10 = sum(v >= line for v in l10) / len(l10)
-    cushion = mean - (line - 0.5)
+    # Right-tail outliers cannot manufacture a floor.
+    cap = mean + OUTLIER_Z * sd if sd > 0 else None
+    robust = [v for v in vals if cap is None or v <= cap]
+    trimmed = len(vals) - len(robust)
+    if len(robust) < max(6, len(vals) - 3):
+        robust = list(vals)
+        trimmed = 0
+    robust_clear = sum(v >= line for v in robust) / len(robust) if robust else clear
+    robust_sorted = sorted(robust)
+    robust_f80 = _pct(robust_sorted, 0.2) if robust_sorted else f80
     near_miss = sum(1 for v in vals if line - 2 <= v <= line - 1) / len(vals)
+    death_share = sum(1 for v in vals if v < line * SCRIPT_DEATH) / len(vals)
+    skew = (mean - median) / sd if sd > 1e-6 else 0.0
+    mean_cushion = mean - (line - 0.5)
+    med_cushion = median - (line - 0.5)
+    # Right-skew → trust median cushion; else mean.
+    cushion = med_cushion if skew > 0.25 else mean_cushion
     return {
         "n": len(vals),
         "mean": round(mean, 1),
+        "median": round(median, 1),
+        "sd": round(sd, 1),
+        "skew": round(skew, 2),
         "clear": round(clear, 3),
         "clear5": round(clear5, 3),
         "clear10": round(clear10, 3),
+        "robust_clear": round(robust_clear, 3),
+        "robust_f80": robust_f80,
         "cushion": round(cushion, 1),
+        "mean_cushion": round(mean_cushion, 1),
+        "med_cushion": round(med_cushion, 1),
         "f80": f80,
         "f90": f90,
         "near_miss": round(near_miss, 3),
+        "death_share": round(death_share, 3),
+        "outlier_n": trimmed,
         "l5": [round(v, 1) if isinstance(v, float) else v for v in l5],
         "low5": min(l5),
     }
 
 
-def _blocked(shape: dict, line: float, code: str, dec: float, minutes: float, min_sd: float) -> list[str]:
+def _role_board(hist, team_id: str, code: str, slate: str) -> list[tuple[float, str, float]]:
+    """Season board on a team in this market among rotation players."""
+    board = []
+    for player_id, rows in hist.items():
+        prior = [r for r in rows if r["slate_date"] < slate and r.get("team_id") == team_id]
+        if len(prior) < 5:
+            continue
+        minutes = statistics.mean((r.get("seconds") or 0) / 60.0 for r in prior)
+        if minutes < ROLE_MINUTES:
+            continue
+        board.append((statistics.mean(value(r, code) for r in prior), player_id, minutes))
+    board.sort(key=lambda item: (-item[0], -item[2], item[1]))
+    return board
+
+
+def _role_rank(
+    hist,
+    team_id: str,
+    code: str,
+    pid: str,
+    slate: str,
+    cache: dict | None = None,
+) -> tuple[int | None, float | None]:
+    key = (slate, team_id, code)
+    if cache is not None and key in cache:
+        board = cache[key]
+    else:
+        board = _role_board(hist, team_id, code, slate)
+        if cache is not None:
+            cache[key] = board
+    for index, (avg, player_id, _) in enumerate(board, start=1):
+        if player_id == pid:
+            return index, round(avg, 1)
+    return None, None
+
+
+def _absence_matrix(
+    hist,
+    team_id: str,
+    pid: str,
+    code: str,
+    missing: list[dict],
+    slate: str,
+) -> dict:
+    """How this core player's production moves when tonight's missing stars sit."""
+    hits = []
+    total_delta = 0.0
+    for star in missing:
+        star_id = star["id"]
+        if star_id == pid:
+            continue
+        star_rows = {r["game_id"]: r for r in hist.get(star_id, []) if r["slate_date"] < slate}
+        mine = [r for r in hist.get(pid, []) if r["slate_date"] < slate and r.get("team_id") == team_id]
+        with_him, without = [], []
+        for row in mine:
+            star_row = star_rows.get(row["game_id"])
+            star_min = ((star_row.get("seconds") or 0) / 60.0) if star_row else 0.0
+            val = value(row, code)
+            if star_min >= STAR_MINUTES:
+                with_him.append(val)
+            else:
+                # Star DNP or briefly limited on a night he was on the roster window.
+                without.append(val)
+        if len(without) < ABSORB_MIN_GAMES or len(with_him) < ABSORB_MIN_GAMES:
+            continue
+        delta = statistics.mean(without) - statistics.mean(with_him)
+        hits.append({
+            "out": star["name"],
+            "delta": round(delta, 1),
+            "without": round(statistics.mean(without), 1),
+            "with": round(statistics.mean(with_him), 1),
+            "n_out": len(without),
+            "n_in": len(with_him),
+        })
+        total_delta += delta
+    return {
+        "delta": round(total_delta, 1),
+        "hits": hits,
+        "boost": total_delta >= 1.5 and bool(hits),
+    }
+
+
+def _team_points(box: dict, team_id: str) -> float:
+    return sum((row.get("pts") or 0) for row in box.values() if row.get("team_id") == team_id)
+
+
+def _opp_profile(games, stats_by_game, opp_id: str, slate: str) -> dict:
+    """Opponent points allowed and recent total-over behavior."""
+    allowed = []
+    overs = []
+    for game in games:
+        if game.get("status") != "final" or (game.get("slate_date") or "") >= slate:
+            continue
+        if game["home_id"] != opp_id and game["away_id"] != opp_id:
+            continue
+        box = stats_by_game.get(game["id"]) or {}
+        if game["home_id"] == opp_id:
+            pts_against = game.get("away_score")
+            if pts_against is None:
+                pts_against = _team_points(box, game["away_id"])
+        else:
+            pts_against = game.get("home_score")
+            if pts_against is None:
+                pts_against = _team_points(box, game["home_id"])
+        if pts_against is None:
+            continue
+        allowed.append(float(pts_against))
+        proj = game.get("total")
+        actual = (game.get("away_score") or 0) + (game.get("home_score") or 0)
+        if proj:
+            overs.append(1.0 if actual > proj else 0.0)
+    if len(allowed) < 5:
+        return {"n": len(allowed), "allowed": None, "over_rate": None, "weak": False}
+    return {
+        "n": len(allowed),
+        "allowed": round(statistics.mean(allowed), 1),
+        "over_rate": round(statistics.mean(overs), 3) if overs else None,
+        "weak": statistics.mean(allowed) >= 116.0,  # soft league-high band
+    }
+
+
+def _league_allowed(games, stats_by_game, slate: str) -> float | None:
+    vals = []
+    for game in games:
+        if game.get("status") != "final" or (game.get("slate_date") or "") >= slate:
+            continue
+        away = game.get("away_score")
+        home = game.get("home_score")
+        if away is None or home is None:
+            box = stats_by_game.get(game["id"]) or {}
+            away = _team_points(box, game["away_id"])
+            home = _team_points(box, game["home_id"])
+        vals.extend([float(away), float(home)])
+    return round(statistics.mean(vals), 1) if len(vals) >= 40 else None
+
+
+def _absence_total_env(games, stats_by_game, hist, team_id: str, missing_ids: set[str], slate: str) -> dict:
+    """When this team's stars were out, did the game total go over?"""
+    if not missing_ids:
+        return {"n": 0, "over_rate": None}
+    overs = []
+    for game in games:
+        if game.get("status") != "final" or (game.get("slate_date") or "") >= slate:
+            continue
+        if game["home_id"] != team_id and game["away_id"] != team_id:
+            continue
+        proj = game.get("total")
+        if not proj:
+            continue
+        # Require at least one of tonight's missing stars to have been out that night.
+        sat = False
+        for star_id in missing_ids:
+            rows = [r for r in hist.get(star_id, []) if r["game_id"] == game["id"]]
+            minutes = ((rows[0].get("seconds") or 0) / 60.0) if rows else 0.0
+            if minutes < 12:
+                sat = True
+                break
+        if not sat:
+            continue
+        actual = (game.get("away_score") or 0) + (game.get("home_score") or 0)
+        overs.append(1.0 if actual > proj else 0.0)
+    if len(overs) < 2:
+        return {"n": len(overs), "over_rate": None}
+    return {"n": len(overs), "over_rate": round(statistics.mean(overs), 3)}
+
+
+def _blocked(shape: dict, line: float, code: str, dec: float, minutes: float, min_sd: float, role: int | None) -> list[str]:
     why = []
     if minutes < MIN_MINUTES:
         why.append(f"minutes {minutes:.1f} < {MIN_MINUTES:g}")
+    if role is None or role > ROLE_RANK:
+        why.append(f"not a season top-{ROLE_RANK} role core in this market")
     if shape["clear"] < CLEAR_MIN:
         why.append(f"season clear {shape['clear']:.0%} < {CLEAR_MIN:.0%}")
-    if shape["clear5"] < CLEAR5_MIN:
-        why.append(f"L5 clear {shape['clear5']:.0%} < {CLEAR5_MIN:.0%}")
-    if shape["f80"] < line:
-        why.append(f"f80 {shape['f80']} < milestone {line:g}+")
-    if shape["cushion"] < CUSHION_MIN:
-        why.append(f"cushion {shape['cushion']} < {CUSHION_MIN}")
+    if shape["robust_clear"] < ROBUST_CLEAR_MIN:
+        why.append(
+            f"robust clear {shape['robust_clear']:.0%} < {ROBUST_CLEAR_MIN:.0%} "
+            f"(outlier nights trimmed)"
+        )
+    # Recency is soft: only hard-fail extreme cold + soft season.
+    if shape["clear5"] < CLEAR5_HARD and shape["clear"] < 0.90:
+        why.append(f"L5 collapsed ({shape['clear5']:.0%}) with season clear < 90%")
+    elif shape["clear5"] < CLEAR5_SOFT and shape["clear"] < 0.85:
+        why.append(f"L5 soft miss {shape['clear5']:.0%} with season clear < 85%")
+    floor = shape["robust_f80"] if shape["outlier_n"] else shape["f80"]
+    if floor is None or floor < line:
+        why.append(f"f80 {floor} < milestone {line:g}+")
+    cush_floor = MEDIAN_CUSHION_MIN if shape["skew"] > 0.25 else CUSHION_MIN
+    if shape["cushion"] < cush_floor:
+        why.append(f"cushion {shape['cushion']} < {cush_floor}")
     if shape["near_miss"] >= NEAR_MISS_SHARE and shape["cushion"] < NEAR_MISS_CUSHION:
         why.append(f"slim-miss rate {shape['near_miss']:.0%} with thin cushion")
-    if code in VOLUME and shape["low5"] < line * SCRIPT_DEATH:
-        why.append(f"script-death L5 low {shape['low5']} vs {line:g}+")
+    if code in VOLUME:
+        if shape["death_share"] >= SCRIPT_DEATH_SHARE:
+            why.append(f"script-death share {shape['death_share']:.0%} of season")
+        elif shape["low5"] < line * SCRIPT_DEATH and shape["clear"] < 0.88:
+            why.append(f"script-death L5 low {shape['low5']} vs {line:g}+")
     if dec < DEC_MIN or dec > DEC_MAX:
         why.append(f"price {dec:.2f} outside {DEC_MIN}–{DEC_MAX}")
     if min_sd > 6.5 and minutes < 30:
@@ -213,29 +454,66 @@ def _blocked(shape: dict, line: float, code: str, dec: float, minutes: float, mi
     return why
 
 
-def _score(shape: dict, line: float, code: str, is_fav: bool, minutes: float, min_sd: float, low_total: bool) -> float:
-    early = shape["f80"] - line
+def _score(
+    shape: dict,
+    line: float,
+    code: str,
+    is_fav: bool,
+    minutes: float,
+    min_sd: float,
+    low_total: bool,
+    role: int | None,
+    absence: dict,
+    opp: dict,
+    total_env: dict,
+    league_allowed: float | None,
+) -> float:
+    early = (shape["robust_f80"] or shape["f80"] or 0) - line
+    # Season dominates. Last-N is a light nudge only.
     score = (
-        shape["clear"] * 4
-        + shape["clear5"] * 2.5
-        + shape["clear10"] * 1.2
+        shape["clear"] * 5.5
+        + shape["robust_clear"] * 2.0
+        + shape["clear5"] * 0.7
+        + shape["clear10"] * 0.35
         + min(shape["cushion"], 15) / 2
-        + max(early, 0) * 1.2
+        + max(early, 0) * 1.15
         + (0.55 if is_fav else 0.0)
         + (0.4 if minutes >= 32 else 0.0)
         + (0.35 if min_sd <= 3.5 else 0.0)
         + (0.35 if code in ("pra", "pr", "pa", "ra") else 0.0)
+        + (0.45 if role == 1 else 0.25 if role == 2 else 0.1 if role == 3 else 0.0)
     )
     if low_total and code == "pts" and shape["cushion"] < 5:
         score -= 0.35
     if not is_fav and min_sd > 5:
         score -= 0.45
+    if shape["skew"] > 0.4 and shape["outlier_n"]:
+        score -= 0.55  # right-skew lottery profile
+    # Absence absorb — cores only (caller already role-gated).
+    if absence.get("boost"):
+        score += min(1.6, 0.35 * len(absence.get("hits") or []) + max(absence.get("delta") or 0, 0) / 4)
+    elif absence.get("delta", 0) < -2:
+        score -= 0.4
+    # Opponent weakness + total environment.
+    if opp.get("weak") and code in VOLUME:
+        score += 0.45
+    if league_allowed and opp.get("allowed"):
+        gap = opp["allowed"] - league_allowed
+        if gap >= 3:
+            score += min(0.7, gap / 8)
+        elif gap <= -3:
+            score -= min(0.5, abs(gap) / 10)
+    over_rate = total_env.get("over_rate")
+    if over_rate is not None and over_rate >= 0.67 and code in VOLUME:
+        score += 0.35
+    elif over_rate is not None and over_rate <= 0.34 and code in VOLUME:
+        score -= 0.25
+    if low_total and code in ("pra", "pr", "pa", "ra", "reb", "ast"):
+        score += 0.2
     return round(score, 3)
 
 
 def _hist_index(games, stats_by_game) -> dict[str, list[dict]]:
-    """Prior player-games keyed by player, oldest → newest, with slate_date."""
-    by_date = {game["id"]: game for game in games}
     out: dict[str, list[dict]] = defaultdict(list)
     ordered = sorted(
         (g for g in games if g.get("status") == "final"),
@@ -264,6 +542,35 @@ def _risk_sets(avail: list[dict]) -> tuple[set[str], set[str]]:
     return risk, out
 
 
+def _missing_stars(avail, hist, players, team_ids: set[str], slate: str) -> list[dict]:
+    """Out + Day-To-Day rotation stars whose absence reshapes usage."""
+    missing = []
+    for row in avail or []:
+        status = (row.get("status") or "").lower()
+        if status not in {"out", "risk", "questionable", "doubtful"}:
+            continue
+        pid = row["player_id"]
+        team_id = row.get("team_id")
+        if team_id not in team_ids:
+            continue
+        prior = [r for r in hist.get(pid, []) if r["slate_date"] < slate and r.get("team_id") == team_id]
+        if len(prior) < 4:
+            continue
+        minutes = statistics.mean((r.get("seconds") or 0) / 60.0 for r in prior)
+        pts = statistics.mean((r.get("pts") or 0) for r in prior)
+        if minutes < STAR_MINUTES and pts < 12:
+            continue
+        missing.append({
+            "id": pid,
+            "name": (players.get(pid) or {}).get("name") or pid,
+            "team_id": team_id,
+            "status": status,
+            "min": round(minutes, 1),
+            "pts": round(pts, 1),
+        })
+    return missing
+
+
 def build(
     games,
     props_by_game,
@@ -279,9 +586,44 @@ def build(
     for game in games:
         by_date[game["slate_date"]].append(game)
 
+    # Heavy matrix only for open slates + a short final lookback (export every night).
+    open_slates = {
+        slate
+        for slate, slate_games in by_date.items()
+        if any(game.get("status") != "final" for game in slate_games)
+    }
+    final_slates = sorted(
+        slate
+        for slate, slate_games in by_date.items()
+        if slate_games and all(game.get("status") == "final" for game in slate_games)
+    )
+    focus = set(open_slates) | set(final_slates[-5:])
+
     days = {}
     for slate in sorted(by_date):
         slate_games = sorted(by_date[slate], key=lambda g: (g.get("tip_utc") or "", g["id"]))
+        if slate not in focus:
+            days[slate] = {
+                "algo": ALGO,
+                "games": [
+                    {
+                        "id": game["id"],
+                        "away": abbr.get(game["away_id"], ""),
+                        "home": abbr.get(game["home_id"], ""),
+                        "spread": game.get("spread"),
+                        "total": game.get("total"),
+                        "notes": [],
+                        "missing": [],
+                        "top": [],
+                        "n_pass": 0,
+                    }
+                    for game in slate_games
+                ],
+                "ticket": None,
+            }
+            continue
+        league_allowed = _league_allowed(games, stats_by_game, slate)
+        role_cache: dict[tuple, tuple] = {}
         game_payloads = []
         all_candidates = []
         for game in slate_games:
@@ -293,8 +635,11 @@ def build(
                 abbr,
                 players,
                 slate,
+                games,
+                stats_by_game,
+                league_allowed,
+                role_cache,
             )
-            # Ticket search needs every passing rung, not just the top-3 display picks.
             all_candidates.extend(view.pop("pool", []) or [])
             game_payloads.append(view)
         ticket = _ticket(all_candidates)
@@ -306,23 +651,65 @@ def build(
     return days
 
 
-def _game_challenge(game, props, avail, hist, abbr, players, slate: str) -> dict:
+def _game_challenge(
+    game,
+    props,
+    avail,
+    hist,
+    abbr,
+    players,
+    slate: str,
+    games,
+    stats_by_game,
+    league_allowed: float | None,
+    role_cache: dict | None = None,
+) -> dict:
     home = abbr.get(game["home_id"], "")
     away = abbr.get(game["away_id"], "")
     risk, out = _risk_sets(avail)
     low_total = (game.get("total") or 220) < 215
     total = game.get("total")
     spread = game.get("spread")
+    missing = _missing_stars(avail, hist, players, {game["home_id"], game["away_id"]}, slate)
+    missing_by_team = defaultdict(list)
+    for star in missing:
+        missing_by_team[star["team_id"]].append(star)
 
     notes = []
     if risk:
         names = [((players.get(pid) or {}).get("name") or pid) for pid in risk]
-        notes.append(f"Excluded day-to-day: {', '.join(names)}")
+        notes.append(f"Excluded as legs (Day-To-Day): {', '.join(names)} — absence still feeds core uplift")
     if out:
         names = [((players.get(pid) or {}).get("name") or pid) for pid in out]
         notes.append(f"Out: {', '.join(names)}")
     if low_total:
         notes.append(f"Low total ({total}): prefer combo / peripheral floors over raw points.")
+
+    # Opponent profiles for each side.
+    opp_home = _opp_profile(games, stats_by_game, game["home_id"], slate)
+    opp_away = _opp_profile(games, stats_by_game, game["away_id"], slate)
+    if opp_away.get("weak"):
+        notes.append(
+            f"{away} defense soft ({opp_away['allowed']} pts allowed"
+            + (f", totals over {opp_away['over_rate']:.0%}" if opp_away.get("over_rate") is not None else "")
+            + ")"
+        )
+    if opp_home.get("weak"):
+        notes.append(
+            f"{home} defense soft ({opp_home['allowed']} pts allowed"
+            + (f", totals over {opp_home['over_rate']:.0%}" if opp_home.get("over_rate") is not None else "")
+            + ")"
+        )
+
+    env_by_team = {}
+    for team_id in (game["home_id"], game["away_id"]):
+        miss_ids = {s["id"] for s in missing_by_team.get(team_id, [])}
+        env_by_team[team_id] = _absence_total_env(games, stats_by_game, hist, team_id, miss_ids, slate)
+        if env_by_team[team_id].get("over_rate") is not None and miss_ids:
+            notes.append(
+                f"{abbr.get(team_id)} with similar stars out: totals over "
+                f"{env_by_team[team_id]['over_rate']:.0%} in {env_by_team[team_id]['n']} samples"
+            )
 
     candidates = []
     for prop in props:
@@ -355,10 +742,22 @@ def _game_challenge(game, props, avail, hist, abbr, players, slate: str) -> dict
         dec = american_dec(prop.get("price_a"))
         if dec is None:
             continue
-        why = _blocked(shape, line, code, dec, minutes, min_sd)
+        role, role_avg = _role_rank(hist, team_id, code, pid, slate, role_cache)
+        why = _blocked(shape, line, code, dec, minutes, min_sd, role)
         fav_by = _fav_by(spread, team, home, away)
         is_fav = (fav_by or 0) > 0
-        early = shape["f80"] - line
+        early = (shape["robust_f80"] or shape["f80"] or 0) - line
+        # Facing defense = the other side.
+        facing = opp_home if team_id == game["away_id"] else opp_away
+        absence = _absence_matrix(hist, team_id, pid, code, missing_by_team.get(team_id, []), slate)
+        total_env = env_by_team.get(team_id) or {"n": 0, "over_rate": None}
+        score = None
+        if not why:
+            score = _score(
+                shape, line, code, is_fav, minutes, min_sd, low_total,
+                role, absence, facing, total_env, league_allowed,
+            )
+        bits = _bits(shape, line, code, is_fav, early, low_total, role, absence, facing, total_env)
         leg = {
             "game": game["id"],
             "id": pid,
@@ -372,16 +771,23 @@ def _game_challenge(game, props, avail, hist, abbr, players, slate: str) -> dict
             "mark": f"{int(line) if float(line).is_integer() else line}+",
             "price": prop.get("price_a"),
             "dec": round(dec, 3),
-            "score": _score(shape, line, code, is_fav, minutes, min_sd, low_total) if not why else None,
+            "score": score,
             "clear": shape["clear"],
             "clear5": shape["clear5"],
             "clear10": shape["clear10"],
+            "robust_clear": shape["robust_clear"],
             "cushion": shape["cushion"],
             "f80": shape["f80"],
             "f90": shape["f90"],
             "early": round(early, 1),
             "near_miss": shape["near_miss"],
             "mean": shape["mean"],
+            "median": shape["median"],
+            "skew": shape["skew"],
+            "role": role,
+            "role_avg": role_avg,
+            "absence": absence if absence.get("hits") else None,
+            "opp_allowed": facing.get("allowed"),
             "n": shape["n"],
             "min": round(minutes, 1),
             "min_sd": round(min_sd, 1),
@@ -390,13 +796,12 @@ def _game_challenge(game, props, avail, hist, abbr, players, slate: str) -> dict
             "fav_by": fav_by,
             "pass": not why,
             "why": why,
-            "bits": _bits(shape, line, code, is_fav, early, low_total),
+            "bits": bits,
         }
         if leg["pass"]:
             candidates.append(leg)
 
     candidates.sort(key=lambda leg: (-(leg["score"] or 0), leg["dec"], leg["name"]))
-    # Top 3 unique players for the game (best passing line each).
     top = []
     seen = set()
     for leg in candidates:
@@ -409,14 +814,13 @@ def _game_challenge(game, props, avail, hist, abbr, players, slate: str) -> dict
         if len(top) >= PER_GAME:
             break
 
-    # Slim payload for ticket search (drop long val arrays).
     pool = [
         {
             key: leg[key]
             for key in (
                 "game", "id", "name", "team", "opp", "code", "short", "label",
                 "line", "mark", "price", "dec", "score", "clear", "clear5",
-                "cushion", "f80", "early", "bits", "l5",
+                "robust_clear", "cushion", "f80", "early", "bits", "l5", "role",
             )
         }
         for leg in candidates
@@ -429,31 +833,44 @@ def _game_challenge(game, props, avail, hist, abbr, players, slate: str) -> dict
         "spread": spread,
         "total": total,
         "notes": notes,
+        "missing": [
+            {"name": s["name"], "status": s["status"], "min": s["min"], "pts": s["pts"]}
+            for s in missing
+        ],
         "top": top,
         "pool": pool,
         "n_pass": len(candidates),
     }
 
 
-def _bits(shape, line, code, is_fav, early, low_total) -> list[str]:
+def _bits(shape, line, code, is_fav, early, low_total, role, absence, facing, total_env) -> list[str]:
     bits = [
-        f"cleared {shape['clear']:.0%} season / {shape['clear5']:.0%} L5",
+        f"season {shape['clear']:.0%} · robust {shape['robust_clear']:.0%} · L5 {shape['clear5']:.0%} (soft)",
         f"f80 {shape['f80']} vs {line:g}+ (early {early:+.0f})",
-        f"cushion {shape['cushion']}",
+        f"cushion {shape['cushion']} (med {shape['med_cushion']})",
     ]
+    if role:
+        bits.append(f"role #{role} core")
     if is_fav:
         bits.append("favorite side")
     if early >= 2:
         bits.append("half-clear cushion")
+    if absence.get("boost"):
+        names = ", ".join(f"{h['out']} +{h['delta']}" for h in absence.get("hits", [])[:2])
+        bits.append(f"absence absorb {names}")
+    if facing.get("weak"):
+        bits.append(f"soft opp D ({facing['allowed']} allowed)")
+    if total_env.get("over_rate") is not None and total_env["over_rate"] >= 0.67:
+        bits.append(f"absence nights over total {total_env['over_rate']:.0%}")
     if low_total and code in ("pra", "pr", "pa", "ra", "reb", "ast"):
         bits.append("low-total floor market")
+    if shape.get("outlier_n"):
+        bits.append(f"trimmed {shape['outlier_n']} outlier night(s)")
     return bits
 
 
 def _ticket(candidates: list[dict]) -> dict | None:
     """Best 2–3 leg stack in the 2×–3× window, one player each."""
-    # Per player: safest high-score floors plus the longest still-safe price so
-    # a 3-leg card can still clear the 2× floor on a juice-heavy slate.
     by_player: dict[str, list] = defaultdict(list)
     by_id: dict[str, list] = defaultdict(list)
     for leg in candidates:
@@ -474,7 +891,6 @@ def _ticket(candidates: list[dict]) -> dict | None:
         if key not in seen:
             picked.append(stretch)
         by_player[pid] = picked
-    # Prefer higher-score players first, but keep enough stretch legs in the pool.
     ranked_players = sorted(
         by_player.keys(),
         key=lambda pid: (-max((leg.get("score") or 0) for leg in by_player[pid]), pid),
@@ -499,13 +915,13 @@ def _ticket(candidates: list[dict]) -> dict | None:
                 payout *= leg["dec"]
             if payout < PAYOUT_MIN or payout > PAYOUT_MAX:
                 continue
+            # Joint clear uses robust season clear when present.
             gclear = 1.0
             for leg in combo:
-                gclear *= leg["clear"]
+                gclear *= leg.get("robust_clear") or leg["clear"]
             gclear **= 1 / n
             teams = len({leg["team"] for leg in combo})
             avg_score = sum(leg["score"] or 0 for leg in combo) / n + 0.12 * teams
-            # Prefer payout nearer 2.3× (room under the 3× cap without extra risk).
             target_fit = 1 - min(abs(payout - 2.3) / 1.0, 1.0)
             rank = avg_score + gclear * 2 + target_fit * 0.4
             item = {
@@ -528,11 +944,13 @@ def _ticket(candidates: list[dict]) -> dict | None:
                         "dec": leg["dec"],
                         "clear": leg["clear"],
                         "clear5": leg["clear5"],
+                        "robust_clear": leg.get("robust_clear"),
                         "cushion": leg["cushion"],
                         "f80": leg["f80"],
                         "early": leg["early"],
                         "bits": leg["bits"],
                         "l5": leg["l5"],
+                        "role": leg.get("role"),
                     }
                     for leg in combo
                 ],

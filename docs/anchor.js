@@ -183,7 +183,7 @@ function challengeHero(day) {
   block.append(el("p", "eyebrow", "Challenge Double"));
   block.append(el("h2", "", "Safe 2–3× climb ticket"));
   const sub = el("p", "hero-sub");
-  sub.textContent = "Reduced milestone floors only. Season clear ≥80%, last five ≥4/5, f80 at or above the mark, healthy cushion, no slim-miss or script-death legs. Stack to 2.0×–3.0×.";
+  sub.textContent = "Season-first floors only. Role cores, robust clear (outlier nights trimmed), f80 at the mark, absence absorb for established players — never fringe breakouts. Last-N is a soft check. Stack to 2.0×–3.0×.";
   block.append(sub);
   head.append(block);
   if (ticket) {
@@ -251,15 +251,23 @@ function challengeLegCard(leg, compact) {
   if (leg.dec) line.append(el("span", "chance", `${Number(leg.dec).toFixed(2)}×`));
   const facts = el("div", "pick-facts");
   facts.append(
-    document.createTextNode("Clear "),
+    document.createTextNode("Season "),
     el("b", "", pct(leg.clear)),
+  );
+  if (leg.robust_clear != null) {
+    facts.append(document.createTextNode(" · robust "), el("b", "", pct(leg.robust_clear)));
+  }
+  facts.append(
     document.createTextNode(" · L5 "),
     el("b", "", pct(leg.clear5)),
-    document.createTextNode(" · cushion "),
+    document.createTextNode(" (soft) · cushion "),
     el("b", "", String(leg.cushion)),
     document.createTextNode(" · f80 "),
     el("b", "", String(leg.f80)),
   );
+  if (leg.role != null) {
+    facts.append(document.createTextNode(" · role #"), el("b", "", String(leg.role)));
+  }
   if (leg.early != null) {
     facts.append(document.createTextNode(" · early "), el("b", "", `${leg.early >= 0 ? "+" : ""}${leg.early}`));
   }
