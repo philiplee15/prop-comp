@@ -60,7 +60,7 @@ def _history(conn, teams: dict[str, str]) -> dict[str, list[dict]]:
         """
         SELECT pg.player_id, pg.team_id, pg.minutes, pg.seconds, pg.starter,
                pg.pts, pg.reb, pg.ast, pg.fg3m, pg.fg3a, pg.stl, pg.blk, pg.fgm, pg.fga,
-               g.slate_date, g.home_id, g.away_id, g.tip_utc
+               g.slate_date, g.home_id, g.away_id, g.away_score, g.home_score, g.tip_utc
         FROM player_games pg
         JOIN games g ON g.id = pg.game_id
         WHERE g.status = 'final' AND pg.seconds > 0
@@ -180,13 +180,13 @@ def _guide() -> list[list]:
         ],
         [
             "Clear stars",
-            "Five prior games, 70% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring. Sorted by clear rate, high to low.",
-            "Read Matchup on the board. A star that fails H2H or faces a role soaker stays off even when the season profile looks clean.",
+            "Five prior games, 70% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring. Blowout-script gate (Dec 10 CLE@MIA): a toss-up spread with an L8 form cliff, rested opp alpha, or H2H demolition blocks dog minutes props. Threes need 4+ attempt volume. Posted numbers juiced 2+ over the soft clearable cap stay off. Sorted by clear rate, high to low.",
+            "Read Matchup / missed gates on the board. Fail H2H, role soak, blowout script, low 3PA volume, or juiced-vs-cap and it stays off even when the season profile looks clean.",
         ],
         [
             "Matchup",
-            "Every prior game vs this opponent feeds H2H. Role leaders on the other team (rebounds, assists) are checked against his recent average. Team spread and entering records mark dominant vs dog scripts. History covers upsets when H2H still clears.",
-            "Treat a matchup block as final. Prefer overs where H2H and role equity line up with the number.",
+            "Every prior game vs this opponent feeds H2H. Role leaders on the other team (rebounds, assists) are checked against his recent average. Team spread and entering records mark dominant vs dog scripts. Blowout script adds tiny-spread + form/rest/H2H demolition fades for the weaker side. History covers upsets when H2H still clears.",
+            "Treat a matchup or blowout-script block as final. Prefer overs where H2H and role equity line up with the number, and skip dog volume in fake toss-ups.",
         ],
         [
             "Points leads",
@@ -378,6 +378,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                 team_record = game.get("away_record") if team == away else game.get("home_record") if team == home else ""
                 opp_record = game.get("home_record") if team == away else game.get("away_record") if team == home else ""
                 opp_id = game.get("home_id") if team == away else game.get("away_id") if team == home else None
+                team_id = game.get("away_id") if team == away else game.get("home_id") if team == home else None
                 heat_kwargs = {
                     "starter": starter,
                     "opp_id": str(opp_id) if opp_id else None,
@@ -386,6 +387,7 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
                     "all_history": history,
                     "spread": game.get("spread"),
                     "team": team,
+                    "team_id": str(team_id) if team_id else None,
                     "team_record": team_record or "",
                     "opp_record": opp_record or "",
                 }

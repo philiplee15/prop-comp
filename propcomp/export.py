@@ -38,7 +38,7 @@ def build(conn) -> None:
     history = defaultdict(list)
     for row in conn.execute(
         """
-        SELECT pg.*, g.slate_date, g.tip_utc, g.home_id, g.away_id
+        SELECT pg.*, g.slate_date, g.tip_utc, g.home_id, g.away_id, g.away_score, g.home_score
         FROM player_games pg
         JOIN games g ON g.id = pg.game_id
         WHERE g.status='final' AND pg.seconds > 0
@@ -296,6 +296,7 @@ def pack_game(game, props, stats, teams, players, avail_rows=None, history=None,
                     starter=starter,
                     spread=game.get("spread"),
                     team=team,
+                    team_id=str(team_id) if team_id else None,
                     opp_id=str(opp_id) if opp_id else None,
                     opp_abbr=opp_abbr or None,
                     slate=game.get("slate_date") or "",
