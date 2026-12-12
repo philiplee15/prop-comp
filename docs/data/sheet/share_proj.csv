@@ -46,7 +46,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-12,CHA@WSH,WSH,CHA,Tre Johnson,active,rotation,6.8%,3.6%,3.6%,5.7%,7.4%,4.0%,3.6%,6.1%,season share
 2026-12-12,CHA@WSH,WSH,CHA,Bub Carrington,active,rotation,3.5%,2.8%,7.2%,3.9%,3.8%,3.1%,7.2%,4.1%,season share
 2026-12-12,CHA@WSH,WSH,CHA,Khris Middleton,active,rotation,3.2%,1.9%,0.5%,1.7%,3.5%,4.7%,4.0%,3.9%,vs CHA Rebounds Δ-3.7%; vs CHA Assists Δ-4.9%
-2026-12-12,CHA@WSH,WSH,CHA,Deandre Ayton,active,rotation,2.8%,8.4%,2.6%,4.1%,3.1%,9.2%,2.6%,4.5%,season share
+2026-12-12,CHA@WSH,WSH,CHA,Deandre Ayton,risk,rotation,2.8%,8.4%,2.6%,4.1%,3.1%,9.2%,2.6%,4.5%,season share
 2026-12-12,CHA@WSH,WSH,CHA,Bilal Coulibaly,active,rotation,2.0%,8.2%,3.5%,4.8%,6.1%,9.0%,3.5%,6.5%,vs CHA Points Δ-5.5%
 2026-12-12,CHA@WSH,WSH,CHA,Will Riley,active,rotation,1.5%,2.4%,0.4%,1.7%,3.2%,2.6%,1.9%,2.9%,vs CHA Points Δ-2.2%; vs CHA Assists Δ-2.2%
 2026-12-12,CHA@WSH,WSH,CHA,Tre Mann,active,rotation,1.0%,0.7%,2.0%,1.1%,1.1%,0.8%,2.0%,1.1%,season share
@@ -219,7 +219,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-12,ORL@PHI,PHI,ORL,Labaron Philon Jr.,active,rotation,2.9%,1.8%,3.1%,2.7%,3.4%,2.3%,3.7%,3.2%,season share
 2026-12-12,ORL@PHI,PHI,ORL,Rayan Rupert,active,rotation,2.7%,6.2%,2.8%,3.4%,3.1%,8.0%,3.4%,4.3%,season share
 2026-12-12,ORL@PHI,PHI,ORL,Adem Bona,active,rotation,2.5%,8.4%,2.8%,3.7%,2.8%,10.8%,3.3%,4.8%,season share
-2026-12-12,ORL@PHI,PHI,ORL,Justin Edwards,active,rotation,2.2%,5.1%,0.0%,2.9%,2.6%,2.8%,0.0%,2.2%,Jaylen Brown out → +2.2% Rebounds; Dean Wade out → +2.2% Rebounds
+2026-12-12,ORL@PHI,PHI,ORL,Justin Edwards,active,rotation,2.2%,5.1%,0.0%,2.9%,2.6%,2.8%,0.0%,2.2%,Dean Wade out → +2.2% Rebounds; Jaylen Brown out → +2.2% Rebounds
 2026-12-12,ORL@PHI,PHI,ORL,Tacko Fall,active,rotation,1.8%,3.9%,0.5%,2.0%,2.0%,5.0%,0.6%,2.5%,season share
 2026-12-12,ORL@PHI,PHI,ORL,Caleb Love,active,rotation,0.8%,1.1%,0.6%,0.9%,0.9%,1.5%,0.7%,1.0%,season share
 2026-12-13,BOS@BKN,BKN,BOS,Julius Randle,active,starter,17.7%,12.8%,14.3%,16.6%,20.2%,14.5%,18.2%,18.6%,season share
@@ -653,7 +653,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-14,PHI@ORL,PHI,ORL,Labaron Philon Jr.,active,rotation,2.9%,1.8%,3.1%,2.7%,3.4%,2.3%,3.7%,3.2%,season share
 2026-12-14,PHI@ORL,PHI,ORL,Rayan Rupert,active,rotation,2.7%,6.2%,2.8%,3.4%,3.1%,8.0%,3.4%,4.3%,season share
 2026-12-14,PHI@ORL,PHI,ORL,Adem Bona,active,rotation,2.5%,8.4%,2.8%,3.7%,2.8%,10.8%,3.3%,4.8%,season share
-2026-12-14,PHI@ORL,PHI,ORL,Justin Edwards,active,rotation,2.2%,5.1%,0.0%,2.9%,2.6%,2.8%,0.0%,2.2%,Jaylen Brown out → +2.2% Rebounds; Dean Wade out → +2.2% Rebounds
+2026-12-14,PHI@ORL,PHI,ORL,Justin Edwards,active,rotation,2.2%,5.1%,0.0%,2.9%,2.6%,2.8%,0.0%,2.2%,Dean Wade out → +2.2% Rebounds; Jaylen Brown out → +2.2% Rebounds
 2026-12-14,PHI@ORL,PHI,ORL,Tacko Fall,active,rotation,1.8%,3.9%,0.5%,2.0%,2.0%,5.0%,0.6%,2.5%,season share
 2026-12-14,PHI@ORL,PHI,ORL,Caleb Love,active,rotation,0.8%,1.1%,0.6%,0.9%,0.9%,1.5%,0.7%,1.0%,season share
 2026-12-14,TOR@CHA,CHA,TOR,Brandon Miller,active,starter,14.8%,7.3%,9.4%,12.5%,18.6%,9.2%,12.6%,15.3%,season share
@@ -709,6 +709,6 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-14,WSH@BOS,WSH,BOS,Bub Carrington,active,rotation,3.5%,2.8%,6.7%,3.7%,3.8%,3.1%,7.2%,4.1%,season share
 2026-12-14,WSH@BOS,WSH,BOS,Khris Middleton,active,rotation,3.2%,4.3%,3.7%,3.5%,3.5%,4.7%,4.0%,3.9%,season share
 2026-12-14,WSH@BOS,WSH,BOS,Will Riley,active,rotation,2.9%,2.4%,1.8%,2.6%,3.2%,2.6%,1.9%,2.9%,season share
-2026-12-14,WSH@BOS,WSH,BOS,Deandre Ayton,active,rotation,2.9%,8.4%,2.4%,4.1%,3.1%,9.2%,2.6%,4.5%,season share
+2026-12-14,WSH@BOS,WSH,BOS,Deandre Ayton,risk,rotation,2.9%,8.4%,2.4%,4.1%,3.1%,9.2%,2.6%,4.5%,season share
 2026-12-14,WSH@BOS,WSH,BOS,Tre Mann,active,rotation,1.0%,0.7%,1.8%,1.0%,1.1%,0.8%,2.0%,1.1%,season share
 2026-12-14,WSH@BOS,WSH,BOS,Anthony Gill,active,rotation,0.9%,1.8%,0.4%,1.1%,1.0%,2.0%,0.5%,1.2%,season share
