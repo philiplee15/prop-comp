@@ -76,6 +76,8 @@ def build(conn) -> None:
     challenge_days = challenge.build(
         games, props_by_game, stats_by_game, teams, players, avail_by_game
     )
+    for slate, payload in list(challenge_days.items()):
+        challenge_days[slate] = challenge.enrich_with_shine(payload, anchor_days.get(slate))
 
     standings: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for slate, slate_games in by_date.items():

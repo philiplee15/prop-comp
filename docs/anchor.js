@@ -145,7 +145,7 @@ function anchorHero(day, record) {
   if (picks.length && !open) {
     sub.textContent = "Favored-team lead and support scorers whose number was low for the night, ranked by the chance of clearing the main line and their share of the scoring. Each card marks how the line, the safer rung and the reach rung finished.";
   } else if (picks.length) {
-    sub.textContent = "Favored-team lead and support scorers whose number is low for tonight, ranked by the chance of clearing the main line and their share of the scoring. Each has a safer rung below it and a reach above.";
+    sub.textContent = "Top five of the night: favored-team lead and support scorers whose number is low tonight, ranked by clear chance and scoring share. Each has a safer rung below and a reach above — safer rungs can also feed the Challenge Double ticket.";
   } else if (open) {
     sub.textContent = "Nobody on a favored lead or support role has a strong enough setup yet. Lines and ladders post through the day and this fills in as they do.";
   } else {
@@ -183,7 +183,7 @@ function challengeHero(day) {
   block.append(el("p", "eyebrow", "Challenge Double"));
   block.append(el("h2", "", "Safe 2–3× climb ticket"));
   const sub = el("p", "hero-sub");
-  sub.textContent = "Season-first floors only. Role cores, robust clear (outlier nights trimmed), f80 at the mark, absence absorb for established players — never fringe breakouts. Last-N is a soft check. Stack to 2.0×–3.0×.";
+  sub.textContent = "Season-first floors. Heavy dogs (≤ −7) out. Opp allowance ranks by position, pace, locked-minute streaks, road splits, teammate synergy/vacancy, H2H, and Shine safer rungs feed the 2.0×–3.0× ticket.";
   block.append(sub);
   head.append(block);
   if (ticket) {
@@ -200,6 +200,13 @@ function challengeHero(day) {
       strip.append(challengeLegCard(leg, true));
     });
     wrap.append(strip);
+  }
+  const shineLegs = payload.shine || [];
+  if (shineLegs.length) {
+    const row = el("p", "challenge-note");
+    row.append(document.createTextNode("Shine safer in pool: "));
+    row.append(document.createTextNode(shineLegs.map((leg) => `${leg.name} ${leg.mark} ${leg.short}`).join(" · ")));
+    wrap.append(row);
   }
 
   games.forEach((game) => {

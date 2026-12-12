@@ -99,6 +99,41 @@ ALGO = {
             "rule": "On P+R vs P+A, prefer the combo built on the player's stronger secondary (season mean reb vs ast). Do not lean on the thin peripheral when assists clearly outrun rebounds (or the reverse).",
         },
         {
+            "id": "heavy_dog",
+            "title": "Heavy underdog filter",
+            "rule": "Teams unfavored by ≥7 points are blocked. Blowout scripts suppress minutes and counting stats on the dog.",
+        },
+        {
+            "id": "allowance",
+            "title": "Opponent allowance rank (by position)",
+            "rule": "Boost when the opponent ranks top-10 softest in the relevant stat allowed to this player's position bucket (G/F/C) — e.g. pts to guards, reb to forwards, ast to centers. Soft penalty if they rank bottom-10 toughest.",
+        },
+        {
+            "id": "pace",
+            "title": "Pace environment",
+            "rule": "Boost volume floors when the opponent plays top-10 pace (higher combined scoring environment). Mirrors the cupcake + pace stack in sharp writeups.",
+        },
+        {
+            "id": "minutes_streak",
+            "title": "Locked-minute streak",
+            "rule": "Boost when the player has cleared 28+ minutes in ≥3 straight prior games (foul-trouble / role-lock proxy without foul tracking).",
+        },
+        {
+            "id": "road_split",
+            "title": "Road / home split",
+            "rule": "On the road, require the road subsample clear rate to stay ≥70% when sample ≥5; boost when road clear ≥ season clear.",
+        },
+        {
+            "id": "synergy",
+            "title": "Teammate synergy / vacancy",
+            "rule": "Assist hubs get a boost when their highest-correlated scoring teammate is active (Green↔Curry). Usage cores get the existing absence absorb when that teammate sits (Embiid without Brown).",
+        },
+        {
+            "id": "shine_merge",
+            "title": "Shine safer into the ticket",
+            "rule": "Nightly Shine top-5 safer rungs that also clear Challenge gates can enter the 2–3× ticket pool.",
+        },
+        {
             "id": "price",
             "title": "Leg price window",
             "rule": "Decimal 1.12–1.55 per leg. Juice for safety; stretch only when season gates still pass.",
@@ -168,6 +203,16 @@ OUTLIER_Z = 2.0
 H2H_SLIM_MARGIN = 1.0
 H2H_SLIM_CUSHION = 6.0
 PERIPH_EDGE = 0.5  # mean gap reb vs ast before combo preference kicks in
+HEAVY_DOG = 7.0
+ALLOW_SOFT_RANK = 10   # top-N softest defenses (1 = most generous)
+ALLOW_TOUGH_RANK_FROM = 21  # 21–30 treated as tough
+MINUTE_STREAK_FLOOR = 28.0
+MINUTE_STREAK_NEED = 3
+ROAD_CLEAR_MIN = 0.70
+ROAD_SAMPLE = 5
+SYN_CORR_MIN = 0.35
+SYN_GAMES = 8
+PACE_SOFT_RANK = 10
 
 
 def value(row: dict, code: str) -> float:
@@ -272,6 +317,225 @@ def _fav_by(spread, team: str, home: str, away: str) -> float | None:
     if team in (home, away) and listed in (home, away):
         return -edge
     return None
+
+
+def _pos_bucket(position: str | None) -> str:
+    text = (position or "").upper()
+    if "C" in text:
+        return "C"
+    if text in {"G", "PG", "SG"} or (text.startswith("G") and "F" not in text):
+        return "G"
+    if text in {"F", "SF", "PF"} or "F" in text:
+        return "F"
+    if "G" in text:
+        return "G"
+    return "F"
+
+
+def _allowance_code(code: str) -> str:
+    if code == "pts":
+        return "pts"
+    if code == "pa":
+        return "ast"
+    if code == "pr":
+        return "reb"
+    if code in {"pra", "ra"}:
+        return "pra" if code == "pra" else "reb"
+    return code
+
+
+def _build_matchup_board(games, stats_by_game, players, slate: str) -> dict:
+    """League ranks: pts/reb/ast/pra allowed overall + by G/F/C; pace rank."""
+    totals: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    pace: dict[str, list[float]] = defaultdict(list)
+    for game in games:
+        if game.get("status") != "final" or (game.get("slate_date") or "") >= slate:
+            continue
+        box = stats_by_game.get(game["id"]) or {}
+        home_pts = game.get("home_score")
+        away_pts = game.get("away_score")
+        if home_pts is None or away_pts is None:
+            home_pts = sum((r.get("pts") or 0) for r in box.values() if r.get("team_id") == game["home_id"])
+            away_pts = sum((r.get("pts") or 0) for r in box.values() if r.get("team_id") == game["away_id"])
+        pace[game["home_id"]].append(float(home_pts) + float(away_pts))
+        pace[game["away_id"]].append(float(home_pts) + float(away_pts))
+        for team_id, opp_id in ((game["home_id"], game["away_id"]), (game["away_id"], game["home_id"])):
+            for row in box.values():
+                if row.get("team_id") != opp_id or (row.get("seconds") or 0) <= 0:
+                    continue
+                bucket = _pos_bucket((players.get(row["player_id"]) or {}).get("position"))
+                pts = float(row.get("pts") or 0)
+                reb = float(row.get("reb") or 0)
+                ast = float(row.get("ast") or 0)
+                totals[team_id]["pts"].append(pts)
+                totals[team_id]["reb"].append(reb)
+                totals[team_id]["ast"].append(ast)
+                totals[team_id]["pra"].append(pts + reb + ast)
+                totals[team_id][f"pts_{bucket}"].append(pts)
+                totals[team_id][f"reb_{bucket}"].append(reb)
+                totals[team_id][f"ast_{bucket}"].append(ast)
+                totals[team_id][f"pra_{bucket}"].append(pts + reb + ast)
+
+    def rank_map(metric: str) -> dict[str, dict]:
+        rows = []
+        for team_id, stats in totals.items():
+            vals = stats.get(metric) or []
+            if len(vals) < 40:
+                continue
+            rows.append((team_id, statistics.mean(vals), len(vals)))
+        rows.sort(key=lambda item: -item[1])  # 1 = most generous
+        out = {}
+        n = len(rows)
+        for index, (team_id, mean, sample) in enumerate(rows, start=1):
+            out[team_id] = {"rank": index, "n_teams": n, "mean": round(mean, 2), "sample": sample}
+        return out
+
+    board = {
+        "pts": rank_map("pts"),
+        "reb": rank_map("reb"),
+        "ast": rank_map("ast"),
+        "pra": rank_map("pra"),
+        "pace": {},
+    }
+    for bucket in ("G", "F", "C"):
+        for stat in ("pts", "reb", "ast", "pra"):
+            board[f"{stat}_{bucket}"] = rank_map(f"{stat}_{bucket}")
+
+    pace_rows = []
+    for team_id, vals in pace.items():
+        if len(vals) < 5:
+            continue
+        pace_rows.append((team_id, statistics.mean(vals), len(vals)))
+    pace_rows.sort(key=lambda item: -item[1])
+    for index, (team_id, mean, sample) in enumerate(pace_rows, start=1):
+        board["pace"][team_id] = {
+            "rank": index, "n_teams": len(pace_rows), "mean": round(mean, 1), "sample": sample,
+        }
+    return board
+
+
+def _matchup_edges(board: dict, opp_id: str, code: str, position: str | None) -> dict:
+    bucket = _pos_bucket(position)
+    base = _allowance_code(code)
+    keyed = board.get(f"{base}_{bucket}") or {}
+    overall = board.get(base) or {}
+    cell = keyed.get(opp_id) or overall.get(opp_id)
+    pace = (board.get("pace") or {}).get(opp_id)
+    soft = bool(cell and cell["rank"] <= ALLOW_SOFT_RANK)
+    tough = bool(cell and cell["rank"] >= max(ALLOW_TOUGH_RANK_FROM, (cell.get("n_teams") or 30) - 9))
+    pace_up = bool(pace and pace["rank"] <= PACE_SOFT_RANK)
+    boost = 0.0
+    if soft:
+        boost += 0.55 + max(0, (ALLOW_SOFT_RANK - cell["rank"] + 1)) * 0.04
+    if tough:
+        boost -= 0.45
+    if pace_up and code in VOLUME | {"ra", "reb", "ast"}:
+        boost += 0.35
+    return {
+        "bucket": bucket,
+        "metric": base,
+        "rank": (cell or {}).get("rank"),
+        "n_teams": (cell or {}).get("n_teams"),
+        "mean": (cell or {}).get("mean"),
+        "soft": soft,
+        "tough": tough,
+        "pace_rank": (pace or {}).get("rank"),
+        "pace_up": pace_up,
+        "boost": round(boost, 3),
+        "label": (f"#{cell['rank']} {base} to {bucket}" if cell else None),
+    }
+
+
+def _minute_streak(rows: list[dict], floor: float = MINUTE_STREAK_FLOOR) -> int:
+    streak = 0
+    for row in reversed(rows):
+        if ((row.get("seconds") or 0) / 60.0) >= floor:
+            streak += 1
+        else:
+            break
+    return streak
+
+
+def _road_split(rows: list[dict], code: str, line: float, is_away: bool) -> dict:
+    if not is_away:
+        return {"n": 0, "clear": None, "ok": True, "boost": 0.0}
+    road = [
+        value(row, code)
+        for row in rows
+        if row.get("team_id") and row.get("away_id") and row["team_id"] == row["away_id"]
+    ]
+    if len(road) < ROAD_SAMPLE:
+        return {"n": len(road), "clear": None, "ok": True, "boost": 0.0}
+    clear = sum(v >= line for v in road) / len(road)
+    ok = clear >= ROAD_CLEAR_MIN
+    boost = 0.35 if clear >= 0.8 else (0.15 if clear >= ROAD_CLEAR_MIN else -0.5)
+    return {"n": len(road), "clear": round(clear, 3), "ok": ok, "boost": boost}
+
+
+def _teammate_synergy(
+    hist,
+    pid: str,
+    team_id: str,
+    code: str,
+    slate: str,
+    active_ids: set[str],
+    missing_ids: set[str],
+) -> dict:
+    """Assist hub rises with a correlated scorer who is active (Green↔Curry)."""
+    if code not in {"ast", "pa", "pra", "ra"}:
+        return {"partner": None, "r": None, "n": 0, "active": False, "boost": 0.0}
+    mine = [r for r in hist.get(pid, []) if r["slate_date"] < slate and r.get("team_id") == team_id]
+    if len(mine) < SYN_GAMES:
+        return {"partner": None, "r": None, "n": 0, "active": False, "boost": 0.0}
+    my_games = {r["game_id"]: r for r in mine}
+    best = None
+    for other_id, rows in hist.items():
+        if other_id == pid:
+            continue
+        other = [
+            r for r in rows
+            if r["slate_date"] < slate and r.get("team_id") == team_id and r["game_id"] in my_games
+        ]
+        if len(other) < SYN_GAMES:
+            continue
+        paired = []
+        for row in other:
+            mine_row = my_games[row["game_id"]]
+            paired.append(((mine_row.get("ast") or 0), (row.get("pts") or 0)))
+        if len(paired) < SYN_GAMES:
+            continue
+        xs = [p[0] for p in paired]
+        ys = [p[1] for p in paired]
+        if statistics.pstdev(xs) < 1e-6 or statistics.pstdev(ys) < 1e-6:
+            continue
+        mx, my = statistics.mean(xs), statistics.mean(ys)
+        num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+        den = math.sqrt(sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys))
+        if den <= 0:
+            continue
+        r = num / den
+        pts_mean = statistics.mean(ys)
+        if pts_mean < 12:  # finisher must be a real scoring hub (Curry-class), not noise
+            continue
+        score = r + min(0.15, pts_mean / 200)
+        if best is None or score > best["score"]:
+            best = {"id": other_id, "r": r, "n": len(paired), "score": score, "pts": pts_mean}
+    if not best or best["r"] < SYN_CORR_MIN:
+        return {"partner": None, "r": None, "n": 0, "active": False, "boost": 0.0}
+    partner_id = best["id"]
+    active = partner_id in active_ids and partner_id not in missing_ids
+    boost = 0.0
+    if active:
+        boost = 0.4 + min(0.4, (best["r"] - SYN_CORR_MIN) * 1.2)
+    elif partner_id in missing_ids:
+        boost = -0.25
+    return {
+        "partner": partner_id,
+        "r": round(best["r"], 3),
+        "n": best["n"],
+        "active": active,
+        "boost": round(boost, 3),
+    }
 
 
 def _pct(sorted_vals: list[float], share: float):
@@ -512,8 +776,12 @@ def _blocked(
     role: int | None,
     h2h: dict | None = None,
     periph: dict | None = None,
+    fav_by: float | None = None,
+    road: dict | None = None,
 ) -> list[str]:
     why = []
+    if fav_by is not None and fav_by <= -HEAVY_DOG:
+        why.append(f"heavy underdog ({fav_by:+.1f}); need spread softer than -{HEAVY_DOG:g}")
     if minutes < MIN_MINUTES:
         why.append(f"minutes {minutes:.1f} < {MIN_MINUTES:g}")
     if role is None or role > ROLE_RANK:
@@ -561,6 +829,8 @@ def _blocked(
             f"wrong peripheral for {code.upper()}: "
             f"reb {periph.get('reb')} / ast {periph.get('ast')} ({periph.get('fit')})"
         )
+    if road and road.get("n", 0) >= ROAD_SAMPLE and not road.get("ok"):
+        why.append(f"road clear {road.get('clear'):.0%} < {ROAD_CLEAR_MIN:.0%} (n={road['n']})")
     return why
 
 
@@ -579,6 +849,10 @@ def _score(
     league_allowed: float | None,
     h2h: dict | None = None,
     periph: dict | None = None,
+    matchup: dict | None = None,
+    min_streak: int = 0,
+    road: dict | None = None,
+    synergy: dict | None = None,
 ) -> float:
     early = (shape["robust_f80"] or shape["f80"] or 0) - line
     # Season dominates. Last-N is a light nudge only.
@@ -627,8 +901,15 @@ def _score(
     if periph:
         score += periph.get("boost") or 0.0
         if code == "pra" and periph.get("reb") is not None:
-            # PRA is safest when either secondary is real.
             score += 0.25
+    if matchup:
+        score += matchup.get("boost") or 0.0
+    if min_streak >= MINUTE_STREAK_NEED:
+        score += 0.25 + min(0.35, (min_streak - MINUTE_STREAK_NEED) * 0.08)
+    if road:
+        score += road.get("boost") or 0.0
+    if synergy:
+        score += synergy.get("boost") or 0.0
     return round(score, 3)
 
 
@@ -744,6 +1025,7 @@ def build(
             }
             continue
         league_allowed = _league_allowed(games, stats_by_game, slate)
+        matchup_board = _build_matchup_board(games, stats_by_game, players, slate)
         role_cache: dict[tuple, tuple] = {}
         game_payloads = []
         all_candidates = []
@@ -760,6 +1042,7 @@ def build(
                 stats_by_game,
                 league_allowed,
                 role_cache,
+                matchup_board,
             )
             all_candidates.extend(view.pop("pool", []) or [])
             game_payloads.append(view)
@@ -784,6 +1067,7 @@ def _game_challenge(
     stats_by_game,
     league_allowed: float | None,
     role_cache: dict | None = None,
+    matchup_board: dict | None = None,
 ) -> dict:
     home = abbr.get(game["home_id"], "")
     away = abbr.get(game["away_id"], "")
@@ -795,6 +1079,15 @@ def _game_challenge(
     missing_by_team = defaultdict(list)
     for star in missing:
         missing_by_team[star["team_id"]].append(star)
+    missing_ids = {s["id"] for s in missing}
+    active_ids = {
+        row["player_id"]
+        for row in (avail or [])
+        if (row.get("status") or "").lower() in {"active", "available", ""}
+    }
+    # Anyone with props tonight is treated as rostered if avail is thin.
+    if not active_ids:
+        active_ids = {p["player_id"] for p in props}
 
     notes = []
     if risk:
@@ -805,6 +1098,7 @@ def _game_challenge(
         notes.append(f"Out: {', '.join(names)}")
     if low_total:
         notes.append(f"Low total ({total}): prefer combo / peripheral floors over raw points.")
+    notes.append(f"Heavy dogs (≤ -{HEAVY_DOG:g}) filtered from Challenge.")
 
     # Opponent profiles for each side.
     opp_home = _opp_profile(games, stats_by_game, game["home_id"], slate)
@@ -865,13 +1159,24 @@ def _game_challenge(
             continue
         role, role_avg = _role_rank(hist, team_id, code, pid, slate, role_cache)
         opp_id = game["away_id"] if team_id == game["home_id"] else game["home_id"]
+        fav_by = _fav_by(spread, team, home, away)
+        is_away = team_id == game["away_id"]
         h2h = _h2h_check(rows, opp_id, code, line, shape["cushion"])
         periph = _peripheral_fit(rows, code)
-        why = _blocked(shape, line, code, dec, minutes, min_sd, role, h2h, periph)
-        fav_by = _fav_by(spread, team, home, away)
+        matchup = _matchup_edges(matchup_board or {}, opp_id, code, person.get("position"))
+        min_streak = _minute_streak(rows)
+        road = _road_split(rows, code, line, is_away)
+        synergy = _teammate_synergy(
+            hist, pid, team_id, code, slate, active_ids, missing_ids,
+        )
+        if synergy.get("partner"):
+            synergy = dict(synergy)
+            synergy["partner_name"] = (players.get(synergy["partner"]) or {}).get("name")
+        why = _blocked(
+            shape, line, code, dec, minutes, min_sd, role, h2h, periph, fav_by, road,
+        )
         is_fav = (fav_by or 0) > 0
         early = (shape["robust_f80"] or shape["f80"] or 0) - line
-        # Facing defense = the other side.
         facing = opp_home if team_id == game["away_id"] else opp_away
         absence = _absence_matrix(hist, team_id, pid, code, missing_by_team.get(team_id, []), slate)
         total_env = env_by_team.get(team_id) or {"n": 0, "over_rate": None}
@@ -880,9 +1185,11 @@ def _game_challenge(
             score = _score(
                 shape, line, code, is_fav, minutes, min_sd, low_total,
                 role, absence, facing, total_env, league_allowed, h2h, periph,
+                matchup, min_streak, road, synergy,
             )
         bits = _bits(
-            shape, line, code, is_fav, early, low_total, role, absence, facing, total_env, h2h, periph,
+            shape, line, code, is_fav, early, low_total, role, absence, facing, total_env,
+            h2h, periph, matchup, min_streak, road, synergy,
         )
         leg = {
             "game": game["id"],
@@ -915,6 +1222,10 @@ def _game_challenge(
             "absence": absence if absence.get("hits") else None,
             "h2h": h2h if h2h.get("n") else None,
             "periph": periph if code in {"pr", "pa", "ra", "pra"} else None,
+            "matchup": matchup if matchup.get("rank") else None,
+            "min_streak": min_streak,
+            "road": road if road.get("n") else None,
+            "synergy": synergy if synergy.get("partner") else None,
             "opp_allowed": facing.get("allowed"),
             "n": shape["n"],
             "min": round(minutes, 1),
@@ -949,7 +1260,9 @@ def _game_challenge(
                 "game", "id", "name", "team", "opp", "code", "short", "label",
                 "line", "mark", "price", "dec", "score", "clear", "clear5",
                 "robust_clear", "cushion", "f80", "early", "bits", "l5", "role",
+                "matchup", "min_streak", "source",
             )
+            if key in leg
         }
         for leg in candidates
     ]
@@ -973,7 +1286,7 @@ def _game_challenge(
 
 def _bits(
     shape, line, code, is_fav, early, low_total, role, absence, facing, total_env,
-    h2h=None, periph=None,
+    h2h=None, periph=None, matchup=None, min_streak=0, road=None, synergy=None,
 ) -> list[str]:
     bits = [
         f"season {shape['clear']:.0%} · robust {shape['robust_clear']:.0%} · L5 {shape['clear5']:.0%} (soft)",
@@ -990,6 +1303,17 @@ def _bits(
         bits.append(f"H2H {h2h['last']} on {line:g}+ ({h2h['n']}g)")
     if periph and periph.get("reb") is not None and code in {"pr", "pa", "pra"}:
         bits.append(f"reb {periph['reb']} / ast {periph['ast']} · {periph['fit']}")
+    if matchup and matchup.get("label"):
+        tag = "soft" if matchup.get("soft") else ("tough" if matchup.get("tough") else "mid")
+        bits.append(f"opp {matchup['label']} ({tag})")
+    if matchup and matchup.get("pace_up"):
+        bits.append(f"pace #{matchup.get('pace_rank')}")
+    if min_streak >= MINUTE_STREAK_NEED:
+        bits.append(f"{MINUTE_STREAK_FLOOR:g}+ min × {min_streak}")
+    if road and road.get("clear") is not None:
+        bits.append(f"road clear {road['clear']:.0%} (n={road['n']})")
+    if synergy and synergy.get("partner_name") and synergy.get("active"):
+        bits.append(f"synergy w/ {synergy['partner_name']} (r={synergy['r']})")
     if absence.get("boost"):
         names = ", ".join(f"{h['out']} +{h['delta']}" for h in absence.get("hits", [])[:2])
         bits.append(f"absence absorb {names}")
@@ -1094,3 +1418,96 @@ def _ticket(candidates: list[dict]) -> dict | None:
             if best is None or item["score"] > best["score"]:
                 best = item
     return best
+
+
+def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> dict | None:
+    """Fold Shine top-5 safer rungs into the Challenge ticket pool when they clear."""
+    if not challenge_day:
+        return challenge_day
+    if not anchor_day:
+        return challenge_day
+    games = (anchor_day.get("games") or {})
+    refs = anchor_day.get("picks") or []
+    legs = []
+    for view in games.values():
+        legs.extend(view.get("legs") or [])
+    shine_pool = []
+    for ref in refs:
+        leg = next(
+            (
+                item for item in legs
+                if item.get("game") == ref.get("game")
+                and item.get("id") == ref.get("id")
+                and item.get("code") == ref.get("code")
+            ),
+            None,
+        )
+        if not leg:
+            continue
+        safer = None
+        play = leg.get("play") or {}
+        pegs = leg.get("pegs") or []
+        if play.get("safer") is not None and play["safer"] < len(pegs):
+            safer = pegs[play["safer"]]
+        if not safer or not safer.get("dec") or safer["dec"] < DEC_MIN or safer["dec"] > DEC_MAX:
+            continue
+        if (leg.get("fav_by") or 0) <= -HEAVY_DOG:
+            continue
+        # Safer rung clear from season peg counts.
+        n = leg.get("n") or 0
+        k = safer.get("k")
+        clear = (k / n) if n and k is not None else leg.get("p_over")
+        if clear is None or clear < CLEAR_MIN:
+            continue
+        mark_line = safer.get("line")
+        shine_pool.append({
+            "game": leg["game"],
+            "id": leg["id"],
+            "name": leg["name"],
+            "team": leg["team"],
+            "opp": leg.get("opp"),
+            "code": leg["code"],
+            "short": SHORT.get(leg["code"], leg.get("short")),
+            "label": LABEL.get(leg["code"], leg.get("label")),
+            "line": mark_line,
+            "mark": f"{int(mark_line) if float(mark_line).is_integer() else mark_line}+",
+            "price": safer.get("price"),
+            "dec": round(float(safer["dec"]), 3),
+            "score": (leg.get("score") or 0) + 0.5,  # slight Shine priority into ticket search
+            "clear": round(clear, 3),
+            "clear5": safer.get("k10"),
+            "robust_clear": round(clear, 3),
+            "cushion": leg.get("mean", 0) - ((mark_line or 0) - 0.5) if mark_line is not None else 0,
+            "f80": leg.get("floors", {}).get("f80") if isinstance(leg.get("floors"), dict) else None,
+            "early": None,
+            "bits": [f"Shine safer · setup {(leg.get('setup') or {}).get('score')}", f"season clear {clear:.0%}"],
+            "l5": (leg.get("vals") or [])[-5:],
+            "role": None,
+            "source": "shine",
+        })
+
+    challenge_day = dict(challenge_day)
+    challenge_day["shine"] = [
+        {"name": s["name"], "mark": s["mark"], "short": s["short"], "dec": s["dec"], "clear": s["clear"]}
+        for s in shine_pool
+    ]
+    # Rebuild ticket from existing game pools + shine safer.
+    pool = []
+    for game in challenge_day.get("games") or []:
+        # top legs already scored; recover via ticket legs + tops as seed
+        for leg in game.get("top") or []:
+            item = dict(leg)
+            item.setdefault("source", "challenge")
+            pool.append(item)
+    pool.extend(shine_pool)
+    # Also keep prior ticket legs so we don't lose stretch options.
+    prior = challenge_day.get("ticket") or {}
+    for leg in prior.get("legs") or []:
+        item = dict(leg)
+        item.setdefault("score", 10)
+        item.setdefault("source", "challenge")
+        pool.append(item)
+    ticket = _ticket(pool)
+    if ticket:
+        challenge_day["ticket"] = ticket
+    return challenge_day
