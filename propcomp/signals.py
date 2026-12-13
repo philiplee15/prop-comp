@@ -43,8 +43,8 @@ STAR_CODES = {code for code, weight in MARKET_WEIGHT.items() if weight > 0}
 
 POSITIONS = ("pg", "sg", "sf", "pf", "c")
 
-# Clear stars require a 70% season clear rate plus the cushion / matchup screens.
-CLEAR_RATE = 0.70
+# Clear stars require an 80% season clear rate plus the cushion / matchup screens.
+CLEAR_RATE = 0.80
 CUSHION_MAX = 4.5
 MOVE_MAX = 1.0
 SPIKE_GAP = 12.0
@@ -2657,7 +2657,7 @@ def check() -> None:
             "fgm": 8,
         })
     if project_call("pts", 15.0, None, soft):
-        raise SystemExit("a sub-70% clear rate should not get an over mark")
+        raise SystemExit("a sub-80% clear rate should not get an over mark")
     tossup = project_call("pts", 20.5, None, steady)
     if tossup:
         raise SystemExit("a number a half point over a flat average should stay unmarked")

@@ -180,7 +180,7 @@ def _guide() -> list[list]:
         ],
         [
             "Clear stars",
-            "Five prior games, 70% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring. Blowout-script gate (Dec 10 CLE@MIA): a toss-up spread with an L8 form cliff, rested opp alpha, or H2H demolition blocks dog minutes props. Threes need 4+ attempt volume. Posted numbers juiced 2+ over the soft clearable cap stay off. Sorted by clear rate, high to low.",
+            "Five prior games, 80% season clear, last-five median over the number, cushion under 4.5, number not risen by a point. Opponent matchup is a hard screen: H2H under the number blocks; a Sabonis/Wembanyama-style rebound or assist absorber blocks; favorites and better records get weight on scoring. Blowout-script gate (Dec 10 CLE@MIA): a toss-up spread with an L8 form cliff, rested opp alpha, or H2H demolition blocks dog minutes props. Threes need 4+ attempt volume. Posted numbers juiced 2+ over the soft clearable cap stay off. Sorted by clear rate, high to low.",
             "Read Matchup / missed gates on the board. Fail H2H, role soak, blowout script, low 3PA volume, or juiced-vs-cap and it stays off even when the season profile looks clean.",
         ],
         [

@@ -1719,7 +1719,7 @@ function clearGatesPanel(card) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "The main-line screen behind the stars on the board. A star needs five prior games, a 70% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Threes at 1.5 and up and assists at 3.5 and up do not star.";
+  note.textContent = "The main-line screen behind the stars on the board. A star needs five prior games, an 80% clear rate, the last five median over the number, a cushion under 4.5, a number that has not risen by a point, and a clean opponent matchup. Threes at 1.5 and up and assists at 3.5 and up do not star.";
   section.append(note);
   section.append(cardTable(
     "Clear stars",

@@ -929,7 +929,7 @@ def static_card(card: dict) -> str:
     parts = ['<div class="card-block"><h3>Clear stars</h3>']
     parts.append(
         "<p class=\"card-note\">The main-line screen behind the stars in the tables above. "
-        "A star needs five prior games, a 70% clear rate, "
+        "A star needs five prior games, an 80% clear rate, "
         "the last five median over the number, a cushion under 4.5, and a number that has not risen by a point. "
         "Blocks are not starred. Threes at 1.5 and up and assists at 3.5 and up do not star. "
         "Sorted by clear rate, high to low. Missed gates show on Status for numbers that do not star.</p>"
