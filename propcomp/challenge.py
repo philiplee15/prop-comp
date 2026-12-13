@@ -111,7 +111,7 @@ ALGO = {
         {
             "id": "pace",
             "title": "Pace environment",
-            "rule": "Boost volume floors when the opponent plays top-10 pace (higher combined scoring environment). Mirrors the cupcake + pace stack in sharp writeups.",
+            "rule": "Boost volume floors when the opponent plays top-10 pace. Hard-block volume/combo floors on bottom-5 pace opponents when the player is not favored and the early-clear cushion is thin (<2) — grind scripts starve FGA even when the posted total looks middling (AD PRA vs CHA, 186).",
         },
         {
             "id": "minutes_streak",
@@ -213,6 +213,8 @@ ROAD_SAMPLE = 5
 SYN_CORR_MIN = 0.35
 SYN_GAMES = 8
 PACE_SOFT_RANK = 10
+PACE_GRIND_RANK_FROM = 26  # bottom-5 of 30: hard grind risk for volume floors
+GRIND_EARLY_MIN = 2  # need f80 at least +2 over the rung when pace is dead + non-fav
 
 
 def value(row: dict, code: str) -> float:
@@ -778,6 +780,7 @@ def _blocked(
     periph: dict | None = None,
     fav_by: float | None = None,
     road: dict | None = None,
+    matchup: dict | None = None,
 ) -> list[str]:
     why = []
     if fav_by is not None and fav_by <= -HEAVY_DOG:
@@ -815,6 +818,21 @@ def _blocked(
         why.append(f"price {dec:.2f} outside {DEC_MIN}–{DEC_MAX}")
     if min_sd > 6.5 and minutes < 30:
         why.append(f"volatile minutes SD {min_sd:.1f}")
+    # Grind pace: bottom-5 opp + non-fav + thin early → FGA starvation risk.
+    # Posted totals can sit ~215–220 while possessions still die (CHA@WSH 186).
+    if matchup and code in VOLUME | {"pra", "pr", "pa", "ra", "reb", "ast"}:
+        pace_rank = matchup.get("pace_rank")
+        early = (floor or 0) - line
+        is_fav = (fav_by or 0) > 0
+        if (
+            pace_rank
+            and pace_rank >= PACE_GRIND_RANK_FROM
+            and not is_fav
+            and early < GRIND_EARLY_MIN
+        ):
+            why.append(
+                f"grind pace (opp #{pace_rank}) + non-fav + early {early:g} < {GRIND_EARLY_MIN:g}"
+            )
     if h2h and h2h.get("n"):
         if h2h.get("miss"):
             why.append(
@@ -1174,6 +1192,7 @@ def _game_challenge(
             synergy["partner_name"] = (players.get(synergy["partner"]) or {}).get("name")
         why = _blocked(
             shape, line, code, dec, minutes, min_sd, role, h2h, periph, fav_by, road,
+            matchup,
         )
         is_fav = (fav_by or 0) > 0
         early = (shape["robust_f80"] or shape["f80"] or 0) - line
