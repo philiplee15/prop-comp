@@ -51,17 +51,26 @@ function legPeg(leg, tier) {
 
 // "o25.5" for the main line, "20+" for a rung.
 function pegLabel(leg, peg) {
-  return peg.main ? `o${formatNumber(leg.line)}` : `${formatNumber(peg.line)}+`;
+  if (peg.main) {
+    return leg.line != null ? `o${formatNumber(leg.line)}` : `~${formatNumber(peg.line)}`;
+  }
+  return `${formatNumber(peg.line)}+`;
 }
 
 function setupTone(score) {
-  if (score >= 3) return "good";
+  if (score >= 5) return "hot";
+  if (score >= 4) return "good";
   if (score <= -1) return "bad";
   return "info";
 }
 
 function setupText(score) {
   return `Setup ${score > 0 ? "+" : ""}${score}`;
+}
+
+function setupTip(leg) {
+  const score = (leg.setup && leg.setup.score) || 0;
+  return `Predictive edge ${score > 0 ? "+" : ""}${score}: vacancy, opponent allowance by position, pace, locked minutes, usage, opponent absences, and H2H — not the posted line. Picks need +4, or +3 for a clear favorite lead. Lines only add cushion badges after.`;
 }
 
 function tipOn(node, text) {
@@ -82,10 +91,13 @@ function anchorPill(tag) {
 
 function setupPills(leg, limit) {
   const row = el("div", "pills");
-  if (!leg.setup) return row;
+  const juice = ((leg.juice && leg.juice.badges) || []).map((item) => ({
+    t: item.t, tip: item.tip, k: item.k || "info",
+  }));
   const all = [
-    ...leg.setup.plus.map((item) => ({ t: item.t, tip: item.tip, k: "good" })),
-    ...leg.setup.minus.map((item) => ({ t: item.t, tip: item.tip, k: "warn" })),
+    ...((leg.setup && leg.setup.plus) || []).map((item) => ({ t: item.t, tip: item.tip, k: "good" })),
+    ...((leg.setup && leg.setup.minus) || []).map((item) => ({ t: item.t, tip: item.tip, k: "warn" })),
+    ...juice,
     ...(leg.tags || []),
   ];
   all.slice(0, limit || 8).forEach((tag) => row.append(anchorPill(tag)));
@@ -143,13 +155,13 @@ function anchorHero(day, record) {
   block.append(el("h2", "", !open ? "How the picks did" : today ? "Best chances to shine tonight" : `Best chances to shine, ${shortDate(day.date)}`));
   const sub = el("p", "hero-sub");
   if (picks.length && !open) {
-    sub.textContent = "Favored-team lead and support scorers whose number was low for the night, ranked by the chance of clearing the main line and their share of the scoring. Each card marks how the line, the safer rung and the reach rung finished.";
+    sub.textContent = "Favored-team lead and support scorers ranked by predictive edge and season clear rate — vacancy, matchup allowance, usage, minutes — not by the posted number. Cards still grade the line, safer rung, and reach when those were available.";
   } else if (picks.length) {
-    sub.textContent = "Top five of the night: favored-team lead and support scorers whose number is low tonight, ranked by clear chance and scoring share. Each has a safer rung below and a reach above — safer rungs can also feed the Challenge Double ticket.";
+    sub.textContent = "Top five of the night from player/team/matchup data alone. Posted lines only add cushion and safer/reach rungs; a pick can land before books post. Safer rungs can also feed the Challenge Double ticket.";
   } else if (open) {
-    sub.textContent = "Nobody on a favored lead or support role has a strong enough setup yet. Lines and ladders post through the day and this fills in as they do.";
+    sub.textContent = "Nobody on a favored lead or support role has a strong enough predictive edge yet. Availability and matchup context fill in through the day — picks do not wait on sportsbook lines.";
   } else {
-    sub.textContent = "No favored lead or support scorer cleared the setup bar on this slate. Passing is part of the system.";
+    sub.textContent = "No favored lead or support scorer cleared the predictive edge bar on this slate. Passing is part of the system.";
   }
   block.append(sub);
   titles.append(block);
@@ -335,24 +347,39 @@ function anchorPickCard(leg) {
   top.append(el("span", "pick-rank", String(leg.pick)));
   if (leg.hit != null) {
     top.append(el("span", `verdict ${leg.hit ? "hit" : "miss"}`, `${leg.hit ? "OVER" : "UNDER"} · ${leg.act}`));
-  } else {
-    top.append(tipOn(el("span", `pill solid ${setupTone(leg.setup.score)}`, setupText(leg.setup.score)), "How many of nine checks say the number is low for him tonight, minus how many say it is high. Picks need +3, or +2 for a clear favorite lead."));
+  } else if (leg.setup) {
+    const tone = setupTone(leg.setup.score);
+    top.append(tipOn(el("span", `pill solid setup-pill ${tone}`, setupText(leg.setup.score)), setupTip(leg)));
   }
   const who = el("div");
   who.append(el("div", "pick-who", leg.name));
   who.append(el("div", "pick-where", `${leg.team} ${leg.fav_by == null ? "vs" : leg.fav_by > 0 ? `-${formatNumber(leg.fav_by)} vs` : leg.fav_by < 0 ? `+${formatNumber(-leg.fav_by)} vs` : "vs"} ${leg.opp} · ${leg.grade}`));
   const line = el("div", "pick-leg");
-  line.append(el("b", "", `Over ${formatNumber(leg.line)}`), el("span", "", leg.short));
-  if (leg.p_over != null) line.append(el("span", "chance", pct(leg.p_over)));
+  if (leg.line != null) {
+    line.append(el("b", "", `Over ${formatNumber(leg.line)}`), el("span", "", leg.short));
+  } else {
+    const floor = leg.floors && leg.floors.f80;
+    line.append(el("b", "", floor != null ? `${formatNumber(floor)}+` : `~${formatNumber(leg.median)}`), el("span", "", leg.short));
+    line.append(el("span", "chance", "no line yet"));
+  }
+  if (leg.p_pred != null) line.append(el("span", "chance", pct(leg.p_pred)));
+  else if (leg.p_over != null) line.append(el("span", "chance", pct(leg.p_over)));
+  if (leg.juice && leg.juice.cushion != null && leg.juice.cushion >= 2.5) {
+    line.append(el("span", "chance juice", `cushion +${formatNumber(leg.juice.cushion)}`));
+  }
   const facts = el("div", "pick-facts");
   const over = legPeg(leg, "main");
   const ten = Math.min(10, (leg.vals || []).length);
-  facts.append(
-    document.createTextNode("Over in "),
-    el("b", "", `${over.k}/${leg.n}`), document.createTextNode(" this season · "),
-    el("b", "", `${over.k10}/${ten}`), document.createTextNode(" last ten · averages "),
-    el("b", "", formatNumber(leg.mean)),
-  );
+  if (over) {
+    facts.append(
+      document.createTextNode(leg.line != null ? "Over in " : "Clears mark in "),
+      el("b", "", `${over.k}/${leg.n}`), document.createTextNode(" this season · "),
+      el("b", "", `${over.k10}/${ten}`), document.createTextNode(" last ten · averages "),
+      el("b", "", formatNumber(leg.mean)),
+    );
+  } else {
+    facts.append(document.createTextNode("Averages "), el("b", "", formatNumber(leg.mean)), document.createTextNode(` · median ${formatNumber(leg.median)}`));
+  }
   if (leg.lead_p != null && leg.lead_p >= 0.1) {
     const role = leg.lead_p >= 0.5 ? "clear lead" : leg.lead_p >= 0.35 ? "lead" : "support";
     const side = (leg.fav_by || 0) > 0 ? "favorite" : (leg.fav_by || 0) < 0 ? "dog" : "toss-up";
@@ -365,7 +392,7 @@ function anchorPickCard(leg) {
     const recent = leg.share5 != null ? `, last five ${pct(leg.share5)}` : "";
     facts.append(document.createElement("br"), document.createTextNode(`${pct(leg.share)} of ${leg.team} ball equity${recent}`));
   }
-  card.append(top, who, line, anchorSpark(leg.vals || [], leg.line), anchorTiers(leg), facts, setupPills(leg, 5));
+  card.append(top, who, line, anchorSpark(leg.vals || [], leg.line != null ? leg.line : leg.mark), anchorTiers(leg), facts, setupPills(leg, 6));
   card.addEventListener("click", () => openAnchorLeg(leg));
   return card;
 }
@@ -454,16 +481,16 @@ function anchorMethod(record) {
     li.append(el("b", "", strong), document.createTextNode(rest));
     list.append(li);
   };
-  item("A real role. ", `Top ${rules.role_rank} on his team in the stat among players active tonight, ${rules.role_minutes}+ minutes, ${rules.min_games}+ games, and top three in at least half of them. Scoring lines only.`);
-  item("On the side expected to win. ", `Picks stay on the favorite when the spread is 3 or more, on a player with at least ${pct(rules.equity_fav ?? 0.22)} chance to lead that team in scoring (the lead or the support). On a coin flip either side needs ${pct(rules.equity_toss ?? 0.30)}. Underdogs are skipped.`);
-  item("A low number. ", `The setup score counts nine checks: is the line under his last five numbers, did it move down today, is he on the road, is it under his season average, are teammates out; and against him, was the line raised, did it move up, is it over his average, is the lineup at full strength. A pick needs +${rules.setup_min}, or +${rules.setup_clear_lead ?? 2} when he is the clear lead on the favorite.`);
-  item("Not his last five games. ", "A hot or cold run did not move the over rate. What the book did to the line after it did.");
-  item("Ranked by chance and ball equity. ", "The book's price, his season record at that number, and the setup score are blended into one chance, then tilted toward higher lead share on the favorite. One leg a player, two a game, five a night.");
-  item("Three ways to play it. ", `The line itself, a safer rung he has cleared in ${pct(rules.safer_clear)} of his games, and a reach rung one step up.`);
+  item("A real role. ", `Top ${rules.role_rank} on his team in the stat among players active tonight, ${rules.role_minutes}+ minutes, ${rules.min_games}+ games, and top three in at least half of them. Scoring markets only.`);
+  item("On the side expected to win. ", `Picks stay on the favorite when the spread is 3 or more, on a player with at least ${pct(rules.equity_fav ?? 0.22)} chance to lead that team in scoring (the lead or the support). On a coin flip either side needs ${pct(rules.equity_toss ?? 0.30)}. Underdogs are skipped. A clear favorite lead (${pct(rules.equity_clear ?? 0.5)}+) can clear at edge +${rules.setup_clear_lead ?? 3}.`);
+  item("Predictive edge, not the posted line. ", `Setup is a weighted edge score from teammate vacancy, opponent allowance by position, pace, locked minutes, usage, opponent absences, and H2H — never from whether the book number looks soft. A pick needs +${rules.setup_min}, or +${rules.setup_clear_lead ?? 3} for a clear favorite lead. +${rules.setup_hot ?? 5} and up is rare and highlighted hard.`);
+  item("Lines are juice only. ", "Posted numbers, opens, and moves become cushion badges and safer/reach rungs after the pick is made. Shine does not wait on lines and does not rank by book price.");
+  item("Ranked by season clear and ball equity. ", "Season clear rate at the mark (posted line or median-based mark), plus edge and lead share on the favorite. One leg a player, two a game, five a night.");
+  item("Three ways to play it. ", `The line itself when posted, a safer rung he has cleared in ${pct(rules.safer_clear)} of his games, and a reach rung one step up.`);
   box.append(list);
   const chart = anchorSetupChart(record);
   if (chart) {
-    box.append(el("h5", "", "How often the over hit, by setup score"));
+    box.append(el("h5", "", "How often the over hit, by edge score"));
     box.append(chart);
   }
   const lead = record.lead;
@@ -608,13 +635,20 @@ function mapRow(leg) {
   if (leg.status === "pick") name.append(el("i", "pick-dot", String(leg.pick)));
   head.append(name);
   const meta = el("span", "map-meta");
-  if (leg.setup) meta.append(el("i", `setup ${setupTone(leg.setup.score)}`, setupText(leg.setup.score)));
+  if (leg.setup && leg.setup.score >= 4) {
+    meta.append(tipOn(el("i", `setup ${setupTone(leg.setup.score)}`, setupText(leg.setup.score)), setupTip(leg)));
+  }
   if (leg.hit != null) {
     meta.append(el("i", leg.hit ? "right" : "wrong", `${leg.hit ? "over" : "under"}, ${leg.act}`));
+  } else if (leg.p_pred != null) {
+    meta.append(document.createTextNode(`${pct(leg.p_pred)} clear`));
   } else if (leg.p_over != null) {
     meta.append(document.createTextNode(`${pct(leg.p_over)} over`));
   }
   if (leg.line == null) meta.append(document.createTextNode("no line yet"));
+  else if (leg.juice && leg.juice.cushion != null && leg.juice.cushion >= 2.5) {
+    meta.append(el("i", "setup good", `cushion +${formatNumber(leg.juice.cushion)}`));
+  }
   if (leg.code === "pts" && leg.lead_p != null && leg.lead_p >= 0.25) meta.append(el("i", "lead", `${pct(leg.lead_p)} to lead`));
   head.append(meta);
   head.addEventListener("click", () => {
@@ -680,7 +714,7 @@ function anchorDetail(leg) {
   const ten = Math.min(10, (leg.vals || []).length);
 
   if (leg.setup) {
-    box.append(el("h5", "", `${setupText(leg.setup.score)}: is ${formatNumber(leg.line)} low for him tonight`));
+    box.append(el("h5", "", `${setupText(leg.setup.score)}: predictive edge tonight`));
     const list = el("ul", "checks");
     leg.setup.plus.forEach((item) => {
       const li = el("li", "plus");
@@ -693,6 +727,11 @@ function anchorDetail(leg) {
       list.append(li);
     });
     if (!leg.setup.plus.length && !leg.setup.minus.length) list.append(el("li", "", "Nothing stands out either way."));
+    ((leg.juice && leg.juice.badges) || []).forEach((item) => {
+      const li = el("li", item.k === "warn" ? "minus" : "plus");
+      li.append(el("b", "", `Juice · ${item.t}`), document.createTextNode(` ${item.tip}`));
+      list.append(li);
+    });
     box.append(list);
     box.append(anchorTiers(leg));
   }

@@ -261,20 +261,29 @@ def _board_rows(days: list[dict], history: dict[str, list[dict]]) -> list[list]:
             notes = [f"Over in {main['k']} of {leg['n']} games, {main['k10']} of the last ten."]
             if leg.get("p_over") is not None:
                 notes.append(f"Estimated chance {leg['p_over'] * 100:.0f}%.")
-            notes.append(f"Setup {(leg.get('setup') or {}).get('score', 0):+d}.")
+            notes.append(f"Edge {(leg.get('setup') or {}).get('score', 0):+d}.")
+            if leg.get("p_pred") is not None:
+                notes.append(f"Predictive clear {leg['p_pred'] * 100:.0f}%.")
             for tier, word in (("safer", "Safer"), ("reach", "Reach")):
                 if play.get(tier) is not None:
                     peg = pegs[play[tier]]
-                    notes.append(f"{word}: {peg['line']:g}+ at {peg['price']}, cleared {peg['k']} of {leg['n']}.")
+                    price = peg.get("price") or "no price"
+                    notes.append(f"{word}: {peg['line']:g}+ at {price}, cleared {peg['k']} of {leg['n']}.")
+            mark = leg.get("line")
+            mark_text = (
+                f"{mark:g} at {main['price'] or 'no price'}"
+                if mark is not None
+                else f"no line yet · mark {main['line']:g}"
+            )
             rows.append([
                 slate, "Shine pick", f"{leg['team']} vs {leg['opp']}", leg["team"], leg["name"],
                 "", "", "",
-                leg["label"], f"{leg['line']:g} at {main['price'] or 'no price'}", f"Over, pick {leg['pick']}",
+                leg["label"], mark_text, f"Over, pick {leg['pick']}",
                 shape["mean"], shape["median"], shape["skew"], shape["spread"],
                 _percent(main["k"] / leg["n"]),
                 " ".join(notes),
                 _last_minutes(history.get(leg["id"]) or [], slate),
-                *_extra(history.get(leg["id"]) or [], slate, leg["code"], leg["line"]),
+                *_extra(history.get(leg["id"]) or [], slate, leg["code"], leg.get("line")),
             ])
         for item in card.get("calls") or []:
             shape = _shape(history.get(item.get("id")) or [], slate, _code(item.get("label")))

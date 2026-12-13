@@ -1,14 +1,14 @@
-"""Anchor: who is set up to beat his number tonight, and how far down the ladder is safe.
+"""Anchor: who is set up to produce tonight, and where the posted line adds cushion.
 
 The season is walked in date order. Every number attached to a game uses only
 games played before it, so the published record is a walk-forward test.
 
-Each leg gets a setup score (is the posted number low for him tonight), a
-chance for every rung of the ladder including the main line, and a share of
-the chance to lead his team in scoring. Picks stay on the favored team (or a
-coin-flip lead), on players with real lead or support ball equity, ranked by
-the chance of clearing the main line plus that lead share. See README for the
-backtest behind each rule.
+Shine picks are ranked from predictive edge only: role, minutes, ball equity,
+teammate/opponent availability, opponent allowance by position, pace, and
+H2H production. Posted sportsbook lines are not required to make a pick and
+do not drive the ranking — they surface after as juice (cushion, moved-down
+numbers, safer/reach rungs). Setup score is a rare, weighted edge tally, not
+an equal-weight checklist of line comparisons. See README for the backtest.
 """
 
 from __future__ import annotations
@@ -51,20 +51,22 @@ ROLE_MINUTES = 28.0     # season minutes average
 CLEAR_FLOOR = 0.90      # share of season games at or over the rung
 PRICE_LOW = 1.08        # decimal price window for a leg
 PRICE_HIGH = 1.30
-RAISED_SD = 0.15        # main line above his last five posted lines, in SDs
+RAISED_SD = 0.15        # main line above his last five posted lines, in SDs (juice only)
 PICKS = 5               # top five of the night on the Shine board
 PER_GAME = 3            # allow denser slates to fill the nightly five
 BLOWOUT = 18            # final margin where starters lose minutes
 SIGMA_DEFAULT = 13.5    # spread miss, in points, until the season has its own
 BLEND = (-0.069, 0.651, 0.254)   # intercept, book price, season clear rate (log-odds)
-SETUP_MIN = 3           # setup score a pick needs
-SETUP_CLEAR_LEAD = 2    # clear fav leads can clear the pool at this setup
+SETUP_MIN = 4           # predictive edge a pick needs (rarer / more meaningful than old +3)
+SETUP_CLEAR_LEAD = 3    # clear fav leads can clear the pool at this edge
+SETUP_HOT = 5           # UI punches setup highlighting at this edge or higher
 SAFER_CLEAR = 0.80      # season clear rate for the safer rung under the line
 REACH_MAX = 3.5         # longest decimal price shown as the reach rung
 OVER_PRICE = 0.5238     # implied chance used when the over price is not posted (-110)
-# Chance a rung lands, in log-odds: intercept, book price, season clear rate, setup score.
-# Fit on 19,181 graded rungs, Nov 16 to Dec 7; each half predicted the other within two points.
-SHINE = (-0.315, 0.846, 0.102, 0.072)
+# Display chance for a rung: history-first. Book price is a light prior only —
+# ranking uses p_pred (season clear at the mark) and never needs a posted line.
+# intercept, book logit, history logit, edge score
+SHINE = (-0.28, 0.30, 0.58, 0.06)
 MAP_RANK = 5            # deepest team rank shown on the coverage map
 MAP_MINUTES = 20.0
 LEAD_SD = 1.15          # widens each scorer's spread so the lead chances are calibrated
@@ -75,6 +77,13 @@ EQUITY_TOSS = 0.30      # min lead chance when the spread is under 3
 EQUITY_CLEAR = 0.50     # clear lead: may pass at SETUP_CLEAR_LEAD on the favorite
 LEAD_RANK_BONUS = 0.12  # added to pick rank per point of lead chance
 FAV_RANK_BONUS = 0.03   # added to pick rank when the leg is on the favorite
+EDGE_RANK_BONUS = 0.025 # added to pick rank per point of predictive edge
+ALLOW_SOFT_RANK = 10
+ALLOW_TOUGH_FROM = 21
+PACE_SOFT_RANK = 10
+VACANCY_STRONG = 14.0
+VACANCY_SOFT = 8.0
+CUSHION_JUICE = 2.5     # median − line for a cushion badge
 CARRY_BUCKETS = (0.15, 0.35, 0.6, 0.9, 1.2)
 CARRY_PRIOR = (0.38, 0.45, 0.50, 0.66, 0.73, 0.77)
 NARRATIVES = ROOT / "data" / "narratives.json"
@@ -195,40 +204,207 @@ def _blend(implied: float, history: float) -> float:
 
 
 def _chance(implied: float, history: float, setup: int) -> float:
-    """Chance a rung lands from the book's price, his season record, and tonight's setup."""
+    """Display chance for a rung: season record first, book price as a light prior."""
     a, b, c, d = SHINE
     return 1 / (1 + math.exp(-(a + b * _logit(implied) + c * _logit(history) + d * setup)))
 
 
-def _setup(line, line_avg, spread, open_line, mid, is_home, miss_pts) -> dict:
-    """Is the posted number low for him tonight. Nine yes-or-no checks, each worth a point.
+def _pos_bucket(position: str | None) -> str:
+    text = (position or "").upper()
+    if "C" in text and "F" not in text and "G" not in text:
+        return "C"
+    if "G" in text and "F" not in text:
+        return "G"
+    if "F" in text:
+        return "F"
+    if "C" in text:
+        return "C"
+    if "G" in text:
+        return "G"
+    return "F"
 
-    Every check moved the main-line over rate the same way in both halves of the
-    season. None of them looks at how he played in his last few games.
-    """
+
+def _allowance_code(code: str) -> str:
+    if code == "pa":
+        return "ast"
+    if code == "pr":
+        return "reb"
+    if code == "ra":
+        return "reb"
+    if code in {"pts", "reb", "ast", "pra"}:
+        return code
+    return "pts"
+
+
+def _build_matchup_board(games, stats_by_game, players, slate: str) -> dict:
+    """Opponent allowance ranks (overall + by G/F/C) and pace, using only prior finals."""
+    totals: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    pace: dict[str, list[float]] = defaultdict(list)
+    for game in games:
+        if game.get("status") != "final" or (game.get("slate_date") or "") >= slate:
+            continue
+        box = stats_by_game.get(game["id"]) or {}
+        home_pts = game.get("home_score")
+        away_pts = game.get("away_score")
+        if home_pts is None or away_pts is None:
+            home_pts = sum((row.get("pts") or 0) for row in box.values() if row.get("team_id") == game["home_id"])
+            away_pts = sum((row.get("pts") or 0) for row in box.values() if row.get("team_id") == game["away_id"])
+        pace[game["home_id"]].append(float(home_pts) + float(away_pts))
+        pace[game["away_id"]].append(float(home_pts) + float(away_pts))
+        for team_id, opp_id in ((game["home_id"], game["away_id"]), (game["away_id"], game["home_id"])):
+            for row in box.values():
+                if row.get("team_id") != opp_id or (row.get("seconds") or 0) <= 0:
+                    continue
+                bucket = _pos_bucket((players.get(row["player_id"]) or {}).get("position"))
+                pts = float(row.get("pts") or 0)
+                reb = float(row.get("reb") or 0)
+                ast = float(row.get("ast") or 0)
+                totals[team_id]["pts"].append(pts)
+                totals[team_id]["reb"].append(reb)
+                totals[team_id]["ast"].append(ast)
+                totals[team_id]["pra"].append(pts + reb + ast)
+                totals[team_id][f"pts_{bucket}"].append(pts)
+                totals[team_id][f"reb_{bucket}"].append(reb)
+                totals[team_id][f"ast_{bucket}"].append(ast)
+                totals[team_id][f"pra_{bucket}"].append(pts + reb + ast)
+
+    def rank_map(metric: str) -> dict[str, dict]:
+        rows = []
+        for team_id, stats in totals.items():
+            vals = stats.get(metric) or []
+            if len(vals) < 40:
+                continue
+            rows.append((team_id, _mean(vals), len(vals)))
+        rows.sort(key=lambda item: -item[1])
+        out = {}
+        count = len(rows)
+        for index, (team_id, mean, sample) in enumerate(rows, start=1):
+            out[team_id] = {"rank": index, "n_teams": count, "mean": round(mean, 2), "sample": sample}
+        return out
+
+    board = {
+        "pts": rank_map("pts"), "reb": rank_map("reb"), "ast": rank_map("ast"), "pra": rank_map("pra"),
+        "pace": {},
+    }
+    for bucket in ("G", "F", "C"):
+        for stat in ("pts", "reb", "ast", "pra"):
+            board[f"{stat}_{bucket}"] = rank_map(f"{stat}_{bucket}")
+    pace_rows = [
+        (team_id, _mean(vals), len(vals))
+        for team_id, vals in pace.items() if len(vals) >= 5
+    ]
+    pace_rows.sort(key=lambda item: -item[1])
+    for index, (team_id, mean, sample) in enumerate(pace_rows, start=1):
+        board["pace"][team_id] = {
+            "rank": index, "n_teams": len(pace_rows), "mean": round(mean, 1), "sample": sample,
+        }
+    return board
+
+
+def _matchup_edges(board: dict, opp_id: str, code: str, position: str | None) -> dict:
+    bucket = _pos_bucket(position)
+    base = _allowance_code(code)
+    cell = (board.get(f"{base}_{bucket}") or {}).get(opp_id) or (board.get(base) or {}).get(opp_id)
+    pace = (board.get("pace") or {}).get(opp_id)
+    soft = bool(cell and cell["rank"] <= ALLOW_SOFT_RANK)
+    tough = bool(cell and cell["rank"] >= max(ALLOW_TOUGH_FROM, (cell.get("n_teams") or 30) - 9))
+    pace_up = bool(pace and pace["rank"] <= PACE_SOFT_RANK)
+    return {
+        "bucket": bucket, "metric": base,
+        "rank": (cell or {}).get("rank"), "n_teams": (cell or {}).get("n_teams"),
+        "mean": (cell or {}).get("mean"), "soft": soft, "tough": tough,
+        "pace_rank": (pace or {}).get("rank"), "pace_up": pace_up,
+        "label": (f"#{cell['rank']} {base} to {bucket}" if cell else None),
+    }
+
+
+def _h2h_mean(rows: list[dict], opp_id: str, code: str):
+    faced = [value(row, code) for row in rows if row.get("opp_id") == opp_id]
+    if len(faced) < 2:
+        return None, len(faced)
+    return _mean(faced), len(faced)
+
+
+def _edge(
+    miss_pts, opp_miss, matchup, min_mean, min_sd, share, share5, h2h_mean, h2h_n, mid, spread,
+) -> dict:
+    """Predictive edge for tonight — weighted, line-free. High scores should be rare."""
     plus, minus = [], []
-    shift = (line - line_avg) / spread if line_avg is not None else None
+    score = 0
+    if VACANCY_STRONG <= miss_pts < 45:
+        plus.append({"t": "Teammate vacancy", "tip": f"About {miss_pts:.0f} points a game are out of the lineup — real spare usage."})
+        score += 2
+    elif VACANCY_SOFT <= miss_pts < VACANCY_STRONG:
+        plus.append({"t": "Some vacancy", "tip": f"About {miss_pts:.0f} points a game are missing from the lineup."})
+        score += 1
+    if miss_pts < 5:
+        minus.append({"t": "Full lineup", "tip": "Nobody of note is out, so there are no spare shots."})
+        score -= 2
+
+    rank = (matchup or {}).get("rank")
+    if matchup and matchup.get("soft") and rank is not None:
+        weight = 2 if rank <= 8 else 1
+        plus.append({"t": f"Soft matchup {matchup.get('label') or ''}".strip(), "tip": f"Opponent ranks {rank} of {matchup.get('n_teams')} allowing {matchup.get('metric')} to {matchup.get('bucket')}s (1 = softest)."})
+        score += weight
+    if matchup and matchup.get("tough"):
+        minus.append({"t": f"Tough matchup {matchup.get('label') or ''}".strip(), "tip": f"Opponent ranks {rank} of {matchup.get('n_teams')} allowing {matchup.get('metric')} to {matchup.get('bucket')}s."})
+        score -= 2
+    if matchup and matchup.get("pace_up"):
+        plus.append({"t": f"Up-tempo opp #{matchup.get('pace_rank')}", "tip": "Opponent plays at a top-10 pace — more possessions for volume props."})
+        score += 1
+
+    if min_mean is not None and min_mean >= 32 and (min_sd or 0) <= 5.5:
+        plus.append({"t": "Locked minutes", "tip": f"Averages {min_mean:.1f} minutes with a tight spread ({(min_sd or 0):.1f})."})
+        score += 1
+    if share is not None and share >= 0.20:
+        plus.append({"t": "High usage", "tip": f"Takes {share:.0%} of his team's shots, free throws, and turnovers."})
+        score += 1
+    elif share is not None and share5 is not None and share5 >= share + 0.03 and share5 >= 0.16:
+        plus.append({"t": "Usage rising", "tip": f"Season share {share:.0%}; last five {share5:.0%}."})
+        score += 1
+
+    if opp_miss is not None and opp_miss >= VACANCY_STRONG:
+        plus.append({"t": "Opp thinned out", "tip": f"Opponent is missing about {opp_miss:.0f} points a game of rotation production."})
+        score += 1
+
+    if h2h_mean is not None and h2h_n >= 2 and mid and spread:
+        if h2h_mean >= mid + 0.2 * spread:
+            plus.append({"t": "H2H production", "tip": f"Averaged {h2h_mean:.1f} in {h2h_n} games vs this opponent (season {mid:.1f})."})
+            score += 1
+        elif h2h_mean <= mid - 0.25 * spread:
+            minus.append({"t": "H2H soft", "tip": f"Averaged {h2h_mean:.1f} in {h2h_n} games vs this opponent (season {mid:.1f})."})
+            score -= 1
+
+    return {"score": score, "plus": plus, "minus": minus}
+
+
+def _juice(line, line_avg, spread, open_line, mid, median) -> dict | None:
+    """Posted-line context only: cushion and last-minute juice. Never gates a pick."""
+    if line is None:
+        return None
+    badges = []
+    cushion = (median - line) if median is not None else None
+    if cushion is not None and cushion >= CUSHION_JUICE:
+        badges.append({"t": f"Cushion +{cushion:.1f}", "tip": f"Season median {median:.1f} vs posted {line:g}. Juice for the over, not a reason he was picked.", "k": "good"})
+    elif cushion is not None and cushion <= -1.5:
+        badges.append({"t": f"Tight {cushion:.1f}", "tip": f"Posted {line:g} sits above his season median ({median:.1f}). Prefer a safer rung if you play him.", "k": "warn"})
+    shift = (line - line_avg) / spread if (line_avg is not None and spread) else None
     if shift is not None and shift <= -0.05:
-        plus.append({"t": "Line under his recent numbers", "tip": f"Posted {line:g}. His last five numbers averaged {line_avg:.1f}."})
+        badges.append({"t": "Line under recent", "tip": f"Posted {line:g}. His last five numbers averaged {line_avg:.1f}.", "k": "good"})
     if shift is not None and shift >= RAISED_SD:
-        minus.append({"t": "Line raised", "tip": f"Posted {line:g}. His last five numbers averaged {line_avg:.1f}. The book has priced in the recent run."})
+        badges.append({"t": "Line raised", "tip": f"Posted {line:g}. His last five numbers averaged {line_avg:.1f}.", "k": "warn"})
     move = (line - open_line) if open_line is not None else 0.0
     if move <= -0.5:
-        plus.append({"t": "Moved down today", "tip": f"Opened {open_line:g}, now {line:g}."})
+        badges.append({"t": "Moved down", "tip": f"Opened {open_line:g}, now {line:g}. Last-minute cushion.", "k": "good"})
     if move >= 0.5:
-        minus.append({"t": "Moved up today", "tip": f"Opened {open_line:g}, now {line:g}."})
-    if not is_home:
-        plus.append({"t": "On the road", "tip": "Road players went over 51% of the time this season, home players 47%."})
-    gap = (line - mid) / spread
-    if gap < 0:
-        plus.append({"t": "Line under his average", "tip": f"Posted {line:g} against a season average of {mid:.1f}."})
-    if gap >= 0.15:
-        minus.append({"t": "Line over his average", "tip": f"Posted {line:g} against a season average of {mid:.1f}."})
-    if 10 <= miss_pts < 40:
-        plus.append({"t": "Teammates out", "tip": f"About {miss_pts:.0f} points a game are missing from the lineup."})
-    if miss_pts < 5:
-        minus.append({"t": "Full lineup", "tip": "Nobody of note is out, so there are no spare shots. Overs hit 44% on fully healthy teams."})
-    return {"score": len(plus) - len(minus), "plus": plus, "minus": minus}
+        badges.append({"t": "Moved up", "tip": f"Opened {open_line:g}, now {line:g}.", "k": "warn"})
+    if mid is not None and spread:
+        gap = (line - mid) / spread
+        if gap < -0.05:
+            badges.append({"t": "Under season avg", "tip": f"Posted {line:g} against a season average of {mid:.1f}.", "k": "good"})
+        if gap >= 0.15:
+            badges.append({"t": "Over season avg", "tip": f"Posted {line:g} against a season average of {mid:.1f}.", "k": "warn"})
+    return {"cushion": _round(cushion), "move": round(move, 1), "badges": badges}
 
 
 def _lead_chances(scorers: list[tuple[float, float]]) -> list[float]:
@@ -361,12 +537,14 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
     days = {}
     for slate in sorted(by_date):
         slate_games = sorted(by_date[slate], key=lambda item: (item.get("tip_utc") or "", item["id"]))
+        matchup_board = _build_matchup_board(games, stats_by_game, players, slate)
         payload_games = {}
         eligible = []
         for game in slate_games:
             view, legs = _read_game(
                 game, props_by_game.get(game["id"], []), stats_by_game.get(game["id"], {}),
                 avail_by_game.get(game["id"], []), season, abbr, players, narratives, record,
+                matchup_board,
             )
             payload_games[game["id"]] = view
             eligible.extend(leg for leg in legs if leg["status"] == "pool")
@@ -380,7 +558,8 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
                 peg = _peg(leg, tier)
                 if peg and peg.get("dec") and peg.get("hit") is not None:
                     record[f"pick_{tier}"].add(peg["hit"], peg["dec"])
-        if graded and len(graded) == len(picks):
+        graded_main = [leg for leg in graded if _peg(leg, "main") and _peg(leg, "main").get("hit") is not None]
+        if graded_main and len(graded_main) == len(picks):
             nights.append({
                 "date": slate,
                 "legs": [
@@ -390,10 +569,10 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
                         "safer": (_peg(leg, "safer") or {}).get("line"),
                         "safer_hit": (_peg(leg, "safer") or {}).get("hit"),
                     }
-                    for leg in graded
+                    for leg in graded_main
                 ],
-                "main_hit": sum(bool(_peg(leg, "main")["hit"]) for leg in graded),
-                "n": len(graded),
+                "main_hit": sum(bool(_peg(leg, "main")["hit"]) for leg in graded_main),
+                "n": len(graded_main),
             })
         days[slate] = {
             "picks": [_pick_ref(leg) for leg in picks],
@@ -489,7 +668,7 @@ def _script(game, season: _Season, abbr) -> dict:
     return out
 
 
-def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, narratives, record):
+def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, narratives, record, matchup_board=None):
     final = game["status"] == "final"
     home = abbr.get(game["home_id"], "")
     away = abbr.get(game["away_id"], "")
@@ -506,10 +685,8 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
 
     view = {"script": script, "teams": {}, "legs": []}
     legs = []
+    team_meta = {}
     for team_id in (game["away_id"], game["home_id"]):
-        opp_id = game["home_id"] if team_id == game["away_id"] else game["away_id"]
-        team = abbr.get(team_id, "")
-        opp = abbr.get(opp_id, "")
         regs = _regulars(season, team_id)
         if final:
             out_ids = [player_id for player_id in regs if player_id not in played_now]
@@ -532,6 +709,19 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
         rest = None
         if team_id in season.last_date:
             rest = (_date.fromisoformat(game["slate_date"]) - _date.fromisoformat(season.last_date[team_id])).days
+        team_meta[team_id] = {
+            "regs": regs, "active": active, "outs": outs, "miss_pts": miss_pts,
+            "rest": rest, "risk_ids": risk_ids,
+        }
+
+    for team_id in (game["away_id"], game["home_id"]):
+        opp_id = game["home_id"] if team_id == game["away_id"] else game["away_id"]
+        team = abbr.get(team_id, "")
+        opp = abbr.get(opp_id, "")
+        meta = team_meta[team_id]
+        regs, active, outs = meta["regs"], meta["active"], meta["outs"]
+        miss_pts, rest, risk_ids = meta["miss_pts"], meta["rest"], meta["risk_ids"]
+        opp_miss = team_meta[opp_id]["miss_pts"]
         fav_by = None
         if script.get("spread") is not None:
             fav_by = script["spread"] if script.get("fav") == team else -script["spread"] if script.get("fav") else 0.0
@@ -556,19 +746,22 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                 for row in rows
                 if row["team_id"] == team_id and season.team_load.get((row["game_id"], row["team_id"]))
             ]
+            share = _mean(shares)
+            share5 = _mean(shares[-5:]) if len(shares) >= 5 else None
             candidates.append({
                 "id": player_id, "name": name, "line": pts_line, "mean": _mean(pts_vals), "sd": _sd(pts_vals),
                 "led": _top_share(season, rows[-20:], "pts")[1], "games": len(rows),
-                "share": _mean(shares), "share5": _mean(shares[-5:]) if len(shares) >= 5 else None,
+                "share": share, "share5": share5,
             })
             if len(rows) < MIN_GAMES:
                 continue
             for code in CODES:
+                matchup = _matchup_edges(matchup_board or {}, opp_id, code, person.get("position"))
                 leg = _leg(
                     game, player_id, name, team, opp, code, rows, minutes, main.get(code),
                     by_player.get(player_id, []), rank.get((player_id, code)), season, final, box,
-                    outs, miss_pts, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives, record,
-                    team_id == game["away_id"],
+                    outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id,
+                    narratives, record, team_id == game["away_id"], matchup, share, share5,
                 )
                 if leg:
                     team_legs.append(leg)
@@ -577,8 +770,8 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
         for leg in team_legs:
             row = field.get(leg["id"])
             leg["lead_p"] = row["p"] if row else None
-            leg["share"] = row.get("share") if row else None
-            leg["share5"] = row.get("share5") if row else None
+            leg["share"] = row.get("share") if row else leg.get("share")
+            leg["share5"] = row.get("share5") if row else leg.get("share5")
         _lock_equity(team_legs)
         if final:
             for leg in team_legs:
@@ -592,7 +785,11 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             "carry": carry,
         }
         shown = list(team_legs)
-        shown.sort(key=lambda leg: (0 if leg["status"] == "pool" else 1, -_pick_score(leg), -(leg["line"] or 0)))
+        shown.sort(key=lambda leg: (
+            0 if leg["status"] == "pool" else 1,
+            -_pick_score(leg),
+            -(leg.get("mean") or 0),
+        ))
         legs.extend(shown)
     view["legs"] = legs
     return view, legs
@@ -615,7 +812,8 @@ def _top_share(season: _Season, rows, code: str):
 
 
 def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, rank, season, final, box,
-         outs, miss_pts, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives, record, is_away):
+         outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives,
+         record, is_away, matchup, share, share5):
     vals = [value(row, code) for row in rows]
     count = len(vals)
     mid = _mean(vals)
@@ -623,6 +821,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     if not spread or not mid:
         return None
     min_mean = _mean(minutes)
+    min_sd = _sd(minutes)
     role = bool(rank and rank <= ROLE_RANK and min_mean >= ROLE_MINUTES)
     line = main.get("line_num") if main else None
     raw_ladder = [
@@ -630,8 +829,9 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         for prop in props
         if prop["code"] == LADDER[code] and prop["line_num"] is not None and prop.get("price_a")
     ]
-    if final and (line is None or len(raw_ladder) < 2):
-        if not role or line is None:
+    # Graded nights still need a posted line to score the over; open nights do not.
+    if final and line is None:
+        if not role:
             return None
     median = statistics.median(vals)
     ladder = clean_ladder(raw_ladder, line if line is not None else median) if raw_ladder else []
@@ -669,15 +869,21 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
                 record["raised"].add(hit, best[2])
             if role and not raised and code not in PICK_CODES:
                 record["boards"].add(hit, best[2])
-    if not role and not (
-        rank and rank <= MAP_RANK and min_mean >= MAP_MINUTES and line is not None and len(ladder) >= 2
-    ):
+    map_ok = bool(
+        rank and rank <= MAP_RANK and min_mean >= MAP_MINUTES
+        and (line is not None or role)
+    )
+    if not role and not map_ok:
         return None
 
     open_line = _to_float(main.get("line_open")) if main else None
-    setup = _setup(line, line_avg, spread, open_line, mid, not is_away, miss_pts) if line is not None else None
-    points = setup["score"] if setup else 0
-    pegs, play = _pegs(code, line, ladder, vals, points, act)
+    h2h_mean, h2h_n = _h2h_mean(rows, opp_id, code)
+    setup = _edge(
+        miss_pts, opp_miss, matchup, min_mean, min_sd, share, share5, h2h_mean, h2h_n, mid, spread,
+    )
+    juice = _juice(line, line_avg, spread, open_line, mid, median)
+    points = setup["score"]
+    pegs, play = _pegs(code, line, ladder, vals, points, act, median)
 
     heat = (_mean(vals[-5:]) - mid) / spread
     top3, top1 = _top_share(season, rows[-20:], code)
@@ -690,11 +896,14 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     else:
         grade = "Swing"
 
+    # Predictive mark: posted line when present, else a half-line under his median.
+    mark = line if line is not None else max(0.5, math.floor(median) - 0.5)
+    clear_mark = sum(item > mark for item in vals) / count
+    p_pred = round(clear_mark, 4)
+
     why_not = []
-    if line is None:
-        why_not.append("Waiting on the main line")
-    elif points < SETUP_MIN:
-        why_not.append(f"Setup score {points:+d}. A pick needs {SETUP_MIN:+d} or better")
+    if points < SETUP_MIN:
+        why_not.append(f"Edge score {points:+d}. A pick needs {SETUP_MIN:+d} or better")
     if player_id in risk_ids:
         why_not.append("Listed as questionable")
     if not role:
@@ -704,7 +913,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     if code not in PICK_CODES:
         why_not.append("Picks are scoring lines. Rebound and assist lines are here for the map")
     status = "pool" if (
-        role and line is not None and points >= SETUP_MIN and player_id not in risk_ids
+        role and points >= SETUP_MIN and player_id not in risk_ids
         and grade != "Swing" and code in PICK_CODES
     ) else "watch"
     floor_ok = bool(
@@ -713,7 +922,6 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     )
 
     rung_out = None
-    score = -1.0
     if best:
         rung, price, dec, clears = best
         fair = (clears + 1) / (count + 2)
@@ -725,17 +933,14 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
             "fair": round(fair, 3), "implied": round(implied, 3), "edge": round(fair - implied, 3),
             "tier": "bedrock" if clears == count else "ninety",
         }
-        # Rank by the chance it lands, blending the book's price with his season
-        # record the way Benter blended a model with the public odds. Weights were
-        # fit on the Nov 16 to Dec 7 ladders; refit when the sample has doubled.
         rung_out["est"] = round(_blend(implied, fair), 3)
     main_peg = pegs[play["main"]] if play["main"] is not None else None
-    if main_peg:
-        score = main_peg["est"]
+    # Rank by predictive clear rate at the mark — never by book price.
+    score = p_pred
 
     tags = []
     if heat >= 0.5:
-        tags.append({"t": "Hot last 5", "k": "info", "tip": f"Last five average {_mean(vals[-5:]):.1f} against {mid:.1f} on the season. A hot run did not move the over rate either way; a raised line did."})
+        tags.append({"t": "Hot last 5", "k": "info", "tip": f"Last five average {_mean(vals[-5:]):.1f} against {mid:.1f} on the season. Shown for context; it does not move the pick."})
     elif heat <= -0.5:
         tags.append({"t": "Cool last 5", "k": "info", "tip": f"Last five average {_mean(vals[-5:]):.1f} against {mid:.1f} on the season."})
     big_outs = [item for item in outs if item["pts"] >= 12]
@@ -772,25 +977,29 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         opp_ratio = round(_mean([item[code] for item in allowed]) / league_allowed[code], 3)
     star_ratio = round(_mean(season.star_ratio[opp_id]), 3) if len(season.star_ratio[opp_id]) >= 6 else None
 
+    floors = {
+        "f100": _floor_level(vals, 1.0), "f90": _floor_level(vals, 0.9),
+        "f80": _floor_level(vals, 0.8), "f70": _floor_level(vals, 0.7),
+    }
     leg = {
         "id": player_id, "name": name, "team": team, "opp": opp, "game": game["id"],
         "code": code, "label": LABEL[code], "short": SHORT[code],
         "status": status, "role": role, "grade": grade, "why_not": why_not,
-        "line": line, "open": open_line,
-        "setup": setup, "pegs": pegs, "play": play,
-        "p_over": main_peg["est"] if main_peg else None, "floor_ok": floor_ok,
+        "line": line, "open": open_line, "mark": mark,
+        "setup": setup, "juice": juice, "pegs": pegs, "play": play,
+        "p_over": main_peg["est"] if main_peg else None, "p_pred": p_pred, "floor_ok": floor_ok,
         "line_avg": _round(line_avg), "shift": round(shift, 2),
         "n": count, "mean": _round(mid), "median": _round(median), "sd": _round(spread),
         "cv": round(cv, 2), "skew": round(_skew(vals), 2), "low": min(vals), "q10": _round(q10),
-        "floors": {
-            "f100": _floor_level(vals, 1.0), "f90": _floor_level(vals, 0.9),
-            "f80": _floor_level(vals, 0.8), "f70": _floor_level(vals, 0.7),
-        },
+        "floors": floors,
         "rank": rank, "top3": _round(top3, 2), "top1": _round(top1, 2), "min": _round(min_mean),
-        "min_sd": _round(_sd(minutes)), "heat": round(heat, 2), "l5": _round(_mean(vals[-5:])),
+        "min_sd": _round(min_sd), "heat": round(heat, 2), "l5": _round(_mean(vals[-5:])),
         "rung": rung_out, "score": round(score, 4),
         "vals": vals[-25:], "tags": tags, "splits": splits,
         "opp_ratio": opp_ratio, "star_ratio": star_ratio, "fav_by": fav_by,
+        "matchup": matchup if matchup and matchup.get("rank") else None,
+        "share": _round(share, 3), "share5": _round(share5, 3),
+        "h2h_mean": _round(h2h_mean), "h2h_n": h2h_n,
     }
     if final:
         leg["act"] = act
@@ -804,26 +1013,28 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
                 record["grade_star" if grade == "Star" else "grade_core"].add(rung_out["hit"], rung_out["dec"])
                 if script.get("risk"):
                     record[f"script_{script['risk']}"].add(rung_out["hit"], rung_out["dec"])
-        if role and main_peg and main_peg.get("dec"):
-            record["setup"][max(-2, min(5, points))].add(main_peg["hit"], main_peg["dec"])
+        if role and main_peg and main_peg.get("hit") is not None and (main_peg.get("dec") or line is not None):
+            dec = main_peg.get("dec") or 1.91
+            record["setup"][max(-3, min(8, points))].add(main_peg["hit"], dec)
     return leg
 
 
-def _pegs(code, line, ladder, vals, points, act):
+def _pegs(code, line, ladder, vals, points, act, median=None):
     """Every rung with the main line in its place, plus which rungs to play.
 
     The rung one whole number above a half-point line is the over itself, so its
-    price is the over price. Without a posted ladder the rungs are laid out at the
-    usual spacing and carry his history but no price.
+    price is the over price. Without a posted line the board still lays out
+    history around his median so Shine can rank before books post.
     """
     count = len(vals)
     ten = vals[-10:]
-    over_at = math.floor(line) + 1 if line is not None else None
+    proj = line if line is not None else median
+    over_at = math.floor(proj) + 1 if proj is not None else None
     rungs = list(ladder)
-    if len(rungs) < 3 and line is not None:
+    if len(rungs) < 3 and proj is not None:
         step = 5 if code in PICK_CODES else 2
-        base = math.floor(line / step) * step
-        have = {rung for rung, _ in rungs} | {over_at}
+        base = math.floor(proj / step) * step
+        have = {rung for rung, _ in rungs} | ({over_at} if over_at is not None else set())
         rungs += [
             (float(base + step * offset), None)
             for offset in (-2, -1, 0, 1, 2, 3)
@@ -838,11 +1049,18 @@ def _pegs(code, line, ladder, vals, points, act):
         if dec and dec > 16 and rung != over_at:
             continue
         is_main = rung == over_at
-        implied = (1 / dec) if dec else (OVER_PRICE if is_main else None)
+        history = (clears + 1) / (count + 2)
+        if dec:
+            implied = 1 / dec
+            est = round(_chance(implied, history, points), 3)
+        elif is_main or line is None:
+            est = round(history, 3)
+        else:
+            est = None
         peg = {
             "line": rung, "main": is_main, "price": price, "dec": round(dec, 3) if dec else None,
             "k": clears, "k10": sum(item >= rung for item in ten),
-            "est": round(_chance(implied, (clears + 1) / (count + 2), points), 3) if implied else None,
+            "est": est,
         }
         if act is not None:
             peg["hit"] = act >= rung
@@ -853,15 +1071,18 @@ def _pegs(code, line, ladder, vals, points, act):
             play["main"] = index
     if play["main"] is not None:
         at = play["main"]
-        if at > 0 and pegs[at - 1]["dec"]:
+        if at > 0:
             play["down"] = at - 1
         for index in range(at - 1, -1, -1):
             peg = pegs[index]
-            if peg["dec"] and peg["dec"] >= PRICE_LOW and peg["k"] / count >= SAFER_CLEAR:
+            # Safer can be history-only before prices post.
+            if peg["k"] / count >= SAFER_CLEAR and (peg["dec"] is None or peg["dec"] >= PRICE_LOW):
                 play["safer"] = index
                 break
-        if at + 1 < len(pegs) and pegs[at + 1]["dec"] and pegs[at + 1]["dec"] <= REACH_MAX:
-            play["reach"] = at + 1
+        if at + 1 < len(pegs):
+            nxt = pegs[at + 1]
+            if nxt["dec"] is None or nxt["dec"] <= REACH_MAX:
+                play["reach"] = at + 1
     return pegs, play
 
 
@@ -894,21 +1115,21 @@ def _clear_fav_lead(leg: dict) -> bool:
     return (leg.get("fav_by") or 0) > 0 and (leg.get("lead_p") or 0) >= EQUITY_CLEAR
 
 
-def _setup_ready(leg: dict) -> bool:
-    """Role, scoring line, and availability already cleared; only setup was soft."""
-    if not leg.get("role") or leg.get("line") is None:
+def _edge_ready(leg: dict) -> bool:
+    """Role and availability already cleared; only predictive edge was soft."""
+    if not leg.get("role"):
         return False
     if leg.get("grade") == "Swing" or leg.get("code") not in PICK_CODES:
         return False
     whys = leg.get("why_not") or []
-    return all("Setup score" in why for why in whys)
+    return bool(whys) and all("Edge score" in why for why in whys)
 
 
 def _lock_equity(legs: list[dict]) -> None:
     """Keep the pool on the winning side's lead and support scorers.
 
-    A clear favorite lead with setup +2 can still qualify; everyone else needs
-    the usual setup floor plus the equity gate.
+    A clear favorite lead with edge +3 can still qualify; everyone else needs
+    the usual edge floor plus the equity gate. Posted lines are not required.
     """
     for leg in legs:
         setup = (leg.get("setup") or {}).get("score") or 0
@@ -916,7 +1137,7 @@ def _lock_equity(legs: list[dict]) -> None:
             leg["status"] == "watch"
             and _clear_fav_lead(leg)
             and setup >= SETUP_CLEAR_LEAD
-            and _setup_ready(leg)
+            and _edge_ready(leg)
         ):
             leg["status"] = "pool"
             leg["why_not"] = []
@@ -929,9 +1150,11 @@ def _lock_equity(legs: list[dict]) -> None:
 
 
 def _pick_score(leg: dict) -> float:
-    """Main-line chance, tilted toward lead scorers on the favorite."""
+    """Predictive clear rate + edge + lead equity. Book price never enters."""
+    edge = (leg.get("setup") or {}).get("score") or 0
     return (
-        leg["score"]
+        (leg.get("p_pred") if leg.get("p_pred") is not None else leg.get("score") or 0.0)
+        + EDGE_RANK_BONUS * edge
         + LEAD_RANK_BONUS * (leg.get("lead_p") or 0.0)
         + (FAV_RANK_BONUS if (leg.get("fav_by") or 0) > 0 else 0.0)
     )
@@ -1020,10 +1243,10 @@ def _carry(candidates, season: _Season, team_id, team, final, box, regs):
 
 
 def _pick(eligible: list[dict]) -> list[dict]:
-    """Best chance at the main line, tilted to lead equity; one leg a player, two a game."""
+    """Best predictive edge tonight, tilted to lead equity; one leg a player, two a game."""
     ordered = sorted(
         eligible,
-        key=lambda leg: (-_pick_score(leg), -leg["setup"]["score"], leg["name"]),
+        key=lambda leg: (-_pick_score(leg), -((leg.get("setup") or {}).get("score") or 0), leg["name"]),
     )
     seen = set()
     per_game = defaultdict(int)
@@ -1050,8 +1273,11 @@ def _absorb(game, props, box, season: _Season, abbr) -> None:
     for player_id, row in box.items():
         if (row.get("seconds") or 0) <= 0:
             continue
+        team_id = row.get("team_id")
+        opp_id = game["away_id"] if team_id == game["home_id"] else game["home_id"]
         item = {
-            "game_id": game_id, "player_id": player_id, "team_id": row.get("team_id"),
+            "game_id": game_id, "player_id": player_id, "team_id": team_id,
+            "opp_id": opp_id, "home_id": game["home_id"], "away_id": game["away_id"],
             "pts": row.get("pts") or 0, "reb": row.get("reb") or 0, "ast": row.get("ast") or 0,
             "min": (row.get("seconds") or 0) / 60.0, "date": game["slate_date"],
             "load": (row.get("fga") or 0) + 0.44 * (row.get("fta") or 0) + (row.get("tov") or 0),
@@ -1159,8 +1385,9 @@ def _record_out(record: dict, nights: list[dict], season: _Season) -> dict:
             "clear": CLEAR_FLOOR, "price_low": PRICE_LOW, "price_high": PRICE_HIGH,
             "raised_sd": RAISED_SD, "picks": PICKS, "per_game": PER_GAME, "blowout": BLOWOUT,
             "setup_min": SETUP_MIN, "setup_clear_lead": SETUP_CLEAR_LEAD,
-            "safer_clear": SAFER_CLEAR,
+            "setup_hot": SETUP_HOT, "safer_clear": SAFER_CLEAR,
             "equity_fav": EQUITY_FAV, "equity_toss": EQUITY_TOSS, "equity_clear": EQUITY_CLEAR,
+            "predictive": True,
         },
         "picks": {tier: record[f"pick_{tier}"].out() for tier in ("main", "down", "safer", "reach")},
         "shine": {tier: record[f"shine_{tier}"].out() for tier in ("main", "down", "safer", "reach")},

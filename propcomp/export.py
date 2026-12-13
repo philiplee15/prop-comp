@@ -873,9 +873,9 @@ def static_anchor(day: dict | None) -> str:
     picks = [legs[key] for ref in day.get("picks") or [] if (key := (ref["game"], ref["id"], ref["code"])) in legs]
     parts = ['<div class="card-block"><h3>Shine picks</h3>']
     parts.append(
-        '<p class="card-note">A top-three scorer on his team whose number is low for tonight: under his recent lines, '
-        "moved down, on the road, under his average, or teammates out. Ranked by the chance of going over the line. "
-        "Safer is a rung under the line he has cleared in 80% of his games; reach is the next rung up. "
+        '<p class="card-note">A top-three scorer on the favored side with real predictive edge tonight: '
+        "teammate vacancy, opponent allowance by position, pace, locked minutes, usage, and H2H — not a soft posted line. "
+        "Ranked by season clear rate at the mark plus ball equity. Posted lines only add cushion and safer/reach rungs. "
         "One leg per player, two per game, five at most.</p>"
     )
 

@@ -13,21 +13,21 @@ The interactive board loads one slate at a time, plus a precomputed season map. 
 
 ## Shine picks
 
-The top of the Board answers one question: who on the side expected to win is most likely to beat his number tonight. The engine is `propcomp/anchor.py`. It picks the over on the main line, and shows a safer rung under the line and a reach rung over it beside each pick.
+The top of the Board answers one question: who on the side expected to win is most likely to produce tonight. The engine is `propcomp/anchor.py`. Picks are ranked from predictive edge alone; posted sportsbook lines are juice (cushion, safer/reach) after the fact — Shine does not wait on lines and does not rank by book price.
 
 A leg is picked when all of these hold:
 
 - **Role.** Top three on his team in that stat among players active tonight, 28+ minutes, 10+ games, and top three in at least half of them.
-- **Scoring line.** Points, PRA, points + rebounds, or points + assists.
-- **Favored side and ball equity.** On a spread of 3 or more, the player must be on the favorite with at least a 22% chance to lead that team in scoring (the lead or the clear support). On a coin flip either side needs 30%. Underdogs are skipped. A clear favorite lead (50%+) can clear the pool at setup +2.
-- **Setup score of +3 or better** (or +2 for that clear favorite lead). One point for each of: the line is under his last five posted numbers, it moved down half a point or more from the open, he is on the road, the line is under his season average, teammates worth 10 to 40 points a game are out. One point off for each of: the line was raised above his last five numbers, it moved up from the open, it sits well over his average, the lineup is at full strength.
+- **Scoring market.** Points, PRA, points + rebounds, or points + assists.
+- **Favored side and ball equity.** On a spread of 3 or more, the player must be on the favorite with at least a 22% chance to lead that team in scoring (the lead or the clear support). On a coin flip either side needs 30%. Underdogs are skipped. A clear favorite lead (50%+) can clear the pool at edge +3.
+- **Predictive edge of +4 or better** (or +3 for that clear favorite lead). Weighted signals only: teammate vacancy, opponent allowance by position, pace, locked minutes, usage, opponent absences, and H2H production. Full lineup and tough matchups subtract. Road/home and “line looks soft” checks are not part of the edge score.
 - **Available.** Not tagged questionable or day-to-day.
 
-Qualifying legs are ranked by the estimated chance of going over (book price, season record, and setup score in log-odds), then tilted toward higher lead share on the favorite. Then one per player, two per game, five a night. A hot or cold last five is shown and does not move the pick; it did not move the over rate.
+Qualifying legs are ranked by season clear rate at the mark (posted line when present, otherwise a median-based mark), plus edge and lead share on the favorite. Book price never enters the ranking. Then one per player, two per game, five a night. A hot or cold last five is shown and does not move the pick.
 
-Each pick lists three ways to play it:
+When a line is posted, each pick also lists juice and three ways to play it:
 
-- **The line.** The over at the posted number.
+- **The line.** The over at the posted number (with cushion badges when the median sits well above it, or when it moved down from the open).
 - **Safer.** The highest rung under the line that he has cleared in 80% of his games and that still pays 1.08x or more. When there is none, the rung one step down is shown.
 - **Reach.** The next rung over the line, when it pays 3.5x or less.
 
@@ -59,7 +59,7 @@ Read it with these limits in mind:
 - Main lines are priced well. Across every equity leg the over is break-even. The gain in the table comes from the nightly top five, which is 93 legs after the favored-side filter (was 127 before it).
 - Winning nights went from 17 of 29 to 19 of 30 under the equity gate. Soft underdog role players are gone; the sample is thinner and the down/safer cushions are smaller than before.
 - The checks and the blend were chosen on this same season. The true edge is smaller than the table and may be zero.
-- The setup score separates the ends, not the middle: +2 went over 54% of the time and +3 went over 52%. It is most useful for what to avoid. Overs at zero or lower lose badly at every rung.
+- The old equal-weight line checklist inflated setup scores (a soft +5 was easy and not predictive). Edge is now rarer and weighted toward vacancy and matchup; treat +5 as a strong glance signal, not a checklist total.
 - Legs on the same night and the same game move together. A night can lose several at once.
 - Until Dec 8 a sync that ran after tip-off overwrote that game's alternate ladder. The ladders for 90 games were rebuilt from the stored price history, at the last price captured before tip. For those games the rungs are the ones still moving in the last two captures, which matched 98% of the rungs on ladders that were never lost.
 - The lead chances are calibrated: players given 60 to 75% led 65% of the time, and players given 15 to 30% led 19%. Lead chance alone does not make an over; it is used with the favored-side filter to keep picks on the players who actually get the ball.

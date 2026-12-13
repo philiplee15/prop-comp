@@ -909,6 +909,24 @@ svg.chart.share-chart {
 .pill.story { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
 .pill.info { color: var(--muted); }
 .pill.solid { background: var(--surface-3); color: var(--ink); border-color: transparent; }
+.pill.solid.setup-pill.good {
+  background: color-mix(in srgb, var(--good) 22%, var(--surface-3));
+  color: var(--good);
+  border: 1px solid color-mix(in srgb, var(--good) 55%, transparent);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.pill.solid.setup-pill.hot {
+  background: var(--good);
+  color: #fff;
+  border-color: transparent;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  font-size: 13px;
+  padding: 4px 10px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--good) 35%, transparent), 0 6px 16px color-mix(in srgb, var(--good) 28%, transparent);
+}
+.pick-leg .chance.juice { color: var(--good); font-weight: 800; }
 
 .spark { display: flex; align-items: flex-end; gap: 2px; height: 34px; }
 .spark i { flex: 1 1 0; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--good); opacity: 0.9; }
@@ -1027,7 +1045,15 @@ svg.chart.share-chart {
 .pick-dot { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%; background: var(--glow); color: #fff; font-size: 10px; font-style: normal; font-weight: 800; vertical-align: 1px; }
 .map-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .map-meta i { font-style: normal; font-weight: 700; }
-.map-meta .setup.good { color: var(--good); }
+.map-meta .setup.good { color: var(--good); font-weight: 800; }
+.map-meta .setup.hot {
+  color: #fff;
+  background: var(--good);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
 .map-meta .setup.bad { color: var(--bad); }
 .map-meta .right { color: var(--good); }
 .map-meta .wrong { color: var(--bad); }
