@@ -79,6 +79,11 @@ ALGO = {
             "rule": "Hard block if ≥ 15% of season games are catastrophic (< 35% of milestone) on volume markets, or if the single worst L5 is that bad and season clear < 88%.",
         },
         {
+            "id": "truncated",
+            "title": "Injury / exit truncations",
+            "rule": "Drop prior games where a locked-minute player is yanked early (<24 min or <55% of his mean) from season floors, minutes SD, H2H, and streaks. Mid-game ankle sprains (Franz vs PHI) are noise, not script — do not treat them like blowout sits.",
+        },
+        {
             "id": "absence",
             "title": "Absence × role absorb",
             "rule": "When usage stars are Out or Day-To-Day, only established cores get a boost — and only if their with/without split shows a real absorb (sample ≥ 2). Fringe players do not inherit the vacancy.",
@@ -215,10 +220,35 @@ SYN_GAMES = 8
 PACE_SOFT_RANK = 10
 PACE_GRIND_RANK_FROM = 26  # bottom-5 of 30: hard grind risk for volume floors
 GRIND_EARLY_MIN = 2  # need f80 at least +2 over the rung when pace is dead + non-fav
+TRUNC_MINUTES = 24.0  # absolute early-exit floor for locked-minute players
+TRUNC_MEAN_SHARE = 0.55  # or below this share of the player's own mean minutes
 
 
 def value(row: dict, code: str) -> float:
     return sum((row.get(field) or 0) for field in FIELDS[code])
+
+
+def _usable_rows(rows: list[dict]) -> list[dict]:
+    """Drop injury/ejection truncations so one ankle sprain does not tax floors.
+
+    Locked-minute players who suddenly play <24 min (or <55% of their mean) are
+    almost never a planned blowout sit in our sample — they are mid-game exits.
+    Those nights stay out of clear/f80/minutes SD/H2H/streaks.
+    """
+    played = [r for r in rows if (r.get("seconds") or 0) > 0]
+    if len(played) < 4:
+        return played
+    means = [(r.get("seconds") or 0) / 60.0 for r in played]
+    mean_min = statistics.mean(means)
+    if mean_min < MINUTE_STREAK_FLOOR:
+        return played
+    keep = []
+    for row, minutes in zip(played, means):
+        if minutes < TRUNC_MINUTES or minutes < mean_min * TRUNC_MEAN_SHARE:
+            continue
+        keep.append(row)
+    # Never empty the sample — fall back if the filter is too aggressive.
+    return keep if len(keep) >= MIN_GAMES else played
 
 
 def _h2h_rows(rows: list[dict], opp_id: str) -> list[dict]:
@@ -1157,7 +1187,8 @@ def _game_challenge(
         pid = prop["player_id"]
         if pid in risk or pid in out:
             continue
-        rows = [r for r in hist.get(pid, []) if r["slate_date"] < slate]
+        raw_rows = [r for r in hist.get(pid, []) if r["slate_date"] < slate]
+        rows = _usable_rows(raw_rows)
         if len(rows) < MIN_GAMES:
             continue
         person = players.get(pid) or {}
