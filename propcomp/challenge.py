@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import statistics
 from collections import defaultdict
+from datetime import date as _date
 from itertools import combinations
 
 # --- Tunable gates (approve / revise these) ---------------------------------
@@ -105,8 +106,13 @@ ALGO = {
         },
         {
             "id": "heavy_dog",
-            "title": "Heavy underdog filter",
-            "rule": "Teams unfavored by ≥7 points are blocked. Blowout scripts suppress minutes and counting stats on the dog.",
+            "title": "Underdog / script filter",
+            "rule": "All markets: block sides unfavored by ≥7. Volume/combo floors (PTS/PRA/P+R/P+A/R+A) also block at ≥4 points unfavored — dog scripts crush minutes (Markkanen 20+ PRA on DEN −5.5). On a dog or toss-up, volume floors further require role #1 (lead option), not a #2/#3 support.",
+        },
+        {
+            "id": "rust",
+            "title": "Layoff / rust return",
+            "rule": "After a gap of ≥12 days between prior games, block volume/combo floors until the player has three usable games back. One heater after a long absence is not a Challenge floor.",
         },
         {
             "id": "allowance",
@@ -209,6 +215,9 @@ H2H_SLIM_MARGIN = 1.0
 H2H_SLIM_CUSHION = 6.0
 PERIPH_EDGE = 0.5  # mean gap reb vs ast before combo preference kicks in
 HEAVY_DOG = 7.0
+# Volume/combo floors die on dog scripts (Markkanen 20+ PRA @ DEN -5.5 → 20 min, 8 PRA).
+# Block counting props once the side is unfavored by this much — tighter than HEAVY_DOG.
+DOG_VOLUME = 4.0
 ALLOW_SOFT_RANK = 10   # top-N softest defenses (1 = most generous)
 ALLOW_TOUGH_RANK_FROM = 21  # 21–30 treated as tough
 MINUTE_STREAK_FLOOR = 28.0
@@ -222,6 +231,10 @@ PACE_GRIND_RANK_FROM = 26  # bottom-5 of 30: hard grind risk for volume floors
 GRIND_EARLY_MIN = 2  # need f80 at least +2 over the rung when pace is dead + non-fav
 TRUNC_MINUTES = 24.0  # absolute early-exit floor for locked-minute players
 TRUNC_MEAN_SHARE = 0.55  # or below this share of the player's own mean minutes
+# Return-from-absence: a single hot night after a long layoff is not a floor yet
+# (Markkanen 34d out → one 29 PRA → ticketed 20+ next game → 20 min dud).
+LAYOFF_DAYS = 12
+LAYOFF_RETURN_GAMES = 3
 
 
 def value(row: dict, code: str) -> float:
@@ -249,6 +262,34 @@ def _usable_rows(rows: list[dict]) -> list[dict]:
         keep.append(row)
     # Never empty the sample — fall back if the filter is too aggressive.
     return keep if len(keep) >= MIN_GAMES else played
+
+
+def _layoff_info(rows: list[dict], slate: str) -> dict:
+    """Largest recent absence and how many usable games have been played since."""
+    dates = sorted({r.get("slate_date") for r in rows if r.get("slate_date") and r["slate_date"] < slate})
+    if len(dates) < 2:
+        last = dates[-1] if dates else None
+        gap = None
+        if last:
+            gap = (_date.fromisoformat(slate) - _date.fromisoformat(last)).days
+        return {
+            "gap_days": gap or 0,
+            "games_since": len(dates),
+            "last": last,
+        }
+    biggest = 0
+    gap_end = None
+    for prev, nxt in zip(dates, dates[1:]):
+        gap = (_date.fromisoformat(nxt) - _date.fromisoformat(prev)).days
+        if gap > biggest:
+            biggest = gap
+            gap_end = nxt
+    # Also count idle time into tonight if he has not played recently.
+    tail_gap = (_date.fromisoformat(slate) - _date.fromisoformat(dates[-1])).days
+    if tail_gap > biggest:
+        return {"gap_days": tail_gap, "games_since": 0, "last": dates[-1]}
+    games_since = sum(1 for d in dates if gap_end and d >= gap_end)
+    return {"gap_days": biggest, "games_since": games_since, "last": dates[-1]}
 
 
 def _h2h_rows(rows: list[dict], opp_id: str) -> list[dict]:
@@ -811,10 +852,32 @@ def _blocked(
     fav_by: float | None = None,
     road: dict | None = None,
     matchup: dict | None = None,
+    layoff: dict | None = None,
 ) -> list[str]:
     why = []
     if fav_by is not None and fav_by <= -HEAVY_DOG:
         why.append(f"heavy underdog ({fav_by:+.1f}); need spread softer than -{HEAVY_DOG:g}")
+    # Counting props of every kind lose to dog scripts and rust — not just PTS/PRA.
+    counting = code in VOLUME | {"ra", "reb", "ast"}
+    if counting and fav_by is not None and fav_by <= -DOG_VOLUME:
+        why.append(
+            f"dog volume ({fav_by:+.1f}); counting floors need closer than -{DOG_VOLUME:g} "
+            f"(minutes die on dog scripts)"
+        )
+    if counting and fav_by is not None and fav_by <= 0 and role is not None and role > 1:
+        why.append(
+            f"role #{role} on dog/toss — counting floors need the lead option (#1) when not favored"
+        )
+    if (
+        counting
+        and layoff
+        and (layoff.get("gap_days") or 0) >= LAYOFF_DAYS
+        and (layoff.get("games_since") or 0) < LAYOFF_RETURN_GAMES
+    ):
+        why.append(
+            f"rust: {layoff['gap_days']}d layoff, only {layoff['games_since']} game(s) back "
+            f"(need {LAYOFF_RETURN_GAMES})"
+        )
     if minutes < MIN_MINUTES:
         why.append(f"minutes {minutes:.1f} < {MIN_MINUTES:g}")
     if role is None or role > ROLE_RANK:
@@ -911,7 +974,7 @@ def _score(
         + shape["clear10"] * 0.35
         + min(shape["cushion"], 15) / 2
         + max(early, 0) * 1.15
-        + (0.55 if is_fav else 0.0)
+        + (0.9 if is_fav else -0.7)  # favorite-side floors are the Challenge default
         + (0.4 if minutes >= 32 else 0.0)
         + (0.35 if min_sd <= 3.5 else 0.0)
         + (0.35 if code in ("pra", "pr", "pa", "ra") else 0.0)
@@ -919,8 +982,8 @@ def _score(
     )
     if low_total and code == "pts" and shape["cushion"] < 5:
         score -= 0.35
-    if not is_fav and min_sd > 5:
-        score -= 0.45
+    if not is_fav and min_sd > 4:
+        score -= 0.55
     if shape["skew"] > 0.4 and shape["outlier_n"]:
         score -= 0.55  # right-skew lottery profile
     # Absence absorb — cores only (caller already role-gated).
@@ -1146,7 +1209,11 @@ def _game_challenge(
         notes.append(f"Out: {', '.join(names)}")
     if low_total:
         notes.append(f"Low total ({total}): prefer combo / peripheral floors over raw points.")
-    notes.append(f"Heavy dogs (≤ -{HEAVY_DOG:g}) filtered from Challenge.")
+    notes.append(
+        f"Dogs ≤ -{HEAVY_DOG:g} out entirely; volume/combo floors also block ≤ -{DOG_VOLUME:g} "
+        f"and require role #1 on any dog/toss. Rust gate: {LAYOFF_DAYS:g}+ day layoff needs "
+        f"{LAYOFF_RETURN_GAMES} games back."
+    )
 
     # Opponent profiles for each side.
     opp_home = _opp_profile(games, stats_by_game, game["home_id"], slate)
@@ -1221,9 +1288,10 @@ def _game_challenge(
         if synergy.get("partner"):
             synergy = dict(synergy)
             synergy["partner_name"] = (players.get(synergy["partner"]) or {}).get("name")
+        layoff = _layoff_info(rows, slate)
         why = _blocked(
             shape, line, code, dec, minutes, min_sd, role, h2h, periph, fav_by, road,
-            matchup,
+            matchup, layoff,
         )
         is_fav = (fav_by or 0) > 0
         early = (shape["robust_f80"] or shape["f80"] or 0) - line
@@ -1501,8 +1569,12 @@ def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> di
             safer = pegs[play["safer"]]
         if not safer or not safer.get("dec") or safer["dec"] < DEC_MIN or safer["dec"] > DEC_MAX:
             continue
-        if (leg.get("fav_by") or 0) <= -HEAVY_DOG:
+        fav_by = leg.get("fav_by") or 0
+        # Shine safer into Challenge still respects the tighter dog-volume gate.
+        if fav_by <= -HEAVY_DOG or fav_by <= -DOG_VOLUME:
             continue
+        if fav_by <= 0:
+            continue  # Challenge ticket is favorite-side first
         # Safer rung clear from season peg counts.
         n = leg.get("n") or 0
         k = safer.get("k")
