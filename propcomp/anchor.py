@@ -1217,8 +1217,9 @@ def _writeup(leg: dict, coupling: dict, matchups: dict, outs: list, opp_outs: li
     vacancy = []
     named = [item for item in (outs or []) if item.get("pts", 0) >= 12][:2]
     if named:
-        who = ", ".join(f"{item['name']} ({item['pts']:g} a night)" for item in named)
-        vacancy.append(f"{who} is out. That is spare usage, and it lands on the players still on the floor.")
+        who = " and ".join(f"{item['name']} ({item['pts']:g} a night)" for item in named)
+        verb = "is" if len(named) == 1 else "are"
+        vacancy.append(f"{who} {verb} out. That usage has to land on the players still on the floor.")
     opp_named = [item for item in (opp_outs or []) if item.get("pts", 0) >= 12][:2]
     if opp_named:
         who = ", ".join(f"{item['name']} ({item['pts']:g})" for item in opp_named)
@@ -1546,7 +1547,8 @@ def _pegs(code, line, ladder, vals, points, act, median=None):
         for index in range(at - 1, -1, -1):
             peg = pegs[index]
             # Safer can be history-only before prices post.
-            if peg["k"] / count >= SAFER_CLEAR and (peg["dec"] is None or peg["dec"] >= PRICE_LOW):
+            # Safe is the same market, one rung down, even when the price is very short.
+            if peg["k"] / count >= SAFER_CLEAR:
                 play["safer"] = index
                 break
         if at + 1 < len(pegs):
