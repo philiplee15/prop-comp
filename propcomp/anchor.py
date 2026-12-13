@@ -540,6 +540,7 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
         matchup_board = _build_matchup_board(games, stats_by_game, players, slate)
         payload_games = {}
         eligible = []
+        extra = []
         for game in slate_games:
             view, legs = _read_game(
                 game, props_by_game.get(game["id"], []), stats_by_game.get(game["id"], {}),
@@ -548,7 +549,8 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
             )
             payload_games[game["id"]] = view
             eligible.extend(leg for leg in legs if leg["status"] == "pool")
-        picks = _pick(eligible)
+            extra.extend(leg for leg in legs if leg["status"] != "pool" and _fill_ok(leg))
+        picks = _pick(eligible, extra)
         for index, leg in enumerate(picks):
             leg["status"] = "pick"
             leg["pick"] = index + 1
@@ -733,6 +735,8 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
 
         team_legs = []
         candidates = []
+        couplings = {}
+        packs = {}
         for player_id in active:
             rows = season.hist[player_id]
             minutes = [row["min"] for row in rows]
@@ -755,6 +759,11 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             })
             if len(rows) < MIN_GAMES:
                 continue
+            couplings[player_id] = _choose_market(rows)
+            packs[player_id] = {
+                code: _matchup_edges(matchup_board or {}, opp_id, code, person.get("position"))
+                for code in CODES
+            }
             for code in CODES:
                 matchup = _matchup_edges(matchup_board or {}, opp_id, code, person.get("position"))
                 leg = _leg(
@@ -772,6 +781,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             leg["lead_p"] = row["p"] if row else None
             leg["share"] = row.get("share") if row else leg.get("share")
             leg["share5"] = row.get("share5") if row else leg.get("share5")
+        _apply_coupling(team_legs, couplings, packs, outs, team_meta[opp_id]["outs"], script)
         _lock_equity(team_legs)
         if final:
             for leg in team_legs:
@@ -809,6 +819,466 @@ def _top_share(season: _Season, rows, code: str):
     if not count:
         return None, None
     return top3 / count, top1 / count
+
+
+MARKET_PARTS = {
+    "pts": ("pts",),
+    "reb": ("reb",),
+    "ast": ("ast",),
+    "pra": ("pts", "reb", "ast"),
+    "pr": ("pts", "reb"),
+    "pa": ("pts", "ast"),
+    "ra": ("reb", "ast"),
+}
+STAT_WORD = {
+    "pts": "points", "reb": "rebounds", "ast": "assists",
+    "pra": "PRA", "pr": "points and rebounds", "pa": "points and assists", "ra": "rebounds and assists",
+}
+
+
+def _pearson(xs, ys):
+    count = len(xs)
+    if count < 8:
+        return None
+    mean_x = _mean(xs)
+    mean_y = _mean(ys)
+    if mean_x is None or mean_y is None:
+        return None
+    num = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys))
+    dev_x = math.sqrt(sum((x - mean_x) ** 2 for x in xs))
+    dev_y = math.sqrt(sum((y - mean_y) ** 2 for y in ys))
+    if dev_x < 1e-6 or dev_y < 1e-6:
+        return None
+    return num / (dev_x * dev_y)
+
+
+def _ordinal(rank) -> str:
+    number = int(rank)
+    if 10 <= number % 100 <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+    return f"{number}{suffix}"
+
+
+def _volatile(part: dict) -> bool:
+    """A stat that falls through the floor often enough to sink a tight line."""
+    floor = part.get("floor") if part.get("floor") is not None else 1
+    dip = part.get("dip") or 0
+    cv = part.get("cv") or 0
+    median = part.get("median") or 0
+    if floor < 0.45 and median <= 8:
+        return True
+    return (dip >= 0.22 and floor < 0.55) or (cv >= 0.55 and floor < 0.5)
+
+
+def _rescues(pair: dict) -> list[tuple[str, str]]:
+    """(rescuer, leak) when one stat is still at its median on the nights the other dips."""
+    found = []
+    if (pair.get("cover_ab") or 0) >= 0.55:
+        found.append((pair["b"], pair["a"]))
+    if (pair.get("cover_ba") or 0) >= 0.55:
+        found.append((pair["a"], pair["b"]))
+    return found
+
+
+def _coupling(rows: list[dict]) -> dict:
+    """How points, rebounds, and assists move together on this player's nights."""
+    series = {code: [float(value(row, code)) for row in rows] for code in ("pts", "reb", "ast")}
+    count = len(rows)
+    med = {code: statistics.median(vals) for code, vals in series.items()}
+    pairs = []
+    for left, right in (("pts", "reb"), ("pts", "ast"), ("reb", "ast")):
+        corr = _pearson(series[left], series[right])
+        dips_left = [index for index, val in enumerate(series[left]) if val < med[left]]
+        dips_right = [index for index, val in enumerate(series[right]) if val < med[right]]
+        cover_right = (
+            sum(series[right][index] >= med[right] for index in dips_left) / len(dips_left)
+            if len(dips_left) >= 4 and med[right] else None
+        )
+        cover_left = (
+            sum(series[left][index] >= med[left] for index in dips_right) / len(dips_right)
+            if len(dips_right) >= 4 and med[left] else None
+        )
+        both = (cover_right or 0) >= 0.55 and (cover_left or 0) >= 0.55
+        one = (cover_right or 0) >= 0.55 or (cover_left or 0) >= 0.55
+        kind = "flat"
+        if both:
+            kind = "inverse"
+        elif one:
+            kind = "rescue"
+        elif corr is not None and corr >= 0.28:
+            kind = "stacks"
+        pairs.append({
+            "a": left, "b": right,
+            "corr": round(corr, 3) if corr is not None else None,
+            "cover_ab": round(cover_right, 3) if cover_right is not None else None,
+            "cover_ba": round(cover_left, 3) if cover_left is not None else None,
+            "kind": kind,
+        })
+    parts = {}
+    for code, vals in series.items():
+        mid = _mean(vals) or 0
+        spread = _sd(vals) or 0
+        f90 = _floor_level(vals, 0.9)
+        median = med[code]
+        parts[code] = {
+            "median": round(median, 1),
+            "mean": round(mid, 1),
+            "cv": round(spread / mid, 3) if mid else None,
+            "f90": f90,
+            "floor": round((f90 or 0) / median, 3) if median else 0,
+            "dip": round(sum(val <= 0.5 * median for val in vals) / count, 3) if median else 0,
+            "l5": round(_mean(vals[-5:]), 1) if vals else None,
+        }
+    return {"parts": parts, "pairs": pairs, "n": count}
+
+
+def _market_fit(rows: list[dict], coupling: dict) -> dict:
+    """Score each market on floor stability, compensation, and what it leaves out."""
+    series = {code: [float(value(row, code)) for row in rows] for code in ("pts", "reb", "ast")}
+    med = {code: coupling["parts"][code]["median"] for code in ("pts", "reb", "ast")}
+    fits = {}
+    for code, comps in MARKET_PARTS.items():
+        vals = [sum(series[part][index] for part in comps) for index in range(len(rows))]
+        mid = _mean(vals) or 0
+        spread = _sd(vals) or 0
+        median = statistics.median(vals) or 0
+        f80 = _floor_level(vals, 0.8) or 0
+        persist = (f80 / median) if median else 0
+        cv = (spread / mid) if mid else 1
+        inside = set(comps)
+        bonus = 0.0
+        penalty = 0.0
+        for pair in coupling["pairs"]:
+            left_in = pair["a"] in inside
+            right_in = pair["b"] in inside
+            if pair["kind"] == "stacks" and left_in and right_in and len(comps) >= 2:
+                bonus += 0.55
+            for rescuer, leak in _rescues(pair):
+                leak_volatile = _volatile(coupling["parts"][leak])
+                if rescuer in inside and leak in inside:
+                    # A true tradeoff belongs in one combo. A leak with a collapsed floor
+                    # does not get the same credit — it is what makes PA miss on a board night.
+                    bonus += 0.7 if leak_volatile else 2.3
+                elif leak in inside and rescuer not in inside:
+                    penalty += 3.1
+                elif rescuer in inside and leak not in inside and leak_volatile:
+                    bonus += 0.8
+        if median:
+            cutoff = _quantile(vals, 0.35)
+            soft = [index for index, val in enumerate(vals) if cutoff is not None and val <= cutoff]
+            if len(soft) >= 4:
+                for outside in ("pts", "reb", "ast"):
+                    if outside in inside or not med[outside]:
+                        continue
+                    covers = sum(series[outside][index] >= med[outside] for index in soft) / len(soft)
+                    if covers >= 0.55:
+                        penalty += (covers - 0.45) * 8
+        for part in comps:
+            info = coupling["parts"][part]
+            if not _volatile(info):
+                continue
+            rescues_someone = any(rescuer == part for pair in coupling["pairs"] for rescuer, _leak in _rescues(pair))
+            if rescues_someone:
+                continue
+            penalty += 3.4 if len(comps) <= 2 else 1.6
+        if code == "pra" and bonus >= 2:
+            bonus += 0.7
+        fits[code] = {
+            "score": round(persist * 6 - cv * 2.2 + bonus - penalty, 3),
+            "persist": round(persist, 3),
+            "penalty": round(penalty, 2),
+            "bonus": round(bonus, 2),
+        }
+    return fits
+
+
+def _choose_market(rows: list[dict]) -> dict:
+    """The one market whose mix matches how this player actually scores the night."""
+    coupling = _coupling(rows)
+    fits = _market_fit(rows, coupling)
+    ordered = sorted(fits, key=lambda code: (-fits[code]["score"], code != "pra"))
+    chosen = ordered[0]
+    parts = coupling["parts"]
+    def _rescuer_of(stat: str) -> bool:
+        return any(rescuer == stat for pair in coupling["pairs"] for rescuer, _leak in _rescues(pair))
+
+    # A collapsed assist floor should not ride into the headline market when P+R is close.
+    if (
+        chosen == "pra"
+        and _volatile(parts["ast"])
+        and not _rescuer_of("ast")
+        and fits["pr"]["score"] >= fits["pra"]["score"] - 2.8
+    ):
+        chosen = "pr"
+    if (
+        chosen == "pra"
+        and _volatile(parts["reb"])
+        and not _rescuer_of("reb")
+        and fits["pa"]["score"] >= fits["pra"]["score"] - 2.8
+    ):
+        chosen = "pa"
+    # Pure boards or assists only win when they are clearly safer than a combo.
+    if chosen in {"reb", "ast", "ra"}:
+        for alt in ("pra", "pr", "pa", "pts"):
+            if fits[chosen]["score"] - fits[alt]["score"] <= 1.35:
+                chosen = alt
+                break
+    # When the three stats cover for each other, do not leave the rescuer off the ticket.
+    # A collapsed assist or rebound floor is the exception: that piece is the leak, not the save.
+    ast_leak = _volatile(parts["ast"]) and not _rescuer_of("ast")
+    reb_leak = _volatile(parts["reb"]) and not _rescuer_of("reb")
+    if (
+        chosen in {"pa", "pts", "pr", "ast", "reb"}
+        and fits["pra"]["bonus"] >= 2
+        and fits[chosen]["score"] - fits["pra"]["score"] <= 1.7
+        and not (chosen == "pr" and ast_leak)
+        and not (chosen == "pa" and reb_leak)
+    ):
+        chosen = "pra"
+    losers = [code for code in ("pa", "pr", "pts", "ra", "ast", "reb") if code != chosen]
+    trap = max(losers, key=lambda code: (fits[code]["penalty"], -fits[code]["score"])) if losers else None
+    if trap is None or fits[trap]["penalty"] < 1.5:
+        trap = None
+    kind = "balanced"
+    if any(pair["kind"] == "inverse" for pair in coupling["pairs"]) and chosen in {"pra", "pr", "pa", "ra"}:
+        kind = "compensates"
+    elif _volatile(parts["ast"]) and not _rescuer_of("ast") and chosen in {"pr", "pts", "reb"}:
+        kind = "assists_dip"
+    elif _volatile(parts["reb"]) and not _rescuer_of("reb") and chosen in {"pa", "pts", "ast"}:
+        kind = "rebounds_dip"
+    elif any(pair["kind"] == "stacks" for pair in coupling["pairs"]) and len(MARKET_PARTS[chosen]) >= 2:
+        kind = "stacks"
+    headline = {
+        "compensates": f"{SHORT[chosen]} cashes the nights one stat goes quiet.",
+        "assists_dip": f"Leave the assists off. {SHORT[chosen]} is the hold.",
+        "rebounds_dip": f"Boards are the leak. {SHORT[chosen]} is the hold.",
+        "stacks": f"{SHORT[chosen]} — the stats move together, so the sum is the line.",
+        "balanced": f"{SHORT[chosen]} is the stable mix tonight.",
+    }[kind]
+    coupling.update({
+        "code": chosen, "kind": kind, "headline": headline, "trap": trap, "fits": {
+            code: fits[code] for code in ordered[:4]
+        },
+    })
+    return coupling
+
+
+def _blend_public(coupling: dict) -> dict:
+    return {
+        "code": coupling["code"],
+        "kind": coupling["kind"],
+        "headline": coupling["headline"],
+        "trap": coupling.get("trap"),
+        "pairs": [
+            {
+                "a": pair["a"], "b": pair["b"], "kind": pair["kind"],
+                "corr": pair["corr"], "cover_ab": pair["cover_ab"], "cover_ba": pair["cover_ba"],
+            }
+            for pair in coupling["pairs"]
+        ],
+        "parts": {
+            code: {
+                "median": part["median"], "f90": part["f90"], "floor": part["floor"],
+                "dip": part["dip"], "l5": part["l5"],
+            }
+            for code, part in coupling["parts"].items()
+        },
+    }
+
+
+def _cover_sentence(pair: dict) -> str | None:
+    options = []
+    if pair.get("cover_ab") is not None:
+        options.append((pair["cover_ab"], pair["a"], pair["b"]))
+    if pair.get("cover_ba") is not None:
+        options.append((pair["cover_ba"], pair["b"], pair["a"]))
+    if not options:
+        return None
+    rate, dipped, held = max(options, key=lambda item: item[0])
+    if pair["kind"] == "inverse" or rate >= 0.58:
+        return (
+            f"When {STAT_WORD[dipped]} fall under his median, {STAT_WORD[held]} still hold "
+            f"on {rate:.0%} of those nights."
+        )
+    if pair["kind"] == "stacks" and pair.get("corr") is not None:
+        return (
+            f"{STAT_WORD[pair['a']].capitalize()} and {STAT_WORD[pair['b']]} show up on the same nights "
+            f"(correlation {pair['corr']:+.2f})."
+        )
+    return None
+
+
+def _matchup_sentence(matchups: dict, code: str, opp: str) -> str:
+    bits = []
+    seen = set()
+    order = list(MARKET_PARTS.get(code) or ()) + [code, "pts", "reb", "ast"]
+    pace_rank = None
+    for key in order:
+        cell = matchups.get(key) or {}
+        if pace_rank is None and cell.get("pace_rank"):
+            pace_rank = cell["pace_rank"]
+        rank = cell.get("rank")
+        metric = cell.get("metric")
+        bucket = cell.get("bucket")
+        if not rank or not metric:
+            continue
+        stamp = (metric, bucket)
+        if stamp in seen or rank > 16:
+            continue
+        seen.add(stamp)
+        bits.append(f"the {_ordinal(rank)} most {metric} to {bucket}s")
+        if len(bits) >= 2:
+            break
+    sentence = ""
+    if bits:
+        sentence = f"{opp} allows " + " and ".join(bits) + "."
+    if pace_rank and pace_rank <= 12:
+        pace = f"Pace is {_ordinal(pace_rank)} fastest."
+        sentence = f"{sentence} {pace}".strip()
+    elif pace_rank and pace_rank >= 24:
+        sentence = f"{sentence} Pace is slow ({_ordinal(pace_rank)}).".strip()
+    return sentence
+
+
+def _writeup(leg: dict, coupling: dict, matchups: dict, outs: list, opp_outs: list, script: dict) -> list[str]:
+    """Caruso-style card copy: the market first, then the matchup, then the rung."""
+    code = coupling["code"]
+    name = leg["name"].split()[-1]
+    opp = leg.get("opp") or "the opponent"
+    parts = coupling["parts"]
+    paragraphs = []
+
+    covers = [text for pair in coupling["pairs"] if (text := _cover_sentence(pair))]
+    mix = (
+        f"Last five: {parts['pts']['l5']} points, {parts['reb']['l5']} rebounds, {parts['ast']['l5']} assists."
+        if parts["pts"].get("l5") is not None else ""
+    )
+    if coupling["kind"] == "compensates":
+        lead = (
+            f"{SHORT[code]} is the ticket, not a one-stat line. {name} covers a quiet category with another one. "
+            + " ".join(covers[:2])
+        )
+    elif coupling["kind"] == "assists_dip":
+        ast = parts["ast"]
+        lead = (
+            f"Assists are the leak. The 90% floor is only {ast.get('f90')}+ against a median of {ast['median']:g}, "
+            f"and he has been at half that median or worse in {ast['dip']:.0%} of games. "
+            f"Rebounds hold at {parts['reb'].get('f90')}+ on 90% of nights. "
+            f"{SHORT[code]} keeps that piece and leaves the assist line off."
+        )
+    elif coupling["kind"] == "rebounds_dip":
+        reb = parts["reb"]
+        lead = (
+            f"Rebounds are the leak — he gets to half his board median or worse in {reb['dip']:.0%} of games. "
+            f"{SHORT[code]} is the side that actually holds."
+        )
+    elif coupling["kind"] == "stacks":
+        lead = (
+            f"{name} does not trade one stat for another. "
+            + " ".join(covers[:2])
+            + f" {SHORT[code]} is the line because the pieces show up on the same nights."
+        )
+    else:
+        lead = (
+            f"{SHORT[code]} is the most stable mix in the log. "
+            f"Season floors: points {parts['pts'].get('f90')}+, rebounds {parts['reb'].get('f90')}+, "
+            f"assists {parts['ast'].get('f90')}+ at a 90% clear."
+        )
+    trap = coupling.get("trap")
+    if trap:
+        lead += f" Do not cut this down to {SHORT[trap]}."
+    if mix:
+        lead += f" {mix} The mix moves. The chosen market is what cashes."
+    paragraphs.append(lead.strip())
+
+    matchup = _matchup_sentence(matchups, code, opp)
+    env = []
+    try:
+        total = float(script["total"]) if script.get("total") is not None else None
+    except (TypeError, ValueError):
+        total = None
+    if total and total >= 224:
+        env.append(f"The total is {total:g}, a high-volume night rather than a half-court grind.")
+    elif total and total <= 214:
+        env.append(f"The total is {total:g}, so this is not a shootout. The floor matters more than a hot night.")
+    elif script.get("fav") and script.get("spread") is not None:
+        env.append(f"{script['fav']} -{script['spread']:g} ({script.get('label') or 'favorite'}).")
+    h2h_mean, h2h_n = leg.get("h2h_mean"), leg.get("h2h_n") or 0
+    if h2h_mean is not None and h2h_n >= 2 and leg.get("mean") is not None:
+        env.append(
+            f"Against {opp} he has averaged {h2h_mean:g} {SHORT[code]} in {h2h_n} games this season "
+            f"(season average {leg['mean']:g})."
+        )
+    if matchup or env:
+        paragraphs.append(" ".join(bit for bit in (matchup, *env) if bit))
+
+    vacancy = []
+    named = [item for item in (outs or []) if item.get("pts", 0) >= 12][:2]
+    if named:
+        who = ", ".join(f"{item['name']} ({item['pts']:g} a night)" for item in named)
+        vacancy.append(f"{who} is out. That is spare usage, and it lands on the players still on the floor.")
+    opp_named = [item for item in (opp_outs or []) if item.get("pts", 0) >= 12][:2]
+    if opp_named:
+        who = ", ".join(f"{item['name']} ({item['pts']:g})" for item in opp_named)
+        vacancy.append(f"{opp} is without {who}, so the defense in front of him is thinner.")
+    if vacancy:
+        paragraphs.append(" ".join(vacancy))
+
+    safer = _peg(leg, "safer")
+    main = _peg(leg, "main")
+    if leg.get("line") is not None and main:
+        shine = f"Shine is over {leg['line']:g} {SHORT[code]} ({main['k']}/{leg['n']} this season)."
+    elif main:
+        shine = f"Shine is {main['line']:g}+ {SHORT[code]} ({main['k']}/{leg['n']} this season)."
+    else:
+        shine = f"Shine is the {SHORT[code]} ladder."
+    if safer:
+        safe = (
+            f"Safe is {safer['line']:g}+ on that same {SHORT[code]} ladder "
+            f"({safer['k']}/{leg['n']}, {safer['k10']} of the last 10). "
+            "Same market, lower rung — not a different stat."
+        )
+    else:
+        safe = f"Safe is one rung under the number on the same {SHORT[code]} ladder, not a switch to another market."
+    paragraphs.append(f"{shine} {safe}")
+    return paragraphs
+
+
+def _apply_coupling(legs, couplings, packs, outs, opp_outs, script) -> None:
+    """Keep one market per player: the mix that absorbs the nightly tradeoff."""
+    for leg in legs:
+        coupling = couplings.get(leg["id"])
+        if not coupling:
+            continue
+        code = coupling["code"]
+        if leg["code"] != code:
+            if leg["status"] == "pool":
+                leg["status"] = "watch"
+            why = list(leg.get("why_not") or [])
+            note = f"Coupled market is {SHORT[code]}. This stat does not absorb the nightly mix."
+            if note not in why:
+                why.append(note)
+            leg["why_not"] = why
+            continue
+        leg["coupled"] = True
+        leg["blend"] = _blend_public(coupling)
+        leg["headline"] = coupling["headline"]
+        why = [item for item in (leg.get("why_not") or []) if "scoring lines" not in item]
+        hard = [item for item in why if "Edge score" not in item]
+        edge_short = [item for item in why if "Edge score" in item]
+        points = (leg.get("setup") or {}).get("score") or 0
+        if not hard and points >= SETUP_MIN and leg.get("role") and leg.get("grade") != "Swing":
+            leg["status"] = "pool"
+            leg["why_not"] = []
+        elif not hard:
+            leg["status"] = "watch"
+            leg["why_not"] = edge_short
+        else:
+            leg["status"] = "watch"
+            leg["why_not"] = hard + edge_short
+        leg["writeup"] = _writeup(leg, coupling, packs.get(leg["id"]) or {}, outs, opp_outs, script)
 
 
 def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, rank, season, final, box,
@@ -1119,7 +1589,9 @@ def _edge_ready(leg: dict) -> bool:
     """Role and availability already cleared; only predictive edge was soft."""
     if not leg.get("role"):
         return False
-    if leg.get("grade") == "Swing" or leg.get("code") not in PICK_CODES:
+    if leg.get("grade") == "Swing":
+        return False
+    if leg.get("code") not in PICK_CODES and not leg.get("coupled"):
         return False
     whys = leg.get("why_not") or []
     return bool(whys) and all("Edge score" in why for why in whys)
@@ -1242,16 +1714,36 @@ def _carry(candidates, season: _Season, team_id, team, final, box, regs):
     return out
 
 
-def _pick(eligible: list[dict]) -> list[dict]:
-    """Best predictive edge tonight, tilted to lead equity; one leg a player, two a game."""
-    ordered = sorted(
-        eligible,
-        key=lambda leg: (-_pick_score(leg), -((leg.get("setup") or {}).get("score") or 0), leg["name"]),
-    )
+def _fill_ok(leg: dict) -> bool:
+    """Next coupled market when the strict pool is short of five."""
+    if not leg.get("coupled") or not leg.get("role") or leg.get("grade") == "Swing":
+        return False
+    if any("questionable" in why.lower() for why in (leg.get("why_not") or [])):
+        return False
+    setup = (leg.get("setup") or {}).get("score") or 0
+    if setup < 2 or not _equity_ok(leg):
+        return False
+    if (leg.get("fav_by") or 0) < 0 and setup < 4:
+        return False
+    return (leg.get("p_pred") or 0) >= 0.42
+
+
+def _pick(eligible: list[dict], extra: list[dict] | None = None) -> list[dict]:
+    """Best coupled markets tonight. One leg a player, three a game, five a night.
+
+    The strict pool goes first. If it is short of five, the next coupled markets
+    that still clear role, equity, and a modest edge fill the card.
+    """
+    def order(legs: list[dict]) -> list[dict]:
+        return sorted(
+            legs,
+            key=lambda leg: (-_pick_score(leg), -((leg.get("setup") or {}).get("score") or 0), leg["name"]),
+        )
+
     seen = set()
     per_game = defaultdict(int)
     picks = []
-    for leg in ordered:
+    for leg in order(eligible) + order(extra or []):
         if leg["id"] in seen or per_game[leg["game"]] >= PER_GAME:
             continue
         seen.add(leg["id"])

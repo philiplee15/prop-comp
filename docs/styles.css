@@ -819,7 +819,38 @@ svg.chart.share-chart {
 .challenge-picks { margin-bottom: 4px; }
 .challenge-algo { margin-top: 12px; }
 
-.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(214px, 1fr)); gap: 12px; }
+.hero-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.hero-tools button {
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hero-tools button:hover { border-color: var(--accent); }
+.hero-fold { margin-top: 8px; }
+.hero-fold > summary {
+  cursor: pointer;
+  font-weight: 750;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 8px 0;
+}
+.hero-fold > summary:hover { color: var(--ink); }
+.hero-fold[open] > summary { margin-bottom: 8px; }
+.couple { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.couple .tier { min-height: 0; }
+.pick-write { margin-top: 2px; }
+.pick-write summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink); }
+.pick-write p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink); }
+
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 
 .pick {
   position: relative;

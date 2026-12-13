@@ -873,10 +873,9 @@ def static_anchor(day: dict | None) -> str:
     picks = [legs[key] for ref in day.get("picks") or [] if (key := (ref["game"], ref["id"], ref["code"])) in legs]
     parts = ['<div class="card-block"><h3>Shine picks</h3>']
     parts.append(
-        '<p class="card-note">A top-three scorer on the favored side with real predictive edge tonight: '
-        "teammate vacancy, opponent allowance by position, pace, locked minutes, usage, and H2H — not a soft posted line. "
-        "Ranked by season clear rate at the mark plus ball equity. Posted lines only add cushion and safer/reach rungs. "
-        "One leg per player, two per game, five at most.</p>"
+        '<p class="card-note">One market per player: the mix of points, rebounds, and assists that holds when one category goes quiet. '
+        "Shine is that number. Safe is a lower rung of the same market, not a different stat. "
+        "Five legs. Favored lead and support scorers, ranked by season clear and predictive edge.</p>"
     )
 
     def rung(leg: dict, tier: str) -> str:
@@ -921,6 +920,14 @@ def static_anchor(day: dict | None) -> str:
             result(leg),
         ],
     ))
+    for leg in picks:
+        copy = leg.get("writeup") or []
+        if not copy:
+            continue
+        parts.append(
+            f"<p class=\"card-note\"><b>{escape(leg['name'])} {escape(leg.get('short') or '')}.</b> "
+            f"{escape(' '.join(copy))}</p>"
+        )
     parts.append("</div>")
     return "".join(parts)
 

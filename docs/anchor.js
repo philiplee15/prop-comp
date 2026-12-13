@@ -140,43 +140,76 @@ function openAnchorLeg(leg) {
   });
 }
 
+function setFolds(root, open) {
+  root.querySelectorAll("details").forEach((node) => {
+    node.open = open;
+  });
+}
+
 function anchorHero(day, record) {
   const section = el("section", "hero");
-  const challengeBlock = challengeHero(day);
-  if (challengeBlock) section.append(challengeBlock);
+  const tools = el("div", "hero-tools");
+  const expand = el("button", "", "Expand all");
+  expand.type = "button";
+  expand.addEventListener("click", () => setFolds(section, true));
+  const collapse = el("button", "", "Collapse all");
+  collapse.type = "button";
+  collapse.addEventListener("click", () => setFolds(section, false));
+  tools.append(expand, collapse);
+  section.append(tools);
 
   const picks = anchorPicks(day);
   const games = day.games || [];
   const open = games.some((game) => game.status !== "final");
   const today = state.manifest && state.manifest.today === day.date;
+  const board = el("details", "hero-fold");
+  board.open = true;
+  board.append(el("summary", "", picks.length ? `Best ${picks.length}` : "Best chances"));
   const titles = el("div", "hero-head");
   const block = el("div");
-  block.append(el("p", "eyebrow", "Shine picks"));
-  block.append(el("h2", "", !open ? "How the picks did" : today ? "Best chances to shine tonight" : `Best chances to shine, ${shortDate(day.date)}`));
+  block.append(el("p", "eyebrow", "Shine and safe"));
+  block.append(el("h2", "", !open ? "How the picks did" : today ? "Best chances tonight" : `Best chances, ${shortDate(day.date)}`));
   const sub = el("p", "hero-sub");
   if (picks.length && !open) {
-    sub.textContent = "Favored-team lead and support scorers ranked by predictive edge and season clear rate — vacancy, matchup allowance, usage, minutes — not by the posted number. Cards still grade the line, safer rung, and reach when those were available.";
+    sub.textContent = "One market per player: the mix of points, rebounds, and assists that actually holds. Shine is the number. Safe is a lower rung of that same market.";
   } else if (picks.length) {
-    sub.textContent = "Top five of the night from player/team/matchup data alone. Posted lines only add cushion and safer/reach rungs; a pick can land before books post. Safer rungs can also feed the Challenge Double ticket.";
+    sub.textContent = "Five legs. The market is the one his stat mix supports — when one category goes quiet, the line still includes whatever covers it. Safe is not a different stat. It is the same ladder, one rung down.";
   } else if (open) {
-    sub.textContent = "Nobody on a favored lead or support role has a strong enough predictive edge yet. Availability and matchup context fill in through the day — picks do not wait on sportsbook lines.";
+    sub.textContent = "Nobody on a favored lead or support role has a strong enough mix yet. Availability and matchup context fill in through the day.";
   } else {
-    sub.textContent = "No favored lead or support scorer cleared the predictive edge bar on this slate. Passing is part of the system.";
+    sub.textContent = "No favored lead or support scorer cleared the bar on this slate. Passing is part of the system.";
   }
   block.append(sub);
   titles.append(block);
-  section.append(titles);
-
+  board.append(titles);
   if (picks.length) {
     const grid = el("div", "picks");
     picks.forEach((leg) => grid.append(anchorPickCard(leg)));
-    section.append(grid);
+    board.append(grid);
+  }
+  section.append(board);
+
+  const challengeBlock = challengeHero(day);
+  if (challengeBlock) {
+    const safe = el("details", "hero-fold");
+    safe.append(el("summary", "", "Safe parlay"));
+    safe.append(challengeBlock);
+    section.append(safe);
   }
   const watch = anchorWatch(day);
-  if (watch) section.append(watch);
+  if (watch) {
+    const watchFold = el("details", "hero-fold");
+    watchFold.open = true;
+    watchFold.append(el("summary", "", "Takeover watch"));
+    watchFold.append(watch);
+    section.append(watchFold);
+  }
   if (record) {
-    section.append(anchorTiles(record));
-    section.append(anchorMethod(record));
+    const recordFold = el("details", "hero-fold");
+    recordFold.append(el("summary", "", "Record and method"));
+    recordFold.append(anchorTiles(record));
+    recordFold.append(anchorMethod(record));
+    section.append(recordFold);
   }
   return section;
 }
@@ -339,14 +372,33 @@ function anchorTiers(leg) {
   return row;
 }
 
+function coupleBand(leg) {
+  const row = el("div", "couple");
+  const shine = el("div", "tier main");
+  const safe = el("div", "tier");
+  const main = legPeg(leg, "main");
+  const safer = legPeg(leg, "safer");
+  shine.append(el("small", "", "Shine"));
+  shine.append(el("b", "", main ? pegLabel(leg, main) : (leg.line != null ? `o${formatNumber(leg.line)}` : "—")));
+  shine.append(el("span", "", leg.short));
+  safe.append(el("small", "", "Safe"));
+  safe.append(el("b", "", safer ? pegLabel(leg, safer) : "—"));
+  safe.append(el("span", "", safer ? leg.short : "same market"));
+  if (main && main.hit != null) shine.classList.add(main.hit ? "hit" : "miss");
+  if (safer && safer.hit != null) safe.classList.add(safer.hit ? "hit" : "miss");
+  row.append(shine, safe);
+  return row;
+}
+
 function anchorPickCard(leg) {
-  const card = el("button", "pick");
-  card.type = "button";
+  const card = el("div", "pick");
   if (leg.hit != null) card.classList.add(leg.hit ? "hit" : "miss");
   const top = el("div", "pick-top");
   top.append(el("span", "pick-rank", String(leg.pick)));
   if (leg.hit != null) {
     top.append(el("span", `verdict ${leg.hit ? "hit" : "miss"}`, `${leg.hit ? "OVER" : "UNDER"} · ${leg.act}`));
+  } else if (leg.headline) {
+    top.append(el("span", "pill solid good", leg.blend && leg.blend.kind === "compensates" ? "Compensates" : leg.blend && leg.blend.kind === "assists_dip" ? "Assists dip" : leg.blend && leg.blend.kind === "rebounds_dip" ? "Boards dip" : leg.blend && leg.blend.kind === "stacks" ? "Stacks" : "Balanced"));
   } else if (leg.setup) {
     const tone = setupTone(leg.setup.score);
     top.append(tipOn(el("span", `pill solid setup-pill ${tone}`, setupText(leg.setup.score)), setupTip(leg)));
@@ -354,19 +406,6 @@ function anchorPickCard(leg) {
   const who = el("div");
   who.append(el("div", "pick-who", leg.name));
   who.append(el("div", "pick-where", `${leg.team} ${leg.fav_by == null ? "vs" : leg.fav_by > 0 ? `-${formatNumber(leg.fav_by)} vs` : leg.fav_by < 0 ? `+${formatNumber(-leg.fav_by)} vs` : "vs"} ${leg.opp} · ${leg.grade}`));
-  const line = el("div", "pick-leg");
-  if (leg.line != null) {
-    line.append(el("b", "", `Over ${formatNumber(leg.line)}`), el("span", "", leg.short));
-  } else {
-    const floor = leg.floors && leg.floors.f80;
-    line.append(el("b", "", floor != null ? `${formatNumber(floor)}+` : `~${formatNumber(leg.median)}`), el("span", "", leg.short));
-    line.append(el("span", "chance", "no line yet"));
-  }
-  if (leg.p_pred != null) line.append(el("span", "chance", pct(leg.p_pred)));
-  else if (leg.p_over != null) line.append(el("span", "chance", pct(leg.p_over)));
-  if (leg.juice && leg.juice.cushion != null && leg.juice.cushion >= 2.5) {
-    line.append(el("span", "chance juice", `cushion +${formatNumber(leg.juice.cushion)}`));
-  }
   const facts = el("div", "pick-facts");
   const over = legPeg(leg, "main");
   const ten = Math.min(10, (leg.vals || []).length);
@@ -380,20 +419,23 @@ function anchorPickCard(leg) {
   } else {
     facts.append(document.createTextNode("Averages "), el("b", "", formatNumber(leg.mean)), document.createTextNode(` · median ${formatNumber(leg.median)}`));
   }
-  if (leg.lead_p != null && leg.lead_p >= 0.1) {
-    const role = leg.lead_p >= 0.5 ? "clear lead" : leg.lead_p >= 0.35 ? "lead" : "support";
-    const side = (leg.fav_by || 0) > 0 ? "favorite" : (leg.fav_by || 0) < 0 ? "dog" : "toss-up";
-    facts.append(
-      document.createElement("br"),
-      document.createTextNode(`${pct(leg.lead_p)} to lead ${leg.team} (${role} on the ${side})`),
-    );
+  if (leg.setup) {
+    const tone = setupTone(leg.setup.score);
+    facts.append(document.createTextNode(" · "), tipOn(el("b", "", setupText(leg.setup.score)), setupTip(leg)));
+    facts.lastChild.classList.add(`setup-pill`, tone);
   }
-  if (leg.share != null && leg.share >= 0.12) {
-    const recent = leg.share5 != null ? `, last five ${pct(leg.share5)}` : "";
-    facts.append(document.createElement("br"), document.createTextNode(`${pct(leg.share)} of ${leg.team} ball equity${recent}`));
+  card.append(top, who, coupleBand(leg), anchorSpark(leg.vals || [], leg.line != null ? leg.line : leg.mark), facts, setupPills(leg, 4));
+  if (leg.writeup && leg.writeup.length) {
+    const box = el("details", "pick-write");
+    box.append(el("summary", "", leg.headline || "Why this market"));
+    leg.writeup.forEach((text) => box.append(el("p", "", text)));
+    box.addEventListener("click", (event) => event.stopPropagation());
+    card.append(box);
   }
-  card.append(top, who, line, anchorSpark(leg.vals || [], leg.line != null ? leg.line : leg.mark), anchorTiers(leg), facts, setupPills(leg, 6));
-  card.addEventListener("click", () => openAnchorLeg(leg));
+  card.addEventListener("click", (event) => {
+    if (event.target.closest("details, a, button")) return;
+    openAnchorLeg(leg);
+  });
   return card;
 }
 
@@ -481,11 +523,12 @@ function anchorMethod(record) {
     li.append(el("b", "", strong), document.createTextNode(rest));
     list.append(li);
   };
-  item("A real role. ", `Top ${rules.role_rank} on his team in the stat among players active tonight, ${rules.role_minutes}+ minutes, ${rules.min_games}+ games, and top three in at least half of them. Scoring markets only.`);
+  item("One market, two rungs. ", "Points, rebounds, and assists are scored together. If a quiet night in one stat is covered by another, the pick is the combo that includes the cover (usually PRA). If assists or boards fall through the floor and do not rescue the other stats, that piece stays off the ticket. Shine is the number. Safe is a lower rung of that same market.");
+  item("A real role. ", `Top ${rules.role_rank} on his team in the chosen stat among players active tonight, ${rules.role_minutes}+ minutes, ${rules.min_games}+ games, and top three in at least half of them.`);
   item("On the side expected to win. ", `Picks stay on the favorite when the spread is 3 or more, on a player with at least ${pct(rules.equity_fav ?? 0.22)} chance to lead that team in scoring (the lead or the support). On a coin flip either side needs ${pct(rules.equity_toss ?? 0.30)}. Underdogs are skipped. A clear favorite lead (${pct(rules.equity_clear ?? 0.5)}+) can clear at edge +${rules.setup_clear_lead ?? 3}.`);
   item("Predictive edge, not the posted line. ", `Setup is a weighted edge score from teammate vacancy, opponent allowance by position, pace, locked minutes, usage, opponent absences, and H2H — never from whether the book number looks soft. A pick needs +${rules.setup_min}, or +${rules.setup_clear_lead ?? 3} for a clear favorite lead. +${rules.setup_hot ?? 5} and up is rare and highlighted hard.`);
   item("Lines are juice only. ", "Posted numbers, opens, and moves become cushion badges and safer/reach rungs after the pick is made. Shine does not wait on lines and does not rank by book price.");
-  item("Ranked by season clear and ball equity. ", "Season clear rate at the mark (posted line or median-based mark), plus edge and lead share on the favorite. One leg a player, two a game, five a night.");
+  item("Ranked by season clear and ball equity. ", "Season clear rate at the mark (posted line or median-based mark), plus edge and lead share on the favorite. One leg a player, three a game, five a night.");
   item("Three ways to play it. ", `The line itself when posted, a safer rung he has cleared in ${pct(rules.safer_clear)} of his games, and a reach rung one step up.`);
   box.append(list);
   const chart = anchorSetupChart(record);
