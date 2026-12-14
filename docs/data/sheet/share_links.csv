@@ -19,7 +19,6 @@ DET,Isaiah Joe,Tolu Smith,Rebounds,8,0.762,together,Isaiah Joe and Tolu Smith mo
 MEM,Isaiah Stewart,GG Jackson,Points,10,0.762,together,Isaiah Stewart and GG Jackson move together on points share across 10 shared games (r 0.76).
 LAC,Brandon Ingram,Isaiah Jackson,Rebounds,8,0.753,together,Brandon Ingram and Isaiah Jackson move together on rebounds share across 8 shared games (r 0.75).
 SAC,Leaky Black,Keegan Murray,Rebounds,14,-0.749,inverse,Leaky Black and Keegan Murray move inverse on rebounds share across 14 shared games (r -0.75).
-SAC,Domantas Sabonis,Dylan Cardwell,Rebounds,14,-0.742,inverse,Domantas Sabonis and Dylan Cardwell move inverse on rebounds share across 14 shared games (r -0.74).
 PHI,LeBron James,Jaylen Brown,Assists,12,-0.732,inverse,LeBron James and Jaylen Brown move inverse on assists share across 12 shared games (r -0.73).
 BOS,Baylor Scheierman,Chris Cenac Jr.,Rebounds,10,-0.73,inverse,Baylor Scheierman and Chris Cenac Jr. move inverse on rebounds share across 10 shared games (r -0.73).
 CHA,Dennis Schroder,Moussa Diabate,Rebounds,12,-0.726,inverse,Dennis Schroder and Moussa Diabate move inverse on rebounds share across 12 shared games (r -0.73).
@@ -38,7 +37,6 @@ NO,Dejounte Murray,Derik Queen,Rebounds,9,0.691,together,Dejounte Murray and Der
 CLE,Craig Porter Jr.,Tyrese Proctor,Assists,16,0.69,together,Craig Porter Jr. and Tyrese Proctor move together on assists share across 16 shared games (r 0.69).
 MIL,Tyler Herro,Kasparas Jakucionis,Points,18,-0.69,inverse,Tyler Herro and Kasparas Jakucionis move inverse on points share across 18 shared games (r -0.69).
 ATL,CJ McCollum,Zuby Ejiofor,Rebounds,8,0.684,together,CJ McCollum and Zuby Ejiofor move together on rebounds share across 8 shared games (r 0.68).
-SAC,Zach LaVine,Darius Acuff Jr.,Rebounds,16,-0.677,inverse,Zach LaVine and Darius Acuff Jr. move inverse on rebounds share across 16 shared games (r -0.68).
 WSH,Trae Young,AJ Dybantsa,Rebounds,21,-0.677,inverse,Trae Young and AJ Dybantsa move inverse on rebounds share across 21 shared games (r -0.68).
 LAC,Brook Lopez,Brandon Ingram,Points,8,-0.676,inverse,Brook Lopez and Brandon Ingram move inverse on points share across 8 shared games (r -0.68).
 POR,Ja Morant,Sidy Cissoko,Assists,10,-0.676,inverse,Ja Morant and Sidy Cissoko move inverse on assists share across 10 shared games (r -0.68).
@@ -133,6 +131,7 @@ ATL,Onyeka Okongwu,Kingston Flemings,Rebounds,20,-0.564,inverse,Onyeka Okongwu a
 ATL,Corey Kispert,Jalen Johnson,Rebounds,14,-0.563,inverse,Corey Kispert and Jalen Johnson move inverse on rebounds share across 14 shared games (r -0.56).
 LAC,Rui Hachimura,Keaton Wagler,Assists,21,-0.563,inverse,Rui Hachimura and Keaton Wagler move inverse on assists share across 21 shared games (r -0.56).
 IND,Jay Huff,Obi Toppin,Points,17,-0.562,inverse,Jay Huff and Obi Toppin move inverse on points share across 17 shared games (r -0.56).
+SAC,Domantas Sabonis,Darius Acuff Jr.,Points,23,-0.561,inverse,Domantas Sabonis and Darius Acuff Jr. move inverse on points share across 23 shared games (r -0.56).
 SA,De'Aaron Fox,Julian Champagnie,Rebounds,23,-0.559,inverse,De'Aaron Fox and Julian Champagnie move inverse on rebounds share across 23 shared games (r -0.56).
 DAL,Santi Aldama,Kyrie Irving,Rebounds,13,-0.558,inverse,Santi Aldama and Kyrie Irving move inverse on rebounds share across 13 shared games (r -0.56).
 MIL,Ryan Rollins,Kasparas Jakucionis,Points,17,0.557,together,Ryan Rollins and Kasparas Jakucionis move together on points share across 17 shared games (r 0.56).
@@ -166,19 +165,17 @@ UTAH,Lauri Markkanen,Isaiah Collier,Rebounds,9,-0.539,inverse,Lauri Markkanen an
 MEM,Ty Jerome,Cameron Boozer,Assists,11,-0.538,inverse,Ty Jerome and Cameron Boozer move inverse on assists share across 11 shared games (r -0.54).
 CHI,Jalen Smith,Noa Essengue,Rebounds,20,-0.537,inverse,Jalen Smith and Noa Essengue move inverse on rebounds share across 20 shared games (r -0.54).
 CHI,Isaac Okoro,Josh Giddey,Assists,22,-0.536,inverse,Isaac Okoro and Josh Giddey move inverse on assists share across 22 shared games (r -0.54).
+NO,Herbert Jones,Jeremiah Fears,Assists,24,0.536,together,Herbert Jones and Jeremiah Fears move together on assists share across 24 shared games (r 0.54).
 LAL,Luka Doncic,Jake LaRavia,Rebounds,20,-0.535,inverse,Luka Doncic and Jake LaRavia move inverse on rebounds share across 20 shared games (r -0.53).
-SAC,Domantas Sabonis,Darius Acuff Jr.,Assists,22,-0.534,inverse,Domantas Sabonis and Darius Acuff Jr. move inverse on assists share across 22 shared games (r -0.53).
 MEM,Kris Murray,Jahmai Mashack,Assists,14,-0.532,inverse,Kris Murray and Jahmai Mashack move inverse on assists share across 14 shared games (r -0.53).
 DAL,Naji Marshall,Morez Johnson Jr.,Rebounds,19,-0.531,inverse,Naji Marshall and Morez Johnson Jr. move inverse on rebounds share across 19 shared games (r -0.53).
 IND,Obi Toppin,Quenton Jackson,Points,18,-0.531,inverse,Obi Toppin and Quenton Jackson move inverse on points share across 18 shared games (r -0.53).
 LAC,Brandon Ingram,Keaton Wagler,Rebounds,8,-0.531,inverse,Brandon Ingram and Keaton Wagler move inverse on rebounds share across 8 shared games (r -0.53).
-NO,Herbert Jones,Jeremiah Fears,Assists,23,0.53,together,Herbert Jones and Jeremiah Fears move together on assists share across 23 shared games (r 0.53).
 DET,Isaiah Joe,Ronald Holland II,Rebounds,12,-0.529,inverse,Isaiah Joe and Ronald Holland II move inverse on rebounds share across 12 shared games (r -0.53).
 CHI,Norman Powell,Noa Essengue,Points,13,-0.528,inverse,Norman Powell and Noa Essengue move inverse on points share across 13 shared games (r -0.53).
 UTAH,Tony Bradley,Brice Sensabaugh,Rebounds,9,0.528,together,Tony Bradley and Brice Sensabaugh move together on rebounds share across 9 shared games (r 0.53).
 CHI,Norman Powell,Matas Buzelis,Rebounds,14,0.526,together,Norman Powell and Matas Buzelis move together on rebounds share across 14 shared games (r 0.53).
 DET,Tolu Smith,Cade Cunningham,Rebounds,8,0.526,together,Tolu Smith and Cade Cunningham move together on rebounds share across 8 shared games (r 0.53).
-SAC,Domantas Sabonis,Darius Acuff Jr.,Points,22,-0.526,inverse,Domantas Sabonis and Darius Acuff Jr. move inverse on points share across 22 shared games (r -0.53).
 PHX,Jordan Goodwin,Jalen Green,Assists,16,-0.525,inverse,Jordan Goodwin and Jalen Green move inverse on assists share across 16 shared games (r -0.52).
 ATL,Jock Landale,Jalen Johnson,Points,11,-0.524,inverse,Jock Landale and Jalen Johnson move inverse on points share across 11 shared games (r -0.52).
 DAL,Morez Johnson Jr.,Zaccharie Risacher,Points,22,-0.524,inverse,Morez Johnson Jr. and Zaccharie Risacher move inverse on points share across 22 shared games (r -0.52).
@@ -186,6 +183,7 @@ HOU,Steven Adams,Alperen Sengun,Rebounds,9,-0.523,inverse,Steven Adams and Alper
 MIL,Myles Turner,Ousmane Dieng,Assists,10,-0.523,inverse,Myles Turner and Ousmane Dieng move inverse on assists share across 10 shared games (r -0.52).
 LAL,Matisse Thybulle,Luka Doncic,Rebounds,21,-0.522,inverse,Matisse Thybulle and Luka Doncic move inverse on rebounds share across 21 shared games (r -0.52).
 SA,Devin Vassell,Victor Wembanyama,Assists,23,-0.521,inverse,Devin Vassell and Victor Wembanyama move inverse on assists share across 23 shared games (r -0.52).
+SAC,Domantas Sabonis,Dylan Cardwell,Rebounds,15,-0.521,inverse,Domantas Sabonis and Dylan Cardwell move inverse on rebounds share across 15 shared games (r -0.52).
 BOS,Luka Garza,Chris Cenac Jr.,Rebounds,10,-0.52,inverse,Luka Garza and Chris Cenac Jr. move inverse on rebounds share across 10 shared games (r -0.52).
 MEM,Kris Murray,Javon Small,Assists,17,-0.52,inverse,Kris Murray and Javon Small move inverse on assists share across 17 shared games (r -0.52).
 PHI,Joel Embiid,Dean Wade,Rebounds,10,-0.52,inverse,Joel Embiid and Dean Wade move inverse on rebounds share across 10 shared games (r -0.52).
@@ -197,6 +195,7 @@ ATL,Jalen Johnson,Kingston Flemings,Assists,18,-0.516,inverse,Jalen Johnson and 
 CHA,Brandon Miller,Ryan Kalkbrenner,Rebounds,20,-0.516,inverse,Brandon Miller and Ryan Kalkbrenner move inverse on rebounds share across 20 shared games (r -0.52).
 CLE,James Harden,Tyrese Proctor,Assists,22,-0.516,inverse,James Harden and Tyrese Proctor move inverse on assists share across 22 shared games (r -0.52).
 LAL,Collin Sexton,Sandro Mamukelashvili,Assists,23,0.516,together,Collin Sexton and Sandro Mamukelashvili move together on assists share across 23 shared games (r 0.52).
+NO,Zion Williamson,Trendon Watford,Rebounds,12,0.516,together,Zion Williamson and Trendon Watford move together on rebounds share across 12 shared games (r 0.52).
 CHA,Grant Williams,Sion James,Rebounds,10,-0.514,inverse,Grant Williams and Sion James move inverse on rebounds share across 10 shared games (r -0.51).
 MEM,Jerami Grant,Cameron Boozer,Assists,15,0.514,together,Jerami Grant and Cameron Boozer move together on assists share across 15 shared games (r 0.51).
 BKN,Michael Porter Jr.,Noah Clowney,Rebounds,22,-0.513,inverse,Michael Porter Jr. and Noah Clowney move inverse on rebounds share across 22 shared games (r -0.51).
@@ -215,7 +214,6 @@ MIN,Rudy Gobert,LaMelo Ball,Assists,18,-0.504,inverse,Rudy Gobert and LaMelo Bal
 NO,Trey Murphy III,Yves Missi,Rebounds,9,-0.504,inverse,Trey Murphy III and Yves Missi move inverse on rebounds share across 9 shared games (r -0.5).
 IND,Jay Huff,Jarace Walker,Rebounds,16,0.503,together,Jay Huff and Jarace Walker move together on rebounds share across 16 shared games (r 0.5).
 MIN,Ayo Dosunmu,LaMelo Ball,Rebounds,19,0.503,together,Ayo Dosunmu and LaMelo Ball move together on rebounds share across 19 shared games (r 0.5).
-NO,Zion Williamson,Trendon Watford,Rebounds,11,0.502,together,Zion Williamson and Trendon Watford move together on rebounds share across 11 shared games (r 0.5).
 BKN,Grant Nelson,Danny Wolf,Rebounds,8,-0.501,inverse,Grant Nelson and Danny Wolf move inverse on rebounds share across 8 shared games (r -0.5).
 LAC,Rui Hachimura,Kobe Sanders,Rebounds,20,-0.501,inverse,Rui Hachimura and Kobe Sanders move inverse on rebounds share across 20 shared games (r -0.5).
 ORL,Goga Bitadze,Tristan da Silva,Rebounds,19,-0.501,inverse,Goga Bitadze and Tristan da Silva move inverse on rebounds share across 19 shared games (r -0.5).
@@ -230,14 +228,17 @@ IND,Kelly Oubre Jr.,Jarace Walker,Rebounds,18,-0.497,inverse,Kelly Oubre Jr. and
 MIN,Rudy Gobert,Bones Hyland,Assists,24,0.497,together,Rudy Gobert and Bones Hyland move together on assists share across 24 shared games (r 0.5).
 NO,Trey Murphy III,Trendon Watford,Rebounds,10,-0.497,inverse,Trey Murphy III and Trendon Watford move inverse on rebounds share across 10 shared games (r -0.5).
 MIA,Andrew Wiggins,Klay Thompson,Points,23,-0.495,inverse,Andrew Wiggins and Klay Thompson move inverse on points share across 23 shared games (r -0.49).
+NO,Zion Williamson,Derik Queen,Rebounds,23,-0.495,inverse,Zion Williamson and Derik Queen move inverse on rebounds share across 23 shared games (r -0.49).
 IND,Andrew Nembhard,Quenton Jackson,Rebounds,17,0.494,together,Andrew Nembhard and Quenton Jackson move together on rebounds share across 17 shared games (r 0.49).
 POR,Toumani Camara,Damian Lillard,Assists,18,-0.494,inverse,Toumani Camara and Damian Lillard move inverse on assists share across 18 shared games (r -0.49).
 MEM,Ty Jerome,Cedric Coward,Assists,18,-0.493,inverse,Ty Jerome and Cedric Coward move inverse on assists share across 18 shared games (r -0.49).
 BKN,Julius Randle,Danny Wolf,Rebounds,19,-0.491,inverse,Julius Randle and Danny Wolf move inverse on rebounds share across 19 shared games (r -0.49).
 DAL,Daniel Gafford,Morez Johnson Jr.,Rebounds,22,-0.491,inverse,Daniel Gafford and Morez Johnson Jr. move inverse on rebounds share across 22 shared games (r -0.49).
 NO,Trey Murphy III,Derik Queen,Points,16,0.491,together,Trey Murphy III and Derik Queen move together on points share across 16 shared games (r 0.49).
+SAC,Domantas Sabonis,Darius Acuff Jr.,Assists,23,-0.491,inverse,Domantas Sabonis and Darius Acuff Jr. move inverse on assists share across 23 shared games (r -0.49).
 DET,Paul Reed,Ausar Thompson,Rebounds,20,-0.489,inverse,Paul Reed and Ausar Thompson move inverse on rebounds share across 20 shared games (r -0.49).
 MIL,Myles Turner,Ousmane Dieng,Rebounds,10,-0.489,inverse,Myles Turner and Ousmane Dieng move inverse on rebounds share across 10 shared games (r -0.49).
+SAC,Zach LaVine,Darius Acuff Jr.,Rebounds,17,-0.489,inverse,Zach LaVine and Darius Acuff Jr. move inverse on rebounds share across 17 shared games (r -0.49).
 BKN,Moritz Wagner,Day'Ron Sharpe,Assists,17,-0.487,inverse,Moritz Wagner and Day'Ron Sharpe move inverse on assists share across 17 shared games (r -0.49).
 CLE,Evan Mobley,Craig Porter Jr.,Assists,9,-0.487,inverse,Evan Mobley and Craig Porter Jr. move inverse on assists share across 9 shared games (r -0.49).
 LAC,Rui Hachimura,Isaiah Jackson,Points,20,-0.487,inverse,Rui Hachimura and Isaiah Jackson move inverse on points share across 20 shared games (r -0.49).
@@ -260,6 +261,7 @@ POR,Jrue Holiday,Donovan Clingan,Assists,22,0.483,together,Jrue Holiday and Dono
 WSH,AJ Dybantsa,Alex Sarr,Assists,20,-0.483,inverse,AJ Dybantsa and Alex Sarr move inverse on assists share across 20 shared games (r -0.48).
 GS,LJ Cryer,Yaxel Lendeborg,Points,15,-0.481,inverse,LJ Cryer and Yaxel Lendeborg move inverse on points share across 15 shared games (r -0.48).
 MIA,Bobby Portis,Klay Thompson,Points,23,-0.481,inverse,Bobby Portis and Klay Thompson move inverse on points share across 23 shared games (r -0.48).
+NO,Zion Williamson,Yves Missi,Rebounds,12,-0.481,inverse,Zion Williamson and Yves Missi move inverse on rebounds share across 12 shared games (r -0.48).
 CLE,Mario Hezonja,Jarrett Allen,Rebounds,20,-0.48,inverse,Mario Hezonja and Jarrett Allen move inverse on rebounds share across 20 shared games (r -0.48).
 LAC,Max Strus,Keaton Wagler,Points,18,-0.48,inverse,Max Strus and Keaton Wagler move inverse on points share across 18 shared games (r -0.48).
 LAL,Austin Reaves,Ziaire Williams,Assists,15,-0.48,inverse,Austin Reaves and Ziaire Williams move inverse on assists share across 15 shared games (r -0.48).
@@ -282,7 +284,6 @@ DAL,Caleb Martin,Naji Marshall,Assists,14,-0.471,inverse,Caleb Martin and Naji M
 GS,Stephen Curry,Yaxel Lendeborg,Points,13,-0.471,inverse,Stephen Curry and Yaxel Lendeborg move inverse on points share across 13 shared games (r -0.47).
 LAL,Collin Sexton,Quentin Grimes,Points,21,0.471,together,Collin Sexton and Quentin Grimes move together on points share across 21 shared games (r 0.47).
 MEM,Olivier-Maxence Prosper,Zach Edey,Rebounds,14,-0.471,inverse,Olivier-Maxence Prosper and Zach Edey move inverse on rebounds share across 14 shared games (r -0.47).
-NO,Zion Williamson,Yves Missi,Rebounds,11,-0.471,inverse,Zion Williamson and Yves Missi move inverse on rebounds share across 11 shared games (r -0.47).
 PHI,Adem Bona,VJ Edgecombe,Rebounds,17,-0.471,inverse,Adem Bona and VJ Edgecombe move inverse on rebounds share across 17 shared games (r -0.47).
 ORL,Jalen Suggs,Tristan da Silva,Rebounds,15,-0.47,inverse,Jalen Suggs and Tristan da Silva move inverse on rebounds share across 15 shared games (r -0.47).
 DEN,Jamal Murray,Marvin Bagley III,Points,22,-0.469,inverse,Jamal Murray and Marvin Bagley III move inverse on points share across 22 shared games (r -0.47).
@@ -299,7 +300,6 @@ TOR,Kyle Anderson,Jamal Shead,Assists,11,0.468,together,Kyle Anderson and Jamal 
 CLE,James Harden,Evan Mobley,Points,14,-0.467,inverse,James Harden and Evan Mobley move inverse on points share across 14 shared games (r -0.47).
 GS,Georges Niang,Al Horford,Rebounds,21,-0.467,inverse,Georges Niang and Al Horford move inverse on rebounds share across 21 shared games (r -0.47).
 HOU,Oscar Tshiebwe,Tari Eason,Rebounds,12,0.466,together,Oscar Tshiebwe and Tari Eason move together on rebounds share across 12 shared games (r 0.47).
-NO,Zion Williamson,Derik Queen,Rebounds,22,-0.466,inverse,Zion Williamson and Derik Queen move inverse on rebounds share across 22 shared games (r -0.47).
 CHA,Royce O'Neale,Naz Reid,Points,18,-0.465,inverse,Royce O'Neale and Naz Reid move inverse on points share across 18 shared games (r -0.46).
 DET,John Collins,Cade Cunningham,Points,15,-0.465,inverse,John Collins and Cade Cunningham move inverse on points share across 15 shared games (r -0.46).
 LAC,Brandon Ingram,Rui Hachimura,Rebounds,8,-0.465,inverse,Brandon Ingram and Rui Hachimura move inverse on rebounds share across 8 shared games (r -0.46).
@@ -314,7 +314,6 @@ OKC,Jared McCain,Aday Mara,Points,20,0.464,together,Jared McCain and Aday Mara m
 TOR,Ja'Kobe Walter,Collin Murray-Boyles,Points,20,-0.463,inverse,Ja'Kobe Walter and Collin Murray-Boyles move inverse on points share across 20 shared games (r -0.46).
 GS,Stephen Curry,Brandon Williams,Points,11,0.462,together,Stephen Curry and Brandon Williams move together on points share across 11 shared games (r 0.46).
 SA,Keldon Johnson,Julian Champagnie,Rebounds,25,-0.462,inverse,Keldon Johnson and Julian Champagnie move inverse on rebounds share across 25 shared games (r -0.46).
-SAC,De'Andre Hunter,Malik Monk,Points,17,-0.462,inverse,De'Andre Hunter and Malik Monk move inverse on points share across 17 shared games (r -0.46).
 TOR,Scottie Barnes,Ja'Kobe Walter,Points,18,-0.462,inverse,Scottie Barnes and Ja'Kobe Walter move inverse on points share across 18 shared games (r -0.46).
 HOU,Marcus Smart,Jabari Smith Jr.,Points,19,0.461,together,Marcus Smart and Jabari Smith Jr. move together on points share across 19 shared games (r 0.46).
 MEM,Jerami Grant,Cedric Coward,Points,15,-0.461,inverse,Jerami Grant and Cedric Coward move inverse on points share across 15 shared games (r -0.46).
@@ -399,6 +398,7 @@ NY,Landry Shamet,Andre Drummond,Rebounds,21,-0.432,inverse,Landry Shamet and And
 BKN,Danny Wolf,Egor Demin,Points,15,-0.431,inverse,Danny Wolf and Egor Demin move inverse on points share across 15 shared games (r -0.43).
 CLE,Mario Hezonja,Donovan Mitchell,Assists,22,-0.431,inverse,Mario Hezonja and Donovan Mitchell move inverse on assists share across 22 shared games (r -0.43).
 HOU,Fred VanVleet,Oscar Tshiebwe,Rebounds,10,0.43,together,Fred VanVleet and Oscar Tshiebwe move together on rebounds share across 10 shared games (r 0.43).
+SAC,Malik Monk,Emanuel Sharp,Points,20,0.43,together,Malik Monk and Emanuel Sharp move together on points share across 20 shared games (r 0.43).
 CLE,Jarrett Allen,Sam Merrill,Rebounds,18,-0.429,inverse,Jarrett Allen and Sam Merrill move inverse on rebounds share across 18 shared games (r -0.43).
 HOU,Marcus Smart,Alperen Sengun,Assists,18,-0.429,inverse,Marcus Smart and Alperen Sengun move inverse on assists share across 18 shared games (r -0.43).
 SA,Luke Kornet,Tarris Reed Jr.,Rebounds,14,0.429,together,Luke Kornet and Tarris Reed Jr. move together on rebounds share across 14 shared games (r 0.43).
@@ -408,7 +408,6 @@ CLE,Jaylon Tyson,Meleek Thomas,Assists,10,-0.428,inverse,Jaylon Tyson and Meleek
 HOU,Tari Eason,Alperen Sengun,Assists,23,-0.428,inverse,Tari Eason and Alperen Sengun move inverse on assists share across 23 shared games (r -0.43).
 LAC,Brandon Ingram,Rui Hachimura,Assists,8,-0.427,inverse,Brandon Ingram and Rui Hachimura move inverse on assists share across 8 shared games (r -0.43).
 PHI,Jaylen Brown,Anfernee Simons,Points,16,-0.427,inverse,Jaylen Brown and Anfernee Simons move inverse on points share across 16 shared games (r -0.43).
-SAC,De'Andre Hunter,Emanuel Sharp,Points,21,-0.427,inverse,De'Andre Hunter and Emanuel Sharp move inverse on points share across 21 shared games (r -0.43).
 UTAH,Isaiah Collier,Darryn Peterson,Rebounds,18,0.427,together,Isaiah Collier and Darryn Peterson move together on rebounds share across 18 shared games (r 0.43).
 ATL,CJ McCollum,Kingston Flemings,Rebounds,12,-0.426,inverse,CJ McCollum and Kingston Flemings move inverse on rebounds share across 12 shared games (r -0.43).
 CHA,Royce O'Neale,Grayson Allen,Rebounds,14,0.426,together,Royce O'Neale and Grayson Allen move together on rebounds share across 14 shared games (r 0.43).
@@ -417,6 +416,7 @@ CLE,Mario Hezonja,James Harden,Rebounds,21,0.426,together,Mario Hezonja and Jame
 DET,Kevin Huerter,Daniss Jenkins,Assists,23,0.426,together,Kevin Huerter and Daniss Jenkins move together on assists share across 23 shared games (r 0.43).
 OKC,Jaylin Williams,Aday Mara,Assists,10,-0.426,inverse,Jaylin Williams and Aday Mara move inverse on assists share across 10 shared games (r -0.43).
 HOU,Marcus Smart,Kevin Durant,Rebounds,19,-0.425,inverse,Marcus Smart and Kevin Durant move inverse on rebounds share across 19 shared games (r -0.42).
+SAC,De'Andre Hunter,Malik Monk,Points,18,-0.425,inverse,De'Andre Hunter and Malik Monk move inverse on points share across 18 shared games (r -0.43).
 CHI,Buddy Hield,Josh Giddey,Assists,20,0.424,together,Buddy Hield and Josh Giddey move together on assists share across 20 shared games (r 0.42).
 DET,Cade Cunningham,Ausar Thompson,Rebounds,14,0.424,together,Cade Cunningham and Ausar Thompson move together on rebounds share across 14 shared games (r 0.42).
 PHI,Dean Wade,Tyrese Maxey,Rebounds,15,-0.424,inverse,Dean Wade and Tyrese Maxey move inverse on rebounds share across 15 shared games (r -0.42).
@@ -425,7 +425,6 @@ CHI,Norman Powell,Isaac Okoro,Assists,14,0.423,together,Norman Powell and Isaac 
 MEM,Javon Small,Cedric Coward,Rebounds,18,-0.423,inverse,Javon Small and Cedric Coward move inverse on rebounds share across 18 shared games (r -0.42).
 MIL,AJ Green,Nate Ament,Points,22,-0.423,inverse,AJ Green and Nate Ament move inverse on points share across 22 shared games (r -0.42).
 ATL,Jock Landale,Dyson Daniels,Rebounds,11,-0.422,inverse,Jock Landale and Dyson Daniels move inverse on rebounds share across 11 shared games (r -0.42).
-NO,Zion Williamson,Saddiq Bey,Points,22,-0.422,inverse,Zion Williamson and Saddiq Bey move inverse on points share across 22 shared games (r -0.42).
 BKN,Keon Ellis,Danny Wolf,Assists,18,-0.421,inverse,Keon Ellis and Danny Wolf move inverse on assists share across 18 shared games (r -0.42).
 DEN,Christian Braun,Spencer Jones,Rebounds,11,-0.421,inverse,Christian Braun and Spencer Jones move inverse on rebounds share across 11 shared games (r -0.42).
 IND,Andrew Nembhard,Quenton Jackson,Points,17,0.421,together,Andrew Nembhard and Quenton Jackson move together on points share across 17 shared games (r 0.42).
@@ -439,13 +438,12 @@ SA,Keldon Johnson,Stephon Castle,Points,24,0.419,together,Keldon Johnson and Ste
 CLE,Thomas Bryant,Sam Merrill,Points,12,-0.418,inverse,Thomas Bryant and Sam Merrill move inverse on points share across 12 shared games (r -0.42).
 MEM,Cam Spencer,GG Jackson,Points,12,-0.417,inverse,Cam Spencer and GG Jackson move inverse on points share across 12 shared games (r -0.42).
 MIL,Myles Turner,Jaime Jaquez Jr.,Assists,18,-0.417,inverse,Myles Turner and Jaime Jaquez Jr. move inverse on assists share across 18 shared games (r -0.42).
-SAC,Leaky Black,Precious Achiuwa,Assists,15,-0.417,inverse,Leaky Black and Precious Achiuwa move inverse on assists share across 15 shared games (r -0.42).
 GS,LJ Cryer,Yaxel Lendeborg,Assists,15,-0.416,inverse,LJ Cryer and Yaxel Lendeborg move inverse on assists share across 15 shared games (r -0.42).
 NO,Jordan Poole,Bryce McGowens,Points,8,-0.415,inverse,Jordan Poole and Bryce McGowens move inverse on points share across 8 shared games (r -0.41).
 DAL,Caleb Martin,P.J. Washington,Rebounds,14,-0.414,inverse,Caleb Martin and P.J. Washington move inverse on rebounds share across 14 shared games (r -0.41).
 MEM,Cedric Coward,GG Jackson,Points,11,-0.414,inverse,Cedric Coward and GG Jackson move inverse on points share across 11 shared games (r -0.41).
 MIN,LaMelo Ball,Jonathan Kuminga,Points,18,-0.414,inverse,LaMelo Ball and Jonathan Kuminga move inverse on points share across 18 shared games (r -0.41).
-SAC,Leaky Black,Darius Acuff Jr.,Rebounds,18,-0.414,inverse,Leaky Black and Darius Acuff Jr. move inverse on rebounds share across 18 shared games (r -0.41).
+SAC,De'Andre Hunter,Emanuel Sharp,Points,22,-0.414,inverse,De'Andre Hunter and Emanuel Sharp move inverse on points share across 22 shared games (r -0.41).
 CHA,Grant Williams,Coby White,Rebounds,10,-0.413,inverse,Grant Williams and Coby White move inverse on rebounds share across 10 shared games (r -0.41).
 CHI,Buddy Hield,Josh Giddey,Rebounds,20,0.413,together,Buddy Hield and Josh Giddey move together on rebounds share across 20 shared games (r 0.41).
 POR,Micah Potter,Yang Hansen,Rebounds,8,0.413,together,Micah Potter and Yang Hansen move together on rebounds share across 8 shared games (r 0.41).
