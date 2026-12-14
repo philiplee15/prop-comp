@@ -74,6 +74,10 @@ Add an entry to `data/narratives.json` to tag a player, team, or matchup on a da
 {"player": "Jaylen Brown", "opp": "BOS", "tag": "Revenge game", "note": "Facing his old team."}
 ```
 
+### Nightly wire
+
+The board opens with a **Wire** strip: trades and debuts (roster flips with who they may soak), big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. It is a scan layer, not a scoring input — the same way story tags are labels.
+
 ## Refresh
 
 From this folder:

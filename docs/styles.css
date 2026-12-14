@@ -833,6 +833,79 @@ svg.chart.share-chart {
 }
 .hero-tools button:hover { border-color: var(--accent); }
 .hero-fold { margin-top: 8px; }
+.wire-fold { margin-bottom: 4px; }
+.wire-head { margin-bottom: 8px; }
+.wire-marquee {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--surface-2) 88%, #1d4ed8), var(--surface-2) 40%, color-mix(in srgb, var(--surface-2) 88%, #b45309));
+  margin-bottom: 10px;
+}
+.wire-track {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  padding: 10px 12px;
+  animation: wire-scroll 48s linear infinite;
+}
+.wire-marquee:hover .wire-track { animation-play-state: paused; }
+@keyframes wire-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.wire-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wire-chip b {
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wire-chip i { color: var(--muted); font-style: normal; font-size: 11px; }
+.wire-chip.trade { border-color: color-mix(in srgb, #2563eb 45%, var(--line)); }
+.wire-chip.injury { border-color: color-mix(in srgb, #b45309 50%, var(--line)); }
+.wire-chip.news { border-color: color-mix(in srgb, #0f766e 45%, var(--line)); }
+.wire-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--surface-2);
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.wire-chip.trade .wire-tag, .wire-row.trade .wire-tag { color: #93c5fd; background: color-mix(in srgb, #1d4ed8 28%, var(--surface-2)); }
+.wire-chip.injury .wire-tag, .wire-row.injury .wire-tag { color: #fdba74; background: color-mix(in srgb, #b45309 28%, var(--surface-2)); }
+.wire-chip.news .wire-tag, .wire-row.news .wire-tag { color: #5eead4; background: color-mix(in srgb, #0f766e 28%, var(--surface-2)); }
+.wire-list { display: grid; gap: 8px; }
+.wire-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.wire-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.wire-title a, .wire-title b { color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none; }
+.wire-title a:hover { color: var(--accent); }
+.wire-row p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.wire-row small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
 .hero-fold > summary {
   cursor: pointer;
   font-weight: 750;

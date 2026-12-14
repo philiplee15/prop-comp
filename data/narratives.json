@@ -1,6 +1,43 @@
 {
   "about": "Story tags shown on Anchor legs. They are labels, not inputs: nothing here moves a score. Each entry needs a tag and at least one of player, team, opp, or date. Optional: from, to (YYYY-MM-DD), note.",
   "tags": [
-    {"player": "Jaylen Brown", "opp": "BOS", "tag": "Revenge game", "note": "Facing his old team."}
+    {
+      "player": "Jaylen Brown",
+      "opp": "BOS",
+      "tag": "Revenge game",
+      "note": "Facing his old team."
+    },
+    {
+      "player": "Michael Porter Jr.",
+      "team": "NO",
+      "from": "2026-12-11",
+      "to": "2026-12-20",
+      "tag": "New Pelican",
+      "note": "Traded from Brooklyn. Starting next to Zion — watch shared forward volume."
+    },
+    {
+      "player": "Zion Williamson",
+      "team": "NO",
+      "from": "2026-12-11",
+      "to": "2026-12-20",
+      "tag": "MPJ share",
+      "note": "Michael Porter Jr. is on the roster and starting. Forward minutes and shot volume can thin out on the floor line."
+    },
+    {
+      "player": "Trey Murphy III",
+      "team": "BKN",
+      "from": "2026-12-11",
+      "to": "2026-12-20",
+      "tag": "New Net",
+      "note": "Traded from New Orleans. Role and minutes are still settling in Brooklyn."
+    },
+    {
+      "player": "Jordan Poole",
+      "team": "BKN",
+      "from": "2026-12-11",
+      "to": "2026-12-20",
+      "tag": "New Net",
+      "note": "Traded from New Orleans. Watch how Brooklyn's guard usage splits."
+    }
   ]
 }

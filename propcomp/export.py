@@ -3,16 +3,17 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from html import escape
 from zoneinfo import ZoneInfo
 
-from propcomp import anchor, challenge
+from propcomp import anchor, challenge, wire
 from propcomp.db import DOCS
 from propcomp.grade import CORE_MARKETS, parse_line
 from propcomp.signals import earlier_history, points_pause, project_call, qualifying_stars, ramp_text, slate_card
 
 EASTERN = ZoneInfo("America/New_York")
+WIRE_LOOKBACK = timedelta(days=2)
 CORE_OU = ["pts", "reb", "ast", "fg3m", "pra", "stl", "blk"]
 YES_CODES = ["dd", "first"]
 TRACKED = set(CORE_OU + YES_CODES + ["pr", "pa", "ra"])
@@ -78,6 +79,18 @@ def build(conn) -> None:
     )
     for slate, payload in list(challenge_days.items()):
         challenge_days[slate] = challenge.enrich_with_shine(payload, anchor_days.get(slate))
+
+    # One ESPN pull for the whole export; open / recent slates reuse it.
+    wire_news = wire.fetch_espn_headlines()
+    wire_days = {}
+    wire_floor = (datetime.now(EASTERN).date() - WIRE_LOOKBACK).isoformat()
+    for slate, slate_games in by_date.items():
+        openish = any(game.get("status") != "final" for game in slate_games)
+        if not openish and slate < wire_floor:
+            continue
+        wire_days[slate] = wire.build(
+            slate, slate_games, teams, players, avail_by_game, stats_by_game, games, wire_news,
+        )
 
     standings: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for slate, slate_games in by_date.items():
@@ -153,6 +166,7 @@ def build(conn) -> None:
                 "card": slate_card(payload_games, history),
                 "anchor": anchor_days.get(slate),
                 "challenge": challenge_days.get(slate),
+                "wire": wire_days.get(slate),
             },
         )
 
@@ -214,6 +228,7 @@ def build(conn) -> None:
         avail_by_game,
         history,
         anchor_days,
+        wire_days,
     )
     print(
         f"Exported {manifest['counts']['games']} games, "
@@ -637,6 +652,7 @@ def write_snapshot(
     avail_by_game,
     history,
     anchor_days,
+    wire_days=None,
 ) -> None:
     upcoming = [item["date"] for item in manifest["dates"] if item["scheduled"]]
     focus_dates = upcoming[-3:] if upcoming else manifest["dates"][-1:]
@@ -707,6 +723,7 @@ def write_snapshot(
     parts.append("</div></section>")
     for slate in focus_dates:
         parts.append(f'<section class="panel"><h2>{escape(slate)} lines</h2>')
+        parts.append(static_wire((wire_days or {}).get(slate)))
         parts.append(static_anchor(anchor_days.get(slate)))
         packed_games = []
         for game in by_date.get(slate, []):
@@ -859,6 +876,27 @@ def row_star(row: dict) -> str:
     if not reasons:
         return ""
     return f'<span class="star" title="{escape(" ".join(reasons))}">★</span>'
+
+
+def static_wire(payload: dict | None) -> str:
+    """Tonight's trades, outs, and headlines as a plain list."""
+    items = (payload or {}).get("items") or []
+    if not items:
+        return ""
+    parts = ['<div class="card-block"><h3>Wire</h3>']
+    parts.append(
+        '<p class="card-note">Trades, debuts, big outs, and ESPN headlines that can move volume before tip.</p>'
+    )
+    parts.append("<ul>")
+    for item in items:
+        title = escape(item.get("title") or "")
+        note = escape(item.get("note") or "")
+        tag = escape(item.get("tag") or item.get("kind") or "Note")
+        url = item.get("url")
+        head = f'<a href="{escape(url)}">{title}</a>' if url else title
+        parts.append(f"<li><b>{tag}.</b> {head}{f' — {note}' if note else ''}</li>")
+    parts.append("</ul></div>")
+    return "".join(parts)
 
 
 def static_anchor(day: dict | None) -> str:

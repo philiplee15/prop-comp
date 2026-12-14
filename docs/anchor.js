@@ -146,6 +146,70 @@ function setFolds(root, open) {
   });
 }
 
+function wireKindClass(kind) {
+  if (kind === "trade") return "trade";
+  if (kind === "injury") return "injury";
+  return "news";
+}
+
+function wireFeed(day) {
+  const payload = day && day.wire;
+  const items = (payload && payload.items) || [];
+  if (!items.length) return null;
+  const counts = payload.counts || {};
+  const fold = el("details", "hero-fold wire-fold");
+  fold.open = true;
+  const bits = [];
+  if (counts.trade) bits.push(`${counts.trade} new`);
+  if (counts.injury) bits.push(`${counts.injury} out`);
+  if (counts.news) bits.push(`${counts.news} news`);
+  fold.append(el("summary", "", `Wire${bits.length ? ` · ${bits.join(" · ")}` : ` · ${items.length}`}`));
+  const head = el("div", "wire-head");
+  head.append(el("p", "eyebrow", "Tonight’s changes"));
+  head.append(el("p", "hero-sub", "Trades, debuts, big outs, and ESPN headlines that can move volume before tip. Scan this before the card."));
+  fold.append(head);
+  const marquee = el("div", "wire-marquee");
+  const track = el("div", "wire-track");
+  const paintChip = (item) => {
+    const chip = item.url ? el("a", `wire-chip ${wireKindClass(item.kind)}`) : el("div", `wire-chip ${wireKindClass(item.kind)}`);
+    if (item.url) {
+      chip.href = item.url;
+      chip.target = "_blank";
+      chip.rel = "noopener noreferrer";
+    }
+    chip.append(el("span", "wire-tag", item.tag || item.kind || "Note"));
+    chip.append(el("b", "", item.title || ""));
+    if (item.matchup) chip.append(el("i", "", item.matchup));
+    if (item.note) tipOn(chip, item.note);
+    return chip;
+  };
+  // Duplicate the strip so the marquee loop has no gap.
+  items.concat(items).forEach((item) => track.append(paintChip(item)));
+  marquee.append(track);
+  fold.append(marquee);
+  const list = el("div", "wire-list");
+  items.forEach((item) => {
+    const row = el("article", `wire-row ${wireKindClass(item.kind)}`);
+    const title = el("div", "wire-title");
+    title.append(el("span", "wire-tag", item.tag || item.kind || "Note"));
+    if (item.url) {
+      const link = el("a", "", item.title || "");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      title.append(link);
+    } else {
+      title.append(el("b", "", item.title || ""));
+    }
+    row.append(title);
+    if (item.note) row.append(el("p", "", item.note));
+    if (item.matchup) row.append(el("small", "", item.matchup));
+    list.append(row);
+  });
+  fold.append(list);
+  return fold;
+}
+
 function anchorHero(day, record) {
   const section = el("section", "hero");
   const tools = el("div", "hero-tools");
@@ -157,6 +221,9 @@ function anchorHero(day, record) {
   collapse.addEventListener("click", () => setFolds(section, false));
   tools.append(expand, collapse);
   section.append(tools);
+
+  const wire = wireFeed(day);
+  if (wire) section.append(wire);
 
   const picks = anchorPicks(day);
   const games = day.games || [];
