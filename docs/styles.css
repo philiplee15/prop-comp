@@ -875,6 +875,7 @@ svg.chart.share-chart {
   text-overflow: ellipsis;
 }
 .wire-chip i { color: var(--muted); font-style: normal; font-size: 11px; }
+.wire-chip.return { border-color: color-mix(in srgb, #059669 50%, var(--line)); }
 .wire-chip.trade { border-color: color-mix(in srgb, #2563eb 45%, var(--line)); }
 .wire-chip.injury { border-color: color-mix(in srgb, #b45309 50%, var(--line)); }
 .wire-chip.news { border-color: color-mix(in srgb, #0f766e 45%, var(--line)); }
@@ -891,6 +892,7 @@ svg.chart.share-chart {
   color: var(--muted);
   flex: 0 0 auto;
 }
+.wire-chip.return .wire-tag, .wire-row.return .wire-tag { color: #6ee7b7; background: color-mix(in srgb, #047857 28%, var(--surface-2)); }
 .wire-chip.trade .wire-tag, .wire-row.trade .wire-tag { color: #93c5fd; background: color-mix(in srgb, #1d4ed8 28%, var(--surface-2)); }
 .wire-chip.injury .wire-tag, .wire-row.injury .wire-tag { color: #fdba74; background: color-mix(in srgb, #b45309 28%, var(--surface-2)); }
 .wire-chip.news .wire-tag, .wire-row.news .wire-tag { color: #5eead4; background: color-mix(in srgb, #0f766e 28%, var(--surface-2)); }

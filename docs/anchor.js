@@ -70,7 +70,7 @@ function setupText(score) {
 
 function setupTip(leg) {
   const score = (leg.setup && leg.setup.score) || 0;
-  return `Predictive edge ${score > 0 ? "+" : ""}${score}: vacancy, opponent allowance by position, pace, locked minutes, usage, opponent absences, and H2H — not the posted line. Picks need +4, or +3 for a clear favorite lead. Lines only add cushion badges after.`;
+  return `Predictive edge ${score > 0 ? "+" : ""}${score}: vacancy, soft/tough matchup by position, pace, locked minutes, usage, returns/comebacks, usage soak when a star returns, grind vs high totals, fragile thin favorites after blowouts, and H2H — not the posted line. Opp outs do not count as soft when the positional matchup is already tough. Picks need +4, or +3 for a clear favorite lead (never on a fragile favorite). Lines only add cushion badges after.`;
 }
 
 function tipOn(node, text) {
@@ -147,6 +147,7 @@ function setFolds(root, open) {
 }
 
 function wireKindClass(kind) {
+  if (kind === "return") return "return";
   if (kind === "trade") return "trade";
   if (kind === "injury") return "injury";
   return "news";
@@ -160,13 +161,14 @@ function wireFeed(day) {
   const fold = el("details", "hero-fold wire-fold");
   fold.open = true;
   const bits = [];
+  if (counts.return) bits.push(`${counts.return} back`);
   if (counts.trade) bits.push(`${counts.trade} new`);
   if (counts.injury) bits.push(`${counts.injury} out`);
   if (counts.news) bits.push(`${counts.news} news`);
   fold.append(el("summary", "", `Wire${bits.length ? ` · ${bits.join(" · ")}` : ` · ${items.length}`}`));
   const head = el("div", "wire-head");
   head.append(el("p", "eyebrow", "Tonight’s changes"));
-  head.append(el("p", "hero-sub", "Trades, debuts, big outs, and ESPN headlines that can move volume before tip. Scan this before the card."));
+  head.append(el("p", "hero-sub", "Returns, trades, debuts, big outs, and ESPN headlines that can move volume before tip. Scan this before the card."));
   fold.append(head);
   const marquee = el("div", "wire-marquee");
   const track = el("div", "wire-track");

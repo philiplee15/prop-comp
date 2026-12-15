@@ -20,7 +20,7 @@ A leg is picked when all of these hold:
 - **Role.** Top three on his team in that stat among players active tonight, 28+ minutes, 10+ games, and top three in at least half of them.
 - **Scoring market.** Points, PRA, points + rebounds, or points + assists.
 - **Favored side and ball equity.** On a spread of 3 or more, the player must be on the favorite with at least a 22% chance to lead that team in scoring (the lead or the clear support). On a coin flip either side needs 30%. Underdogs are skipped. A clear favorite lead (50%+) can clear the pool at edge +3.
-- **Predictive edge of +4 or better** (or +3 for that clear favorite lead). Weighted signals only: teammate vacancy, opponent allowance by position, pace, locked minutes, usage, opponent absences, and H2H production. Full lineup and tough matchups subtract. Road/home and “line looks soft” checks are not part of the edge score.
+- **Predictive edge of +4 or better** (or +3 for that clear favorite lead). Weighted signals: teammate vacancy, soft/tough matchup by position, pace, locked minutes, usage, return/comeback nights, usage soak when a star returns, high vs grind totals, fragile thin favorites after blowouts/rematches, opponent absences (only when the matchup is not already tough), and H2H production. Full lineup and tough matchups subtract. Road/home and “line looks soft” checks are not part of the edge score. Fragile favorites never get the +3 clear-lead shortcut.
 - **Available.** Not tagged questionable or day-to-day.
 
 Qualifying legs are ranked by season clear rate at the mark (posted line when present, otherwise a median-based mark), plus edge and lead share on the favorite. Book price never enters the ranking. Then one per player, two per game, five a night. A hot or cold last five is shown and does not move the pick.
@@ -76,7 +76,7 @@ Add an entry to `data/narratives.json` to tag a player, team, or matchup on a da
 
 ### Nightly wire
 
-The board opens with a **Wire** strip: trades and debuts (roster flips with who they may soak), big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. It is a scan layer, not a scoring input — the same way story tags are labels.
+The board opens with a **Wire** strip: returns after multi-game gaps (with who they may soak), trades and debuts, big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. Returns and soaks also move the Shine edge score; the strip itself is still a scan layer for the rest.
 
 ## Refresh
 

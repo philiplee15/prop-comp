@@ -1,7 +1,8 @@
-"""Nightly wire: trades, debuts, big outs, and ESPN headlines that change the slate.
+"""Nightly wire: trades, debuts, returns, big outs, and ESPN headlines that change the slate.
 
 Shown as a short marquee at the top of the board. Built from roster flips in our
-box scores, tonight's availability, and ESPN HeadlineNews — not a full news desk.
+box scores, tonight's availability, return gaps, and ESPN HeadlineNews — not a
+full news desk.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ NEWS_KEEP = {"HeadlineNews", "Story", "MediaStory"}
 NEWS_DROP = {"Recap", "Media", "Preview"}
 BIG_PTS = 12.0
 DEBUT_WINDOW = 21  # days since last game on another team still counts as new
+RETURN_GAP = 7     # days since last box score → comeback / soak alert
+RETURN_STAR = 14.0
 
 
 def _mean(values):
@@ -264,6 +267,95 @@ def _availability_hits(
     return items
 
 
+def _return_hits(
+    slate: str,
+    slate_games: list[dict],
+    teams: dict,
+    players: dict,
+    avail_by_game,
+    stats_by_game,
+    games,
+) -> list[dict]:
+    """Stars back after a multi-game gap — comeback smash + who they soak."""
+    last = _last_played(stats_by_game, games, slate)
+    season_pts = defaultdict(list)
+    for game in games:
+        if game.get("status") != "final" or (game.get("slate_date") or "") >= slate:
+            continue
+        for player_id, row in (stats_by_game.get(game["id"]) or {}).items():
+            if (row.get("seconds") or 0) > 0:
+                season_pts[player_id].append(row.get("pts") or 0)
+
+    slate_day = _date.fromisoformat(slate)
+    items = []
+    for game in slate_games:
+        away = _abbr(teams, game["away_id"])
+        home = _abbr(teams, game["home_id"])
+        avail = {row["player_id"]: row for row in avail_by_game.get(game["id"], [])}
+        for side in (game["away_id"], game["home_id"]):
+            for player_id, person in players.items():
+                if person.get("team_id") != side:
+                    continue
+                prior = last.get(player_id)
+                if not prior:
+                    continue
+                try:
+                    gap = (slate_day - _date.fromisoformat(prior["date"])).days
+                except ValueError:
+                    continue
+                if gap < RETURN_GAP:
+                    continue
+                status = (avail.get(player_id) or {}).get("status") or "active"
+                if status == "out":
+                    continue
+                avg = _mean(season_pts.get(player_id) or [])
+                if avg is None or avg < 8:
+                    continue
+                scorers = _team_scorers(stats_by_game, games, side, slate)
+                soaked = []
+                for mate in scorers:
+                    if mate["id"] == player_id or mate["pts"] < BIG_PTS:
+                        continue
+                    mate_status = (avail.get(mate["id"]) or {}).get("status") or "active"
+                    if mate_status == "out":
+                        continue
+                    soaked.append({
+                        "id": mate["id"],
+                        "name": _name(players, mate["id"]),
+                        "pts": mate["pts"],
+                    })
+                    if len(soaked) >= 2:
+                        break
+                team = _abbr(teams, side)
+                title = f"{_name(players, player_id)} returns for {team} ({gap}d)"
+                if status == "risk":
+                    title += " — listed day-to-day"
+                soak_bit = ""
+                if soaked and avg >= RETURN_STAR:
+                    names = " and ".join(f"{item['name']} ({item['pts']:g} a night)" for item in soaked)
+                    soak_bit = f" Likely soaks volume from {names}."
+                items.append({
+                    "id": f"return:{player_id}:{game['id']}",
+                    "kind": "return",
+                    "tag": "Returning",
+                    "title": title,
+                    "note": (
+                        f"Last played {prior['date']} ({prior['pts']} / {prior['reb']} / {prior['ast']}). "
+                        f"Averages {avg:.1f} points.{soak_bit}"
+                    ),
+                    "game": game["id"],
+                    "matchup": f"{away} @ {home}",
+                    "player": _name(players, player_id),
+                    "team": team,
+                    "pts": round(avg, 1),
+                    "gap": gap,
+                    "soaks": soaked,
+                    "rank": 0 if avg >= RETURN_STAR else 1,
+                })
+    items.sort(key=lambda item: (item["rank"], -(item.get("pts") or 0), -item.get("gap", 0)))
+    return items
+
+
 def _filter_news(news: list[dict], slate_games: list[dict], teams: dict) -> list[dict]:
     names = set()
     for game in slate_games:
@@ -299,6 +391,7 @@ def build(
 ) -> dict:
     """Consolidate tonight's situational changes into a short wire."""
     flips = _roster_flips(slate, slate_games, teams, players, stats_by_game, games, avail_by_game)
+    returns = _return_hits(slate, slate_games, teams, players, avail_by_game, stats_by_game, games)
     injuries = _availability_hits(slate_games, teams, players, avail_by_game, stats_by_game, games, slate)
     if news is None:
         news = fetch_espn_headlines()
@@ -306,6 +399,7 @@ def build(
 
     # Cap so the marquee stays scannable.
     items = []
+    items.extend(returns[:8])
     items.extend(flips[:6])
     items.extend(injuries[:10])
     for article in news[:8]:
@@ -328,6 +422,7 @@ def build(
         "date": slate,
         "items": unique,
         "counts": {
+            "return": sum(1 for item in unique if item["kind"] == "return"),
             "trade": sum(1 for item in unique if item["kind"] == "trade"),
             "injury": sum(1 for item in unique if item["kind"] == "injury"),
             "news": sum(1 for item in unique if item["kind"] == "news"),

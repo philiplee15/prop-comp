@@ -4,11 +4,13 @@ The season is walked in date order. Every number attached to a game uses only
 games played before it, so the published record is a walk-forward test.
 
 Shine picks are ranked from predictive edge only: role, minutes, ball equity,
-teammate/opponent availability, opponent allowance by position, pace, and
-H2H production. Posted sportsbook lines are not required to make a pick and
-do not drive the ranking — they surface after as juice (cushion, moved-down
-numbers, safer/reach rungs). Setup score is a rare, weighted edge tally, not
-an equal-weight checklist of line comparisons. See README for the backtest.
+teammate/opponent availability, opponent allowance by position, pace,
+return/comeback nights, usage soak when stars return, fragile thin favorites,
+game totals, and H2H production. Posted sportsbook lines are not required to
+make a pick and do not drive the ranking — they surface after as juice
+(cushion, moved-down numbers, safer/reach rungs). Setup score is a rare,
+weighted edge tally, not an equal-weight checklist of line comparisons. See
+README for the backtest.
 """
 
 from __future__ import annotations
@@ -83,11 +85,19 @@ ALLOW_TOUGH_FROM = 21
 PACE_SOFT_RANK = 10
 VACANCY_STRONG = 14.0
 VACANCY_SOFT = 8.0
+RETURN_GAP = 7          # days since last game → return / comeback night
+RETURN_STAR = 14.0      # season PPG that marks a returning star (boost + soak)
+FRAGILE_SPREAD = 4.5    # thin favorites that just got crushed are not "safe"
+REMATCH_LOSS = 12       # prior H2H loss margin that flags a fragile rematch
+FORM_LOSS = 15          # last-game loss margin that flags form collapse
+TOTAL_SOFT = 228.0      # high totals help scoring volume
+TOTAL_HARD = 214.0      # grind totals hurt scoring floors
 CUSHION_JUICE = 2.5     # median − line for a cushion badge
 CARRY_BUCKETS = (0.15, 0.35, 0.6, 0.9, 1.2)
 CARRY_PRIOR = (0.38, 0.45, 0.50, 0.66, 0.73, 0.77)
 NARRATIVES = ROOT / "data" / "narratives.json"
 EQUITY_WHY = "Needs the favored side and lead or support ball equity"
+FRAGILE_WHY = "Fragile favorite: thin spread after a bad loss or rematch blowout"
 
 
 def value(row: dict, code: str):
@@ -327,8 +337,21 @@ def _h2h_mean(rows: list[dict], opp_id: str, code: str):
 
 def _edge(
     miss_pts, opp_miss, matchup, min_mean, min_sd, share, share5, h2h_mean, h2h_n, mid, spread,
+    *,
+    return_gap=None,
+    return_soak=None,
+    fav_by=None,
+    code=None,
+    total=None,
+    rematch_margin=None,
+    last_margin=None,
 ) -> dict:
-    """Predictive edge for tonight — weighted, line-free. High scores should be rare."""
+    """Predictive edge for tonight — weighted, line-free. High scores should be rare.
+
+    Extra signals (learned from misses): return/comeback nights, usage soak when a
+    star returns, thin favorites after a blowout, grind totals, and opponent outs
+    that do not soften a tough positional matchup.
+    """
     plus, minus = [], []
     score = 0
     if VACANCY_STRONG <= miss_pts < 45:
@@ -342,11 +365,12 @@ def _edge(
         score -= 2
 
     rank = (matchup or {}).get("rank")
+    tough = bool(matchup and matchup.get("tough"))
     if matchup and matchup.get("soft") and rank is not None:
         weight = 2 if rank <= 8 else 1
         plus.append({"t": f"Soft matchup {matchup.get('label') or ''}".strip(), "tip": f"Opponent ranks {rank} of {matchup.get('n_teams')} allowing {matchup.get('metric')} to {matchup.get('bucket')}s (1 = softest)."})
         score += weight
-    if matchup and matchup.get("tough"):
+    if tough:
         minus.append({"t": f"Tough matchup {matchup.get('label') or ''}".strip(), "tip": f"Opponent ranks {rank} of {matchup.get('n_teams')} allowing {matchup.get('metric')} to {matchup.get('bucket')}s."})
         score -= 2
     if matchup and matchup.get("pace_up"):
@@ -363,9 +387,61 @@ def _edge(
         plus.append({"t": "Usage rising", "tip": f"Season share {share:.0%}; last five {share5:.0%}."})
         score += 1
 
+    # Opponent outs only help when the matchup is not already tough — missing stars
+    # does not mean the remaining core is soft (ORL without Paolo/Franz still crushed PHI).
     if opp_miss is not None and opp_miss >= VACANCY_STRONG:
-        plus.append({"t": "Opp thinned out", "tip": f"Opponent is missing about {opp_miss:.0f} points a game of rotation production."})
-        score += 1
+        if tough:
+            minus.append({
+                "t": "Opp outs, still tough D",
+                "tip": f"Opponent is missing about {opp_miss:.0f} PPG of rotation, but still ranks tough by position — outs alone are not a soft matchup.",
+            })
+            score -= 1
+        else:
+            plus.append({"t": "Opp thinned out", "tip": f"Opponent is missing about {opp_miss:.0f} points a game of rotation production."})
+            score += 1
+
+    if return_gap is not None and return_gap >= RETURN_GAP and (mid or 0) >= 8:
+        weight = 2 if (mid or 0) >= RETURN_STAR else 1
+        plus.append({
+            "t": f"Returning ({return_gap}d)",
+            "tip": f"First game back after {return_gap} days. Stars often take back volume on night one (Curry-class smash pattern).",
+        })
+        score += weight
+
+    soak = [item for item in (return_soak or []) if (item.get("pts") or 0) >= RETURN_STAR]
+    if soak:
+        names = ", ".join(item["name"] for item in soak[:2])
+        minus.append({
+            "t": "Star back — soak",
+            "tip": f"{names} returning. Usage that filled the gap while they were out gets squeezed.",
+        })
+        score -= 2
+
+    scoring = code in PICK_CODES if code else True
+    if scoring and total is not None:
+        if total >= TOTAL_SOFT:
+            plus.append({"t": f"High total {total:g}", "tip": "Posted total sits in a volume environment for scoring props."})
+            score += 1
+        elif total <= TOTAL_HARD:
+            minus.append({"t": f"Grind total {total:g}", "tip": "Low total — fewer possessions and thinner scoring floors."})
+            score -= 1
+
+    fragile = False
+    thin_fav = fav_by is not None and 0 < fav_by < FRAGILE_SPREAD
+    if thin_fav and rematch_margin is not None and rematch_margin <= -REMATCH_LOSS:
+        fragile = True
+        minus.append({
+            "t": "Rematch after blowout",
+            "tip": f"Lost the last meeting by {abs(rematch_margin):.0f} as a short favorite setup. Script risk is real — not a safe floor.",
+        })
+        score -= 2
+    elif thin_fav and last_margin is not None and last_margin <= -FORM_LOSS:
+        fragile = True
+        minus.append({
+            "t": "Fragile favorite",
+            "tip": f"Thin favorite after a {abs(last_margin):.0f}-point loss last time out. Do not treat as a locked script.",
+        })
+        score -= 2
 
     if h2h_mean is not None and h2h_n >= 2 and mid and spread:
         if h2h_mean >= mid + 0.2 * spread:
@@ -375,7 +451,7 @@ def _edge(
             minus.append({"t": "H2H soft", "tip": f"Averaged {h2h_mean:.1f} in {h2h_n} games vs this opponent (season {mid:.1f})."})
             score -= 1
 
-    return {"score": score, "plus": plus, "minus": minus}
+    return {"score": score, "plus": plus, "minus": minus, "fragile": fragile}
 
 
 def _juice(line, line_avg, spread, open_line, mid, median) -> dict | None:
@@ -629,6 +705,38 @@ def _regulars(season: _Season, team_id: str) -> dict:
     return out
 
 
+def _season_pts(season: _Season, player_id: str, n: int = 15) -> float:
+    rows = (season.hist.get(player_id) or [])[-n:]
+    if not rows:
+        return 0.0
+    return round(_mean([row.get("pts") or 0 for row in rows]), 1)
+
+
+def _return_gap(rows: list[dict], slate: str) -> int | None:
+    if not rows:
+        return None
+    last = rows[-1].get("date")
+    if not last:
+        return None
+    try:
+        return (_date.fromisoformat(slate) - _date.fromisoformat(last)).days
+    except ValueError:
+        return None
+
+
+def _rematch_margin(script: dict, team: str) -> float | None:
+    """Team's point margin in the most recent H2H on the script (negative = loss)."""
+    meetings = script.get("h2h") or []
+    if not meetings:
+        return None
+    last = meetings[-1]
+    if team == last.get("home"):
+        return float(last["home_score"] - last["away_score"])
+    if team == last.get("away"):
+        return float(last["away_score"] - last["home_score"])
+    return None
+
+
 def _script(game, season: _Season, abbr) -> dict:
     home = abbr.get(game["home_id"], "")
     away = abbr.get(game["away_id"], "")
@@ -696,10 +804,29 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
         else:
             out_ids = [player_id for player_id in regs if (avail.get(player_id) or {}).get("status") == "out"]
             risk_ids = {player_id for player_id in regs if (avail.get(player_id) or {}).get("status") == "risk"}
+        # Recent additions (trade / short sample) are not yet "regulars" but still
+        # create real vacancy when listed out — e.g. Jaylen Brown on PHI.
+        for player_id, row in avail.items():
+            if (row.get("status") or "") != "out" or player_id in out_ids:
+                continue
+            row_team = row.get("team_id") or (players.get(player_id) or {}).get("team_id")
+            if row_team != team_id:
+                continue
+            if _season_pts(season, player_id) >= VACANCY_SOFT:
+                out_ids.append(player_id)
         active = [player_id for player_id in regs if player_id not in out_ids]
         outs = []
         for player_id in out_ids:
-            rows = regs[player_id][-15:]
+            rows = (regs.get(player_id) or season.hist.get(player_id) or [])[-15:]
+            if not rows:
+                pts = _season_pts(season, player_id)
+                outs.append({
+                    "id": player_id,
+                    "name": (players.get(player_id) or {}).get("name") or player_id,
+                    "pts": pts,
+                    "min": 0.0,
+                })
+                continue
             outs.append({
                 "id": player_id,
                 "name": (players.get(player_id) or {}).get("name") or player_id,
@@ -711,9 +838,62 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
         rest = None
         if team_id in season.last_date:
             rest = (_date.fromisoformat(game["slate_date"]) - _date.fromisoformat(season.last_date[team_id])).days
+        last_margin = (season.margins.get(team_id) or [None])[-1]
+        rematch = _rematch_margin(script, abbr.get(team_id, ""))
+        # Long absences drop stars out of the "regulars" window. Put them back when
+        # they are listed active (or already played tonight) so return boost + soak fire.
+        out_set = set(out_ids)
+        active_set = set(active)
+        candidates = []
+        if final:
+            candidates = [
+                player_id for player_id, row in box.items()
+                if row.get("team_id") == team_id and (row.get("seconds") or 0) > 0
+            ]
+        else:
+            candidates = [
+                player_id for player_id, person in players.items()
+                if person.get("team_id") == team_id
+            ]
+        for player_id in candidates:
+            if player_id in active_set or player_id in out_set:
+                continue
+            if not final:
+                status = (avail.get(player_id) or {}).get("status") or "active"
+                if status == "out":
+                    continue
+            else:
+                status = "active"
+            hist = season.hist.get(player_id) or []
+            if len(hist) < MIN_GAMES:
+                continue
+            gap = _return_gap(hist, game["slate_date"])
+            pts = _season_pts(season, player_id)
+            if gap is None or gap < RETURN_GAP or pts < 8:
+                continue
+            own = [row for row in hist if row.get("team_id") == team_id] or hist
+            regs[player_id] = own
+            active.append(player_id)
+            active_set.add(player_id)
+            if status == "risk":
+                risk_ids.add(player_id)
+        # Active returners: gap since last box score, used for comeback boost + teammate soak.
+        returns = []
+        for player_id in active:
+            gap = _return_gap(season.hist.get(player_id) or [], game["slate_date"])
+            pts = _season_pts(season, player_id)
+            if gap is not None and gap >= RETURN_GAP and pts >= 8:
+                returns.append({
+                    "id": player_id,
+                    "name": (players.get(player_id) or {}).get("name") or player_id,
+                    "pts": pts,
+                    "gap": gap,
+                })
+        returns.sort(key=lambda item: (-item["pts"], -item["gap"]))
         team_meta[team_id] = {
             "regs": regs, "active": active, "outs": outs, "miss_pts": miss_pts,
-            "rest": rest, "risk_ids": risk_ids,
+            "rest": rest, "risk_ids": risk_ids, "returns": returns,
+            "last_margin": last_margin, "rematch_margin": rematch,
         }
 
     for team_id in (game["away_id"], game["home_id"]):
@@ -724,6 +904,9 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
         regs, active, outs = meta["regs"], meta["active"], meta["outs"]
         miss_pts, rest, risk_ids = meta["miss_pts"], meta["rest"], meta["risk_ids"]
         opp_miss = team_meta[opp_id]["miss_pts"]
+        team_returns = meta.get("returns") or []
+        rematch_margin = meta.get("rematch_margin")
+        last_margin = meta.get("last_margin")
         fav_by = None
         if script.get("spread") is not None:
             fav_by = script["spread"] if script.get("fav") == team else -script["spread"] if script.get("fav") else 0.0
@@ -752,6 +935,8 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             ]
             share = _mean(shares)
             share5 = _mean(shares[-5:]) if len(shares) >= 5 else None
+            gap = _return_gap(rows, game["slate_date"])
+            soak = [item for item in team_returns if item["id"] != player_id]
             candidates.append({
                 "id": player_id, "name": name, "line": pts_line, "mean": _mean(pts_vals), "sd": _sd(pts_vals),
                 "led": _top_share(season, rows[-20:], "pts")[1], "games": len(rows),
@@ -771,6 +956,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                     by_player.get(player_id, []), rank.get((player_id, code)), season, final, box,
                     outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id,
                     narratives, record, team_id == game["away_id"], matchup, share, share5,
+                    gap, soak, rematch_margin, last_margin,
                 )
                 if leg:
                     team_legs.append(leg)
@@ -793,6 +979,12 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             "miss_pts": miss_pts,
             "rest": rest,
             "carry": carry,
+            "returns": [
+                {"name": item["name"], "pts": item["pts"], "gap": item["gap"]}
+                for item in team_returns[:4]
+            ],
+            "rematch_margin": rematch_margin,
+            "last_margin": last_margin,
         }
         shown = list(team_legs)
         shown.sort(key=lambda leg: (
@@ -1284,7 +1476,8 @@ def _apply_coupling(legs, couplings, packs, outs, opp_outs, script) -> None:
 
 def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, rank, season, final, box,
          outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives,
-         record, is_away, matchup, share, share5):
+         record, is_away, matchup, share, share5, return_gap=None, return_soak=None,
+         rematch_margin=None, last_margin=None):
     vals = [value(row, code) for row in rows]
     count = len(vals)
     mid = _mean(vals)
@@ -1351,6 +1544,13 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     h2h_mean, h2h_n = _h2h_mean(rows, opp_id, code)
     setup = _edge(
         miss_pts, opp_miss, matchup, min_mean, min_sd, share, share5, h2h_mean, h2h_n, mid, spread,
+        return_gap=return_gap,
+        return_soak=return_soak,
+        fav_by=fav_by,
+        code=code,
+        total=script.get("total"),
+        rematch_margin=rematch_margin,
+        last_margin=last_margin,
     )
     juice = _juice(line, line_avg, spread, open_line, mid, median)
     points = setup["score"]
@@ -1372,6 +1572,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     clear_mark = sum(item > mark for item in vals) / count
     p_pred = round(clear_mark, 4)
 
+    fragile = bool(setup.get("fragile"))
     why_not = []
     if points < SETUP_MIN:
         why_not.append(f"Edge score {points:+d}. A pick needs {SETUP_MIN:+d} or better")
@@ -1383,9 +1584,11 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         why_not.append("Top three on his team in this stat in fewer than half his games")
     if code not in PICK_CODES:
         why_not.append("Picks are scoring lines. Rebound and assist lines are here for the map")
+    if fragile:
+        why_not.append(FRAGILE_WHY)
     status = "pool" if (
         role and points >= SETUP_MIN and player_id not in risk_ids
-        and grade != "Swing" and code in PICK_CODES
+        and grade != "Swing" and code in PICK_CODES and not fragile
     ) else "watch"
     floor_ok = bool(
         role and best and not raised and line is not None and player_id not in risk_ids
@@ -1417,6 +1620,21 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     big_outs = [item for item in outs if item["pts"] >= 12]
     if big_outs:
         tags.append({"t": f"{big_outs[0]['name'].split()[-1]} out", "k": "info", "tip": f"{', '.join(item['name'] for item in big_outs)} out. About {miss_pts:.0f} points a game to replace."})
+    if return_gap is not None and return_gap >= RETURN_GAP and mid >= 8:
+        tags.append({
+            "t": f"Returning ({return_gap}d)",
+            "k": "good",
+            "tip": f"First game back after {return_gap} days off. Volume often snaps back on night one.",
+        })
+    soak_stars = [item for item in (return_soak or []) if (item.get("pts") or 0) >= RETURN_STAR]
+    if soak_stars:
+        tags.append({
+            "t": "Usage soak",
+            "k": "warn",
+            "tip": f"{', '.join(item['name'] for item in soak_stars[:2])} back — expect thinner touches while the star reclaims usage.",
+        })
+    if fragile:
+        tags.append({"t": "Fragile favorite", "k": "warn", "tip": FRAGILE_WHY})
     if rest == 1:
         tags.append({"t": "B2B", "k": "info", "tip": "Second night of a back-to-back."})
     if script.get("risk") == "high":
@@ -1471,6 +1689,14 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         "matchup": matchup if matchup and matchup.get("rank") else None,
         "share": _round(share, 3), "share5": _round(share5, 3),
         "h2h_mean": _round(h2h_mean), "h2h_n": h2h_n,
+        "return_gap": return_gap,
+        "return_soak": [
+            {"name": item["name"], "pts": item["pts"], "gap": item["gap"]}
+            for item in (return_soak or [])[:3]
+        ],
+        "fragile": fragile,
+        "rematch_margin": rematch_margin,
+        "last_margin": last_margin,
     }
     if final:
         leg["act"] = act
@@ -1604,17 +1830,26 @@ def _lock_equity(legs: list[dict]) -> None:
 
     A clear favorite lead with edge +3 can still qualify; everyone else needs
     the usual edge floor plus the equity gate. Posted lines are not required.
+    Fragile thin favorites (rematch/form blowouts) never get the +3 clear-lead shortcut.
     """
     for leg in legs:
         setup = (leg.get("setup") or {}).get("score") or 0
+        fragile = bool(leg.get("fragile") or (leg.get("setup") or {}).get("fragile"))
         if (
             leg["status"] == "watch"
             and _clear_fav_lead(leg)
             and setup >= SETUP_CLEAR_LEAD
             and _edge_ready(leg)
+            and not fragile
         ):
             leg["status"] = "pool"
             leg["why_not"] = []
+        if leg["status"] == "pool" and fragile:
+            leg["status"] = "watch"
+            why = list(leg.get("why_not") or [])
+            if FRAGILE_WHY not in why:
+                why.append(FRAGILE_WHY)
+            leg["why_not"] = why
         if leg["status"] == "pool" and not _equity_ok(leg):
             leg["status"] = "watch"
             why = list(leg.get("why_not") or [])
