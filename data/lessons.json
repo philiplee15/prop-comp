@@ -1,0 +1,75 @@
+{
+  "about": "Lessons ledger shown on the Report page. One entry per thing we got wrong and what changed. Optional player + code + date make the report attach a full automatic diagnosis (minutes, shot volume, blowout, variance). 'evidence' is checked against the backtest on every export, not just written once.",
+  "lessons": [
+    {
+      "date": "2026-12-14",
+      "player": "Tyrese Maxey",
+      "code": "pra",
+      "title": "Maxey 25+ PRA floor, PHI at ORL",
+      "missed": "Maxey finished 15 / 3 / 2 (20 PRA) in a 133-101 loss. The chat scan called 25+ PRA the safest play on the slate.",
+      "why": "Opponent outs (Paolo, Franz) were read as a soft matchup, but ORL still ranked #28-29 allowing points and PRA to guards. PHI was a 2.5-point favorite one game after losing the same matchup by 18. The 210.5 total gave no volume cushion. The engine itself had him at edge -1 / watch; the miss came from the hand-built scan that skipped the engine.",
+      "added": [
+        "Fragile favorite: a thin favorite after a rematch or form blowout is blocked from the pool.",
+        "Opponent outs no longer count as a soft matchup when the position is already ranked tough.",
+        "Rematch margin and last-game margin feed the edge score."
+      ],
+      "evidence": "Fragile favorites cleared overs 42.9% over 203 legs (46% and 42% by half)."
+    },
+    {
+      "date": "2026-12-15",
+      "player": "Jamal Murray",
+      "code": "pra",
+      "title": "Murray 34.5 PRA, DEN at POR",
+      "missed": "Murray took 11 shots (season average about 17) and finished 20 / 2 / 1, 23 PRA, against a 34.5 line.",
+      "why": "He was never a Shine pick (edge +4, watch). His PRA swings from 14 to 45 (CV 0.30), so a 34.5 line near his 35.6 mean was a coin flip before tip. Jokic took 20 shots and 16 free throws; Murray's volume fell inside normal variance. The 25-PRA safe rung had only 0.89 SD of room under the line, which is the zone where safer rungs hit 81% instead of 90%+.",
+      "added": [
+        "Locked safe tier: the safer rung only counts with at least 1.1 SD of room under the line, a 90% season clear rate, and all ten of his last ten cleared. Murray's 25 would not have been locked.",
+        "Variance now shows up as room, not just a clear rate."
+      ],
+      "evidence": "Safer rungs with under 0.8 SD of room hit 69-81%; with 1.1+ SD they hit 90-94%."
+    },
+    {
+      "date": "2026-12-15",
+      "player": "Nikola Jokic",
+      "code": "pra",
+      "title": "Jokic 45.5 PRA pick, DEN at POR",
+      "missed": "Jokic finished 30 / 5 / 6 = 41 PRA, short of the 45.5 line. His 35 PRA safe rung hit comfortably.",
+      "why": "A top-of-card pick at the line, rated edge +6. Under the old weights, edge scores did not separate winners from losers at the line: setup 6+ cleared 51% of the time against 49% for setup below -2. The book prices vacancy, matchup, and total already.",
+      "added": [
+        "Edge now penalises 232+ totals (this game was 234.5) and rigid-minute players, and rewards lines sitting under the median.",
+        "Report separates the at-the-line tier from the locked safe tier so the 80% target is judged on the tier that can reach it."
+      ],
+      "evidence": "Totals of 232+ cleared overs 44.5% across 625 legs (47% and 42% by half)."
+    },
+    {
+      "date": "2026-12-15",
+      "title": "Portland 'upset'",
+      "missed": "Not an upset. Denver won 120-111 and covered the -1.5 by 7.5.",
+      "why": "A 1.5-point spread is a coin flip. Portland was missing Lillard, Holiday, Sharpe, and Krejci; Denver's win was the expected side. There is no pregame signal to learn from, so nothing was changed. Game-script risk stays in the model through the spread, total, rematch, and fragile-favorite checks.",
+      "added": [],
+      "evidence": "The board gave Denver a 54% chance to win ('Coin flip'); in 92 past games with a similar spread, the favorite won 44. Denver won, so the model was on the right side."
+    },
+    {
+      "date": "2026-12-16",
+      "title": "Self-correction: the 'Returning' boost",
+      "missed": "Dec 14 I added +2 edge for a player's first game back because of one Curry game (47 points).",
+      "why": "The season backtest does not support it. Returning players' overs cleared 37% across 62 legs (0 of 16 in the first half, 23 of 46 in the second). Minutes restrictions are common on return. One example is not a rule.",
+      "added": [
+        "Returning is now an unscored tag and carries no edge.",
+        "Star-back teammate soak penalty cut from -2 to -1 (weak, one-half signal)."
+      ],
+      "evidence": "62 returner legs, 37% over at the line. Too thin to score either way."
+    },
+    {
+      "date": "2026-12-16",
+      "title": "The 80% target",
+      "missed": "At the posted line the model cleared overs about 52%. That is not 80%, and no honest filter gets there.",
+      "why": "Lines are efficient: every role-player over at the line cleared 50.2% across 4,280 legs, and the edge score does not rank winners above that out of sample (top five per night: 62% first half, 49% second). 80% is reachable only on a rung set below the line.",
+      "added": [
+        "Locked safe tier gated by room, clear rate, and last-ten record; it hits 93% on the full season and 91-94% in each half. The 80% target is tracked on this tier.",
+        "A forward ledger starts Dec 16: those picks were made after the rules were fixed, so they are the real out-of-sample test."
+      ],
+      "evidence": "Locked tier: 312 of 335 (93.1%); ROI is near zero because books price these rungs short."
+    }
+  ]
+}

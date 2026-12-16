@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from html import escape
 from zoneinfo import ZoneInfo
 
-from propcomp import anchor, challenge, wire
+from propcomp import anchor, challenge, postmortem, wire
 from propcomp.db import DOCS
 from propcomp.grade import CORE_MARKETS, parse_line
 from propcomp.signals import earlier_history, points_pause, project_call, qualifying_stars, ramp_text, slate_card
@@ -74,6 +74,10 @@ def build(conn) -> None:
     )
     anchor_record["generated_at"] = generated
     write_json(DOCS / "data" / "anchor.json", anchor_record)
+    write_json(
+        DOCS / "data" / "postmortem.json",
+        postmortem.build(anchor_days, anchor_record, games, stats_by_game, teams, players),
+    )
     challenge_days = challenge.build(
         games, props_by_game, stats_by_game, teams, players, avail_by_game
     )

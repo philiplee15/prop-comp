@@ -76,7 +76,13 @@ Add an entry to `data/narratives.json` to tag a player, team, or matchup on a da
 
 ### Nightly wire
 
-The board opens with a **Wire** strip: returns after multi-game gaps (with who they may soak), trades and debuts, big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. Returns and soaks also move the Shine edge score; the strip itself is still a scan layer for the rest.
+The board opens with a **Wire** strip: returns after multi-game gaps (with who they may soak), trades and debuts, big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. Star-back soaks move the Shine edge score; a bare "Returning" tag does not (the backtest showed no lift, 37% over, n=62).
+
+### Locked safe tier and the Report
+
+`docs/report.html` is rebuilt on every export (`propcomp/postmortem.py` → `docs/data/postmortem.json`). It shows last night's misses with an auto-diagnosis (minutes cut, blowout, shot-volume dip, lost favorite, normal variance), the curated lessons in `data/lessons.json`, every edge rule with split-half validation, and the forward ledger that starts 2026-12-16.
+
+The honest accuracy picture: at the posted line the over rate is about 50–52% and no filter reaches 80% there, because the book is efficient. The **locked safe** tier reaches it: the safer rung only when it cleared 90%+ of the season and the last ten, sits at least 1.1 SD under the line, and the player is not fragile or questionable. Backtest about 93%, stable across both halves of the season. Those rungs are priced short, so this is accuracy rather than edge. To add a lesson, append an entry to `data/lessons.json`; to adopt a rule, it has to hold in both halves of the season.
 
 ## Refresh
 

@@ -258,6 +258,9 @@ function anchorHero(day, record) {
   }
   section.append(board);
 
+  const lockedBlock = lockedSafe(day);
+  if (lockedBlock) section.append(lockedBlock);
+
   const challengeBlock = challengeHero(day);
   if (challengeBlock) {
     const safe = el("details", "hero-fold");
@@ -281,6 +284,37 @@ function anchorHero(day, record) {
     section.append(recordFold);
   }
   return section;
+}
+
+function lockedSafe(day) {
+  const refs = (day && day.anchor && day.anchor.locked) || [];
+  if (!refs.length) return null;
+  const legs = anchorLegs(day);
+  const items = refs
+    .map((ref) => legs.find((leg) => leg.game === ref.game && leg.id === ref.id && leg.code === ref.code))
+    .filter((leg) => leg && leg.safe);
+  if (!items.length) return null;
+  const graded = items.filter((leg) => leg.safe.hit != null);
+  const hits = graded.filter((leg) => leg.safe.hit).length;
+  const fold = el("details", "hero-fold");
+  fold.open = true;
+  fold.append(el("summary", "", `Locked safe${graded.length ? ` · ${hits}/${graded.length}` : ` · ${items.length}`}`));
+  const head = el("div", "wire-head");
+  head.append(el("p", "eyebrow", "Highest-accuracy rungs"));
+  head.append(el("p", "hero-sub", "The safer rung only when there is real room under the line: it cleared 90%+ of his season, all of his last ten, and sits at least 1.1 SD below the posted number. Backtest hit rate about 93%. Priced short, so it is accuracy, not edge. See the Report tab."));
+  fold.append(head);
+  const list = el("div", "locked-list");
+  items.forEach((leg) => {
+    const row = el("div", `locked-row${leg.safe.hit == null ? "" : leg.safe.hit ? " hit" : " miss"}`);
+    row.append(el("b", "", leg.name));
+    row.append(el("span", "", `${leg.team} vs ${leg.opp}`));
+    row.append(el("span", "", `${leg.short} ${formatNumber(leg.safe.line)}+`));
+    row.append(el("span", "", `line ${formatNumber(leg.line)} · room ${leg.safe.room} SD`));
+    if (leg.act != null) row.append(el("span", "", `final ${formatNumber(leg.act)}`));
+    list.append(row);
+  });
+  fold.append(list);
+  return fold;
 }
 
 function challengeHero(day) {

@@ -90,8 +90,16 @@ RETURN_STAR = 14.0      # season PPG that marks a returning star (boost + soak)
 FRAGILE_SPREAD = 4.5    # thin favorites that just got crushed are not "safe"
 REMATCH_LOSS = 12       # prior H2H loss margin that flags a fragile rematch
 FORM_LOSS = 15          # last-game loss margin that flags form collapse
-TOTAL_SOFT = 228.0      # high totals help scoring volume
-TOTAL_HARD = 214.0      # grind totals hurt scoring floors
+TOTAL_SOFT = 228.0      # moderately high totals help scoring volume
+TOTAL_PRICED = 232.0    # at or above this the book has already inflated player lines (backtest: 43.6% overs)
+LOPSIDED = 6.0          # |spread| at or above this cleared overs 54% vs 47% on closer games (both halves)
+RIGID_MIN_SD = 3.0      # minutes spread under this leaves no upside (backtest: 43.5% overs)
+# Locked safe: the safer rung only counts when the room under the line is real.
+# Chosen from the season backtest; every neighbouring cell hit 88%+ in both halves.
+SAFE_CLEAR = 0.90       # share of season games at or over the safer rung
+SAFE_CUSHION = 1.1      # SDs between the posted line and the safer rung
+SAFE_K10 = 10           # cleared in each of his last ten
+LOCK_MAX = 12           # locked safe list length each night
 CUSHION_JUICE = 2.5     # median − line for a cushion badge
 CARRY_BUCKETS = (0.15, 0.35, 0.6, 0.9, 1.2)
 CARRY_PRIOR = (0.38, 0.45, 0.50, 0.66, 0.73, 0.77)
@@ -377,9 +385,15 @@ def _edge(
         plus.append({"t": f"Up-tempo opp #{matchup.get('pace_rank')}", "tip": "Opponent plays at a top-10 pace — more possessions for volume props."})
         score += 1
 
-    if min_mean is not None and min_mean >= 32 and (min_sd or 0) <= 5.5:
+    if min_mean is not None and min_mean >= 32 and min_sd is not None and RIGID_MIN_SD <= min_sd <= 5.5:
         plus.append({"t": "Locked minutes", "tip": f"Averages {min_mean:.1f} minutes with a tight spread ({(min_sd or 0):.1f})."})
         score += 1
+    elif min_sd is not None and min_sd < RIGID_MIN_SD:
+        minus.append({
+            "t": "Rigid minutes",
+            "tip": f"Minutes barely move ({min_sd:.1f} SD). The line already prices them, so there is no upside minutes night. Overs cleared 43% in the backtest.",
+        })
+        score -= 1
     if share is not None and share >= 0.20:
         plus.append({"t": "High usage", "tip": f"Takes {share:.0%} of his team's shots, free throws, and turnovers."})
         score += 1
@@ -400,31 +414,35 @@ def _edge(
             plus.append({"t": "Opp thinned out", "tip": f"Opponent is missing about {opp_miss:.0f} points a game of rotation production."})
             score += 1
 
-    if return_gap is not None and return_gap >= RETURN_GAP and (mid or 0) >= 8:
-        weight = 2 if (mid or 0) >= RETURN_STAR else 1
-        plus.append({
-            "t": f"Returning ({return_gap}d)",
-            "tip": f"First game back after {return_gap} days. Stars often take back volume on night one (Curry-class smash pattern).",
-        })
-        score += weight
+    # A star's return is shown as a tag but carries no weight: 62 returner legs went
+    # over 37% at the line (minutes limits), and the sample is too thin to score it.
 
     soak = [item for item in (return_soak or []) if (item.get("pts") or 0) >= RETURN_STAR]
     if soak:
         names = ", ".join(item["name"] for item in soak[:2])
         minus.append({
             "t": "Star back — soak",
-            "tip": f"{names} returning. Usage that filled the gap while they were out gets squeezed.",
+            "tip": f"{names} returning. Usage that filled the gap while they were out gets squeezed. Teammates cleared overs 43% in the second half of the season.",
         })
-        score -= 2
+        score -= 1
 
     scoring = code in PICK_CODES if code else True
     if scoring and total is not None:
-        if total >= TOTAL_SOFT:
+        if total >= TOTAL_PRICED:
+            minus.append({
+                "t": f"Total priced in {total:g}",
+                "tip": "At 232+ the book has already inflated player lines. Overs cleared 44% there (47% and 42% in the two halves of the season).",
+            })
+            score -= 1
+        elif total >= TOTAL_SOFT:
             plus.append({"t": f"High total {total:g}", "tip": "Posted total sits in a volume environment for scoring props."})
             score += 1
-        elif total <= TOTAL_HARD:
-            minus.append({"t": f"Grind total {total:g}", "tip": "Low total — fewer possessions and thinner scoring floors."})
-            score -= 1
+    if scoring and fav_by is not None and abs(fav_by) >= LOPSIDED:
+        plus.append({
+            "t": "Lopsided script",
+            "tip": "Spreads of 6+ cleared overs 54% in both halves of the season, against 47% on closer games. Lines over-discount blowout minutes.",
+        })
+        score += 1
 
     fragile = False
     thin_fav = fav_by is not None and 0 < fav_by < FRAGILE_SPREAD
@@ -607,6 +625,7 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
         "script_low": _Tally(), "script_mid": _Tally(), "script_high": _Tally(),
         "pick_main": _Tally(), "pick_down": _Tally(), "pick_safer": _Tally(), "pick_reach": _Tally(),
         "shine_main": _Tally(), "shine_down": _Tally(), "shine_safer": _Tally(), "shine_reach": _Tally(),
+        "locked": _Tally(),
         "setup": defaultdict(_Tally),
     }
     nights = []
@@ -654,6 +673,7 @@ def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) ->
             })
         days[slate] = {
             "picks": [_pick_ref(leg) for leg in picks],
+            "locked": [_pick_ref(leg) for leg in _locked(eligible, extra, payload_games)],
             "games": payload_games,
         }
         for game in slate_games:
@@ -1553,6 +1573,22 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         last_margin=last_margin,
     )
     juice = _juice(line, line_avg, spread, open_line, mid, median)
+    # Line-relative checks. These only exist once a line is posted, and they are the only
+    # inputs that held up in both halves of the season backtest (the book prices the rest).
+    if line is not None:
+        gap = median - line
+        if gap >= 3:
+            setup["plus"].append({"t": "Line under median", "tip": f"Posted {line:g} against a median of {median:.1f}. Overs cleared 55% when the line sat 3+ under the median (58% and 53% by half)."})
+            setup["score"] += 1
+        elif gap <= -3:
+            setup["minus"].append({"t": "Line over median", "tip": f"Posted {line:g} against a median of {median:.1f}. Overs cleared 47% when the line sat 3+ over."})
+            setup["score"] -= 1
+        if (line - mid) / spread <= -0.3:
+            setup["plus"].append({"t": "Line under mean", "tip": f"Posted {line:g} against a season mean of {mid:.1f} ({spread:.1f} SD). Overs cleared 54% when the line sat 0.3 SD under the mean."})
+            setup["score"] += 1
+        if shift >= RAISED_SD:
+            setup["minus"].append({"t": "Line raised", "tip": f"Posted {line:g} after his last five lines averaged {line_avg:.1f}. Books chase form; overs cleared 47%."})
+            setup["score"] -= 1
     points = setup["score"]
     pegs, play = _pegs(code, line, ladder, vals, points, act, median)
 
@@ -1590,6 +1626,28 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         role and points >= SETUP_MIN and player_id not in risk_ids
         and grade != "Swing" and code in PICK_CODES and not fragile
     ) else "watch"
+
+    # Locked safe: the rung below the line, only when there is real room under it.
+    safe = None
+    safer_index = play.get("safer")
+    if safer_index is not None:
+        sp = pegs[safer_index]
+        clear_share = sp["k"] / count
+        room = (line - sp["line"]) / spread if line is not None else None
+        locked = bool(
+            role and code in PICK_CODES and room is not None and player_id not in risk_ids
+            and not fragile and clear_share >= SAFE_CLEAR and room >= SAFE_CUSHION
+            and sp["k10"] >= SAFE_K10
+        )
+        safe = {
+            "line": sp["line"], "price": sp.get("price"), "dec": sp.get("dec"),
+            "room": _round(room, 2), "clear": round(clear_share, 3), "k10": sp["k10"],
+            "locked": locked,
+        }
+        if act is not None:
+            safe["hit"] = act >= sp["line"]
+            if locked and sp.get("dec"):
+                record["locked"].add(safe["hit"], sp["dec"])
     floor_ok = bool(
         role and best and not raised and line is not None and player_id not in risk_ids
         and grade != "Swing" and code in PICK_CODES
@@ -1623,8 +1681,8 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     if return_gap is not None and return_gap >= RETURN_GAP and mid >= 8:
         tags.append({
             "t": f"Returning ({return_gap}d)",
-            "k": "good",
-            "tip": f"First game back after {return_gap} days off. Volume often snaps back on night one.",
+            "k": "info",
+            "tip": f"First game back after {return_gap} days off. Not scored: minutes limits are common, and returner overs cleared only 37% at the line (thin sample).",
         })
     soak_stars = [item for item in (return_soak or []) if (item.get("pts") or 0) >= RETURN_STAR]
     if soak_stars:
@@ -1689,6 +1747,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         "matchup": matchup if matchup and matchup.get("rank") else None,
         "share": _round(share, 3), "share5": _round(share5, 3),
         "h2h_mean": _round(h2h_mean), "h2h_n": h2h_n,
+        "safe": safe,
         "return_gap": return_gap,
         "return_soak": [
             {"name": item["name"], "pts": item["pts"], "gap": item["gap"]}
@@ -1991,6 +2050,22 @@ def _pick(eligible: list[dict], extra: list[dict] | None = None) -> list[dict]:
     return picks
 
 
+def _locked(eligible, extra, payload_games) -> list[dict]:
+    """Tonight's locked safe rungs: one per player, most room under the line first."""
+    best = {}
+    for view in payload_games.values():
+        for leg in view.get("legs") or []:
+            safe = leg.get("safe")
+            if not safe or not safe.get("locked"):
+                continue
+            key = leg["id"]
+            rank = (safe["room"] or 0, safe["clear"], -leg["cv"])
+            if key not in best or rank > best[key][0]:
+                best[key] = (rank, leg)
+    ordered = sorted(best.values(), key=lambda item: item[0], reverse=True)
+    return [leg for _, leg in ordered[:LOCK_MAX]]
+
+
 def _pick_ref(leg: dict) -> dict:
     return {"game": leg["game"], "id": leg["id"], "code": leg["code"]}
 
@@ -2120,6 +2195,7 @@ def _record_out(record: dict, nights: list[dict], season: _Season) -> dict:
         },
         "picks": {tier: record[f"pick_{tier}"].out() for tier in ("main", "down", "safer", "reach")},
         "shine": {tier: record[f"shine_{tier}"].out() for tier in ("main", "down", "safer", "reach")},
+        "locked": record["locked"].out(),
         "setup": [
             {"score": score, **record["setup"][score].out()}
             for score in sorted(record["setup"]) if record["setup"][score].n
