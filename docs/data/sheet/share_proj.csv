@@ -45,16 +45,16 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-20,GS@MIL,GS,MIL,Malevy Leons,active,rotation,1.1%,2.2%,0.9%,1.3%,1.3%,2.6%,1.1%,1.6%,season share
 2026-12-20,GS@MIL,MIL,GS,Ryan Rollins,active,starter,15.5%,7.6%,12.4%,10.8%,10.8%,9.7%,16.5%,11.3%,Jaime Jaquez Jr. out → +9.7% Points
 2026-12-20,GS@MIL,MIL,GS,Tyler Herro,active,starter,15.3%,6.8%,13.3%,12.9%,18.9%,8.7%,17.8%,16.2%,season share
-2026-12-20,GS@MIL,MIL,GS,Kel'el Ware,active,starter,13.5%,22.9%,6.7%,14.6%,9.9%,17.4%,4.8%,11.0%,Jaime Jaquez Jr. out → +7.9% Points; Myles Turner out → +6.8% Rebounds; Jaime Jaquez Jr. out → +7.2% Rebounds; Jaime Jaquez Jr. out → +4.9% Assists
+2026-12-20,GS@MIL,MIL,GS,Kel'el Ware,active,starter,13.5%,22.9%,6.7%,14.6%,9.9%,17.4%,4.8%,11.0%,Jaime Jaquez Jr. out → +7.9% Points; Jaime Jaquez Jr. out → +7.2% Rebounds; Myles Turner out → +6.8% Rebounds; Jaime Jaquez Jr. out → +4.9% Assists
 2026-12-20,GS@MIL,MIL,GS,Kyle Kuzma,active,starter,9.3%,8.5%,7.1%,8.7%,11.5%,10.9%,9.5%,11.1%,season share
 2026-12-20,GS@MIL,MIL,GS,Brayden Burries,active,rotation,9.0%,10.1%,12.1%,10.2%,11.2%,13.0%,11.5%,11.6%,Jaime Jaquez Jr. out → +5.5% Assists
 2026-12-20,GS@MIL,MIL,GS,Kasparas Jakucionis,active,rotation,6.1%,4.2%,9.3%,5.7%,7.5%,5.4%,12.3%,7.6%,season share
 2026-12-20,GS@MIL,MIL,GS,Nate Ament,risk,starter,5.4%,5.9%,1.8%,5.1%,6.6%,7.6%,2.4%,6.2%,season share
 2026-12-20,GS@MIL,MIL,GS,Cormac Ryan,active,rotation,4.9%,2.6%,1.4%,4.0%,6.1%,3.3%,1.9%,4.8%,season share
-2026-12-20,GS@MIL,MIL,GS,AJ Green,active,rotation,4.8%,6.8%,3.7%,5.5%,5.9%,3.4%,4.9%,5.2%,Myles Turner out → +2.9% Rebounds; Jaime Jaquez Jr. out → +3.4% Rebounds
+2026-12-20,GS@MIL,MIL,GS,AJ Green,active,rotation,4.8%,6.8%,3.7%,5.5%,5.9%,3.4%,4.9%,5.2%,Jaime Jaquez Jr. out → +3.4% Rebounds; Myles Turner out → +2.9% Rebounds
 2026-12-20,GS@MIL,MIL,GS,Pete Nance,active,rotation,4.3%,5.3%,4.4%,4.4%,5.4%,6.8%,5.9%,5.8%,season share
 2026-12-20,GS@MIL,MIL,GS,Gary Trent Jr.,active,rotation,4.3%,1.3%,1.7%,3.4%,5.3%,1.7%,2.2%,4.0%,season share
-2026-12-20,GS@MIL,MIL,GS,Ousmane Dieng,active,rotation,4.2%,8.7%,20.4%,10.2%,5.2%,5.8%,9.7%,6.0%,Jaime Jaquez Jr. out → +6.3% Rebounds; Myles Turner out → +9.9% Assists; Jaime Jaquez Jr. out → +10.7% Assists
+2026-12-20,GS@MIL,MIL,GS,Ousmane Dieng,active,rotation,4.2%,8.7%,20.4%,10.2%,5.2%,5.8%,9.7%,6.0%,Jaime Jaquez Jr. out → +6.3% Rebounds; Jaime Jaquez Jr. out → +10.7% Assists; Myles Turner out → +9.9% Assists
 2026-12-20,GS@MIL,MIL,GS,Caris LeVert,risk,rotation,1.8%,2.9%,2.6%,2.0%,2.3%,3.7%,3.5%,2.8%,season share
 2026-12-20,GS@MIL,MIL,GS,Jericho Sims,active,rotation,1.0%,4.1%,1.8%,1.6%,1.2%,5.3%,2.4%,2.2%,season share
 2026-12-20,GS@MIL,MIL,GS,Bogoljub Markovic,active,rotation,0.5%,2.3%,1.2%,1.0%,0.7%,2.9%,1.7%,1.4%,season share
@@ -177,7 +177,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-20,SA@NO,NO,SA,AJ Johnson,risk,rotation,0.8%,1.1%,1.8%,1.0%,0.9%,1.4%,2.0%,1.2%,season share
 2026-12-20,SA@NO,NO,SA,Terance Mann,active,rotation,0.8%,1.3%,2.8%,1.1%,0.9%,1.8%,3.1%,1.4%,season share
 2026-12-20,SA@NO,SA,NO,Victor Wembanyama,active,starter,27.3%,31.2%,10.2%,25.7%,28.0%,26.9%,11.6%,25.4%,Keldon Johnson out → +4.4% Rebounds
-2026-12-20,SA@NO,SA,NO,Stephon Castle,active,starter,18.1%,11.7%,42.8%,22.4%,15.5%,11.5%,24.6%,15.7%,De'Aaron Fox out → +3.6% Points; Keldon Johnson out → +11.5% Assists; De'Aaron Fox out → +16.4% Assists
+2026-12-20,SA@NO,SA,NO,Stephon Castle,active,starter,18.1%,11.7%,42.8%,22.4%,15.5%,11.5%,24.6%,15.7%,De'Aaron Fox out → +3.6% Points; De'Aaron Fox out → +16.4% Assists; Keldon Johnson out → +11.5% Assists
 2026-12-20,SA@NO,SA,NO,Dylan Harper,active,starter,16.0%,10.4%,14.5%,14.0%,16.4%,10.2%,16.4%,14.9%,season share
 2026-12-20,SA@NO,SA,NO,Devin Vassell,active,starter,10.2%,8.1%,9.2%,9.2%,10.4%,7.9%,10.4%,9.8%,season share
 2026-12-20,SA@NO,SA,NO,Julian Champagnie,active,starter,8.4%,10.0%,5.2%,8.2%,8.6%,9.8%,5.9%,8.5%,season share
@@ -395,21 +395,21 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-21,MEM@NO,NO,MEM,Terance Mann,active,rotation,0.8%,1.3%,2.8%,1.1%,0.9%,1.8%,3.1%,1.4%,season share
 2026-12-21,MIL@SA,MIL,SA,Ryan Rollins,active,starter,15.5%,7.6%,12.4%,10.8%,10.8%,9.7%,16.5%,11.3%,Jaime Jaquez Jr. out → +9.7% Points
 2026-12-21,MIL@SA,MIL,SA,Tyler Herro,active,starter,15.3%,6.8%,13.3%,12.9%,18.9%,8.7%,17.8%,16.2%,season share
-2026-12-21,MIL@SA,MIL,SA,Kel'el Ware,active,starter,13.5%,22.9%,6.7%,14.6%,9.9%,17.4%,4.8%,11.0%,Jaime Jaquez Jr. out → +7.9% Points; Myles Turner out → +6.8% Rebounds; Jaime Jaquez Jr. out → +7.2% Rebounds; Jaime Jaquez Jr. out → +4.9% Assists
+2026-12-21,MIL@SA,MIL,SA,Kel'el Ware,active,starter,13.5%,22.9%,6.7%,14.6%,9.9%,17.4%,4.8%,11.0%,Jaime Jaquez Jr. out → +7.9% Points; Jaime Jaquez Jr. out → +7.2% Rebounds; Myles Turner out → +6.8% Rebounds; Jaime Jaquez Jr. out → +4.9% Assists
 2026-12-21,MIL@SA,MIL,SA,Kyle Kuzma,active,starter,9.3%,8.5%,7.1%,8.7%,11.5%,10.9%,9.5%,11.1%,season share
 2026-12-21,MIL@SA,MIL,SA,Brayden Burries,active,rotation,9.0%,10.1%,12.1%,10.2%,11.2%,13.0%,11.5%,11.6%,Jaime Jaquez Jr. out → +5.5% Assists
 2026-12-21,MIL@SA,MIL,SA,Kasparas Jakucionis,active,rotation,6.1%,4.2%,9.3%,5.7%,7.5%,5.4%,12.3%,7.6%,season share
 2026-12-21,MIL@SA,MIL,SA,Nate Ament,risk,starter,5.4%,5.9%,1.8%,5.1%,6.6%,7.6%,2.4%,6.2%,season share
 2026-12-21,MIL@SA,MIL,SA,Cormac Ryan,active,rotation,4.9%,2.6%,1.4%,4.0%,6.1%,3.3%,1.9%,4.8%,season share
-2026-12-21,MIL@SA,MIL,SA,AJ Green,active,rotation,4.8%,6.8%,3.7%,5.5%,5.9%,3.4%,4.9%,5.2%,Myles Turner out → +2.9% Rebounds; Jaime Jaquez Jr. out → +3.4% Rebounds
+2026-12-21,MIL@SA,MIL,SA,AJ Green,active,rotation,4.8%,6.8%,3.7%,5.5%,5.9%,3.4%,4.9%,5.2%,Jaime Jaquez Jr. out → +3.4% Rebounds; Myles Turner out → +2.9% Rebounds
 2026-12-21,MIL@SA,MIL,SA,Pete Nance,active,rotation,4.3%,5.3%,4.4%,4.4%,5.4%,6.8%,5.9%,5.8%,season share
 2026-12-21,MIL@SA,MIL,SA,Gary Trent Jr.,active,rotation,4.3%,1.3%,1.7%,3.4%,5.3%,1.7%,2.2%,4.0%,season share
-2026-12-21,MIL@SA,MIL,SA,Ousmane Dieng,active,rotation,4.2%,8.7%,20.4%,10.2%,5.2%,5.8%,9.7%,6.0%,Jaime Jaquez Jr. out → +6.3% Rebounds; Myles Turner out → +9.9% Assists; Jaime Jaquez Jr. out → +10.7% Assists
+2026-12-21,MIL@SA,MIL,SA,Ousmane Dieng,active,rotation,4.2%,8.7%,20.4%,10.2%,5.2%,5.8%,9.7%,6.0%,Jaime Jaquez Jr. out → +6.3% Rebounds; Jaime Jaquez Jr. out → +10.7% Assists; Myles Turner out → +9.9% Assists
 2026-12-21,MIL@SA,MIL,SA,Caris LeVert,risk,rotation,1.8%,2.9%,2.6%,2.0%,2.3%,3.7%,3.5%,2.8%,season share
 2026-12-21,MIL@SA,MIL,SA,Jericho Sims,active,rotation,1.0%,4.1%,1.8%,1.6%,1.2%,5.3%,2.4%,2.2%,season share
 2026-12-21,MIL@SA,MIL,SA,Bogoljub Markovic,active,rotation,0.5%,2.3%,1.2%,1.0%,0.7%,2.9%,1.7%,1.4%,season share
 2026-12-21,MIL@SA,SA,MIL,Victor Wembanyama,active,starter,27.3%,31.2%,10.2%,25.7%,28.0%,26.9%,11.6%,25.4%,Keldon Johnson out → +4.4% Rebounds
-2026-12-21,MIL@SA,SA,MIL,Stephon Castle,active,starter,18.1%,11.7%,42.8%,22.4%,15.5%,11.5%,24.6%,15.7%,De'Aaron Fox out → +3.6% Points; Keldon Johnson out → +11.5% Assists; De'Aaron Fox out → +16.4% Assists
+2026-12-21,MIL@SA,SA,MIL,Stephon Castle,active,starter,18.1%,11.7%,42.8%,22.4%,15.5%,11.5%,24.6%,15.7%,De'Aaron Fox out → +3.6% Points; De'Aaron Fox out → +16.4% Assists; Keldon Johnson out → +11.5% Assists
 2026-12-21,MIL@SA,SA,MIL,Dylan Harper,active,starter,16.0%,10.4%,14.5%,14.0%,16.4%,10.2%,16.4%,14.9%,season share
 2026-12-21,MIL@SA,SA,MIL,Devin Vassell,active,starter,10.2%,8.1%,9.2%,9.2%,10.4%,7.9%,10.4%,9.8%,season share
 2026-12-21,MIL@SA,SA,MIL,Julian Champagnie,active,starter,8.4%,10.0%,5.2%,8.2%,8.6%,9.8%,5.9%,8.5%,season share
