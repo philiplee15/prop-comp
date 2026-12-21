@@ -1,10 +1,10 @@
 Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA share,Base PTS,Base REB,Base AST,Base PRA,Drivers
 2026-12-21,CHI@MIA,CHI,MIA,Norman Powell,active,starter,14.0%,4.5%,5.5%,11.2%,18.1%,6.0%,7.8%,13.8%,season share
-2026-12-21,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,11.0%,11.1%,5.4%,9.6%,9.0%,7.8%,7.7%,8.5%,Caleb Wilson out → +6.1% Points; Jalen Smith out → +2.8% Rebounds; Caleb Wilson out → +5.5% Rebounds
+2026-12-21,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,11.0%,11.1%,5.4%,9.6%,9.0%,7.8%,7.7%,8.5%,Caleb Wilson out → +6.1% Points; Caleb Wilson out → +5.5% Rebounds; Jalen Smith out → +2.8% Rebounds
 2026-12-21,CHI@MIA,CHI,MIA,Matas Buzelis,active,starter,10.7%,8.2%,4.8%,9.5%,13.8%,11.0%,6.8%,12.1%,season share
-2026-12-21,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.6%,4.3%,22.0%,11.4%,11.1%,5.7%,16.0%,10.6%,Jalen Smith out → +9.3% Assists; Caleb Wilson out → +8.4% Assists
-2026-12-21,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.8%,13.2%,4.8%,8.6%,6.9%,7.0%,6.7%,6.8%,Caleb Wilson out → +3.7% Points; Jalen Smith out → +6.7% Rebounds; Caleb Wilson out → +5.8% Rebounds
-2026-12-21,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,7.3%,4.0%,7.4%,6.0%,3.4%,5.4%,3.9%,4.0%,Jalen Smith out → +3.6% Points; Caleb Wilson out → +3.5% Points; Jalen Smith out → +7.7% Assists
+2026-12-21,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.6%,4.3%,22.0%,11.4%,11.1%,5.7%,16.0%,10.6%,Caleb Wilson out → +8.4% Assists; Jalen Smith out → +9.3% Assists
+2026-12-21,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.8%,13.2%,4.8%,8.6%,6.9%,7.0%,6.7%,6.8%,Caleb Wilson out → +3.7% Points; Caleb Wilson out → +5.8% Rebounds; Jalen Smith out → +6.7% Rebounds
+2026-12-21,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,7.3%,4.0%,7.4%,6.0%,3.4%,5.4%,3.9%,4.0%,Caleb Wilson out → +3.5% Points; Jalen Smith out → +3.6% Points; Jalen Smith out → +7.7% Assists
 2026-12-21,CHI@MIA,CHI,MIA,Patrick Williams,active,rotation,7.1%,5.3%,4.0%,5.3%,5.6%,7.0%,5.7%,5.9%,Jalen Smith out → +4.2% Points
 2026-12-21,CHI@MIA,CHI,MIA,Josh Giddey,active,starter,6.9%,16.3%,21.6%,10.4%,8.9%,15.2%,30.4%,13.6%,Caleb Wilson out → +7.8% Rebounds
 2026-12-21,CHI@MIA,CHI,MIA,Nic Claxton,risk,starter,5.5%,8.0%,3.1%,5.7%,7.1%,10.7%,4.3%,7.5%,season share
@@ -89,7 +89,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-21,IND@LAL,LAL,IND,Bronny James,active,rotation,0.7%,0.0%,0.0%,0.5%,0.9%,0.0%,0.0%,0.6%,season share
 2026-12-21,IND@LAL,LAL,IND,Chris Manon,active,rotation,0.7%,0.9%,0.0%,0.6%,0.8%,1.2%,0.0%,0.8%,season share
 2026-12-21,MEM@NO,MEM,NO,Cedric Coward,active,starter,19.2%,16.2%,10.5%,15.8%,15.5%,17.5%,12.5%,15.7%,Cameron Boozer out → +7.2% Points
-2026-12-21,MEM@NO,MEM,NO,Cam Spencer,active,starter,15.6%,6.8%,31.2%,16.4%,12.1%,7.4%,22.5%,12.5%,Cameron Boozer out → +6.4% Points; Ty Jerome out → +9.1% Assists; Cameron Boozer out → +8.1% Assists
+2026-12-21,MEM@NO,MEM,NO,Cam Spencer,active,starter,15.6%,6.8%,31.2%,16.4%,12.1%,7.4%,22.5%,12.5%,Cameron Boozer out → +6.4% Points; Cameron Boozer out → +8.1% Assists; Ty Jerome out → +9.1% Assists
 2026-12-21,MEM@NO,MEM,NO,Isaiah Stewart,active,rotation,8.1%,12.5%,2.0%,8.8%,9.1%,9.6%,2.4%,8.3%,Cameron Boozer out → +4.6% Rebounds
 2026-12-21,MEM@NO,MEM,NO,Jerami Grant,active,rotation,8.0%,3.3%,5.7%,6.6%,9.0%,3.6%,6.8%,7.4%,season share
 2026-12-21,MEM@NO,MEM,NO,Jaylen Wells,active,starter,7.8%,7.0%,3.8%,7.1%,8.8%,7.5%,4.5%,7.9%,season share
@@ -383,11 +383,11 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,CHA@ORL,ORL,CHA,Colin Castleton,active,rotation,1.9%,2.5%,1.3%,2.0%,2.0%,2.5%,1.3%,2.0%,season share
 2026-12-23,CHA@ORL,ORL,CHA,Alex Morales,active,rotation,1.1%,3.8%,2.5%,2.0%,1.2%,3.8%,2.5%,2.0%,season share
 2026-12-23,CHI@MIA,CHI,MIA,Norman Powell,active,starter,14.0%,4.5%,5.5%,11.2%,18.1%,6.0%,7.8%,13.8%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,11.0%,11.1%,5.4%,9.6%,9.0%,7.8%,7.7%,8.5%,Caleb Wilson out → +6.1% Points; Jalen Smith out → +2.8% Rebounds; Caleb Wilson out → +5.5% Rebounds
+2026-12-23,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,11.0%,11.1%,5.4%,9.6%,9.0%,7.8%,7.7%,8.5%,Caleb Wilson out → +6.1% Points; Caleb Wilson out → +5.5% Rebounds; Jalen Smith out → +2.8% Rebounds
 2026-12-23,CHI@MIA,CHI,MIA,Matas Buzelis,active,starter,10.7%,8.2%,4.8%,9.5%,13.8%,11.0%,6.8%,12.1%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.6%,4.3%,22.0%,11.4%,11.1%,5.7%,16.0%,10.6%,Jalen Smith out → +9.3% Assists; Caleb Wilson out → +8.4% Assists
-2026-12-23,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.8%,13.2%,4.8%,8.6%,6.9%,7.0%,6.7%,6.8%,Caleb Wilson out → +3.7% Points; Jalen Smith out → +6.7% Rebounds; Caleb Wilson out → +5.8% Rebounds
-2026-12-23,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,7.3%,4.0%,7.4%,6.0%,3.4%,5.4%,3.9%,4.0%,Jalen Smith out → +3.6% Points; Caleb Wilson out → +3.5% Points; Jalen Smith out → +7.7% Assists
+2026-12-23,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.6%,4.3%,22.0%,11.4%,11.1%,5.7%,16.0%,10.6%,Caleb Wilson out → +8.4% Assists; Jalen Smith out → +9.3% Assists
+2026-12-23,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.8%,13.2%,4.8%,8.6%,6.9%,7.0%,6.7%,6.8%,Caleb Wilson out → +3.7% Points; Caleb Wilson out → +5.8% Rebounds; Jalen Smith out → +6.7% Rebounds
+2026-12-23,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,7.3%,4.0%,7.4%,6.0%,3.4%,5.4%,3.9%,4.0%,Caleb Wilson out → +3.5% Points; Jalen Smith out → +3.6% Points; Jalen Smith out → +7.7% Assists
 2026-12-23,CHI@MIA,CHI,MIA,Patrick Williams,active,rotation,7.1%,5.3%,4.0%,5.3%,5.6%,7.0%,5.7%,5.9%,Jalen Smith out → +4.2% Points
 2026-12-23,CHI@MIA,CHI,MIA,Josh Giddey,active,starter,6.9%,16.3%,21.6%,10.4%,8.9%,15.2%,30.4%,13.6%,Caleb Wilson out → +7.8% Rebounds
 2026-12-23,CHI@MIA,CHI,MIA,Nic Claxton,risk,starter,5.5%,8.0%,3.1%,5.7%,7.1%,10.7%,4.3%,7.5%,season share
@@ -716,7 +716,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,SA@BKN,SA,BKN,David Jones Garcia,active,rotation,0.5%,0.8%,0.0%,0.5%,0.6%,0.9%,0.0%,0.6%,season share
 2026-12-23,SA@BKN,SA,BKN,Maliq Brown,active,rotation,0.0%,0.6%,1.2%,0.2%,0.0%,0.7%,1.6%,0.4%,season share
 2026-12-23,TOR@MEM,MEM,TOR,Cedric Coward,active,starter,19.2%,16.2%,10.5%,15.8%,15.5%,17.5%,12.5%,15.7%,Cameron Boozer out → +7.2% Points
-2026-12-23,TOR@MEM,MEM,TOR,Cam Spencer,active,starter,15.6%,6.8%,31.2%,16.4%,12.1%,7.4%,22.5%,12.5%,Cameron Boozer out → +6.4% Points; Ty Jerome out → +9.1% Assists; Cameron Boozer out → +8.1% Assists
+2026-12-23,TOR@MEM,MEM,TOR,Cam Spencer,active,starter,15.6%,6.8%,31.2%,16.4%,12.1%,7.4%,22.5%,12.5%,Cameron Boozer out → +6.4% Points; Cameron Boozer out → +8.1% Assists; Ty Jerome out → +9.1% Assists
 2026-12-23,TOR@MEM,MEM,TOR,Isaiah Stewart,active,rotation,8.1%,12.5%,2.0%,8.8%,9.1%,9.6%,2.4%,8.3%,Cameron Boozer out → +4.6% Rebounds
 2026-12-23,TOR@MEM,MEM,TOR,Jerami Grant,active,rotation,8.0%,3.3%,5.7%,6.6%,9.0%,3.6%,6.8%,7.4%,season share
 2026-12-23,TOR@MEM,MEM,TOR,Jaylen Wells,active,starter,7.8%,7.0%,3.8%,7.1%,8.8%,7.5%,4.5%,7.9%,season share
