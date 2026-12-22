@@ -56,7 +56,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-22,TOR@WSH,TOR,WSH,Jamison Battle,active,rotation,11.0%,6.8%,1.7%,8.0%,8.7%,7.6%,2.0%,7.4%,Scottie Barnes out → +4.6% Points
 2026-12-22,TOR@WSH,TOR,WSH,Jamal Shead,active,starter,9.9%,3.8%,26.7%,11.4%,7.0%,4.2%,21.1%,8.6%,Scottie Barnes out → +5.1% Points; Scottie Barnes out → +13.1% Assists
 2026-12-22,TOR@WSH,TOR,WSH,Ja'Kobe Walter,active,rotation,9.2%,11.9%,6.3%,9.9%,10.6%,9.5%,7.6%,9.8%,Scottie Barnes out → +4.3% Rebounds
-2026-12-22,TOR@WSH,TOR,WSH,Alijah Martin,active,rotation,8.4%,9.8%,2.3%,7.1%,4.5%,5.3%,2.8%,4.4%,Scottie Barnes out → +6.1% Points; Scottie Barnes out → +3.6% Rebounds; Trayce Jackson-Davis out → +2.8% Rebounds
+2026-12-22,TOR@WSH,TOR,WSH,Alijah Martin,active,rotation,8.4%,9.8%,2.3%,7.1%,4.5%,5.3%,2.8%,4.4%,Scottie Barnes out → +6.1% Points; Trayce Jackson-Davis out → +2.8% Rebounds; Scottie Barnes out → +3.6% Rebounds
 2026-12-22,TOR@WSH,TOR,WSH,Jakob Poeltl,risk,starter,8.4%,16.1%,5.2%,9.7%,9.6%,17.9%,6.2%,10.9%,season share
 2026-12-22,TOR@WSH,TOR,WSH,Collin Murray-Boyles,active,rotation,8.1%,11.3%,11.7%,10.7%,9.3%,12.5%,6.9%,9.7%,Scottie Barnes out → +8.5% Assists
 2026-12-22,TOR@WSH,TOR,WSH,Allen Graves,active,starter,5.1%,9.2%,2.4%,5.7%,5.9%,10.2%,2.9%,6.4%,season share
@@ -72,7 +72,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-22,TOR@WSH,WSH,TOR,Tre Johnson,risk,rotation,6.6%,3.5%,3.4%,5.5%,7.3%,3.9%,3.7%,6.0%,season share
 2026-12-22,TOR@WSH,WSH,TOR,Bilal Coulibaly,active,rotation,5.1%,7.5%,3.1%,5.5%,5.7%,8.5%,3.4%,6.1%,season share
 2026-12-22,TOR@WSH,WSH,TOR,Bub Carrington,active,rotation,3.7%,2.9%,5.8%,3.8%,4.2%,3.3%,6.3%,4.2%,season share
-2026-12-22,TOR@WSH,WSH,TOR,Will Riley,risk,rotation,3.6%,2.4%,1.9%,3.1%,4.0%,2.7%,2.0%,3.4%,season share
+2026-12-22,TOR@WSH,WSH,TOR,Will Riley,active,rotation,3.6%,2.4%,1.9%,3.1%,4.0%,2.7%,2.0%,3.4%,season share
 2026-12-22,TOR@WSH,WSH,TOR,Deandre Ayton,active,rotation,3.0%,8.9%,2.3%,4.2%,3.3%,10.0%,2.5%,4.8%,season share
 2026-12-22,TOR@WSH,WSH,TOR,Khris Middleton,active,rotation,2.9%,4.1%,4.0%,3.4%,3.3%,4.6%,4.3%,3.8%,season share
 2026-12-22,TOR@WSH,WSH,TOR,Felix Okpara,active,rotation,1.5%,1.0%,0.0%,1.2%,1.7%,1.1%,0.0%,1.3%,season share
@@ -105,22 +105,21 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,CHA@ORL,ORL,CHA,Jamal Cain,active,rotation,3.4%,5.0%,0.9%,3.5%,3.6%,5.0%,1.0%,3.6%,season share
 2026-12-23,CHA@ORL,ORL,CHA,Colin Castleton,active,rotation,1.8%,3.1%,1.5%,2.1%,2.0%,3.2%,1.6%,2.1%,season share
 2026-12-23,CHA@ORL,ORL,CHA,Alex Morales,active,rotation,1.3%,3.5%,2.3%,2.0%,1.4%,3.5%,2.5%,2.1%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Norman Powell,active,starter,14.2%,4.1%,5.8%,11.5%,18.9%,5.9%,7.8%,14.2%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Matas Buzelis,active,starter,10.3%,7.8%,5.2%,9.3%,13.7%,11.2%,6.9%,12.1%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,10.1%,8.4%,5.7%,8.4%,8.7%,7.6%,7.6%,8.2%,Caleb Wilson out → +5.5% Points; Caleb Wilson out → +5.2% Rebounds
-2026-12-23,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.3%,4.1%,16.9%,9.5%,11.0%,5.9%,15.9%,10.6%,Caleb Wilson out → +8.1% Assists
-2026-12-23,CHI@MIA,CHI,MIA,Jalen Smith,risk,starter,8.2%,12.2%,6.2%,8.7%,10.9%,17.5%,8.3%,12.0%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.2%,8.2%,4.9%,6.8%,6.7%,6.9%,6.6%,6.7%,Caleb Wilson out → +3.4% Points; Caleb Wilson out → +5.6% Rebounds
-2026-12-23,CHI@MIA,CHI,MIA,Josh Giddey,active,starter,6.8%,15.4%,23.0%,10.4%,9.0%,15.4%,30.9%,13.8%,Caleb Wilson out → +7.8% Rebounds
-2026-12-23,CHI@MIA,CHI,MIA,Nic Claxton,active,rotation,5.6%,7.7%,3.4%,5.8%,7.5%,11.1%,4.6%,7.8%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,4.5%,3.7%,2.7%,3.4%,3.3%,5.3%,3.6%,3.9%,Caleb Wilson out → +3.1% Points
-2026-12-23,CHI@MIA,CHI,MIA,Jaylin Sellers,active,rotation,4.4%,1.3%,5.4%,3.8%,5.8%,1.9%,7.3%,5.1%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Jordan Hawkins,active,rotation,4.3%,2.4%,4.8%,4.5%,5.7%,3.4%,3.7%,4.9%,Caleb Wilson out → +3.3% Assists
-2026-12-23,CHI@MIA,CHI,MIA,Patrick Williams,active,rotation,4.3%,4.9%,4.0%,4.3%,5.7%,7.1%,5.4%,5.9%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Noa Essengue,active,rotation,3.9%,4.9%,1.6%,3.9%,5.2%,7.0%,2.2%,5.2%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Leonard Miller,active,rotation,3.7%,5.1%,3.1%,3.9%,4.9%,7.3%,4.1%,5.4%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Dailyn Swain,active,rotation,2.5%,2.1%,4.3%,2.6%,3.4%,3.0%,5.8%,3.7%,season share
-2026-12-23,CHI@MIA,CHI,MIA,Tobe Awaka,active,rotation,1.5%,7.6%,3.1%,3.1%,2.0%,10.8%,4.2%,4.7%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Norman Powell,active,starter,14.8%,4.5%,6.2%,11.9%,18.9%,5.9%,7.8%,14.2%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Matas Buzelis,active,starter,10.8%,8.6%,5.5%,9.8%,13.7%,11.2%,6.9%,12.1%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,10.5%,9.3%,6.0%,8.9%,8.7%,7.6%,7.6%,8.2%,Caleb Wilson out → +5.5% Points; Caleb Wilson out → +5.2% Rebounds
+2026-12-23,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.7%,4.5%,18.0%,10.1%,11.0%,5.9%,15.9%,10.6%,Caleb Wilson out → +8.1% Assists
+2026-12-23,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.5%,12.5%,5.2%,8.4%,6.7%,6.9%,6.6%,6.7%,Caleb Wilson out → +3.4% Points; Caleb Wilson out → +5.6% Rebounds; Jalen Smith out → +5.3% Rebounds
+2026-12-23,CHI@MIA,CHI,MIA,Patrick Williams,active,rotation,7.1%,5.4%,4.3%,5.5%,5.7%,7.1%,5.4%,5.9%,Jalen Smith out → +3.9% Points
+2026-12-23,CHI@MIA,CHI,MIA,Josh Giddey,active,starter,7.1%,17.0%,24.5%,11.5%,9.0%,15.4%,30.9%,13.8%,Caleb Wilson out → +7.8% Rebounds
+2026-12-23,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,6.5%,4.0%,2.9%,4.3%,3.3%,5.3%,3.6%,3.9%,Caleb Wilson out → +3.1% Points; Jalen Smith out → +2.7% Points
+2026-12-23,CHI@MIA,CHI,MIA,Nic Claxton,active,starter,5.9%,8.5%,3.6%,6.2%,7.5%,11.1%,4.6%,7.8%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Jaylin Sellers,active,rotation,4.5%,1.5%,5.8%,4.0%,5.8%,1.9%,7.3%,5.1%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Jordan Hawkins,active,rotation,4.5%,2.6%,5.1%,4.7%,5.7%,3.4%,3.7%,4.9%,Caleb Wilson out → +3.3% Assists
+2026-12-23,CHI@MIA,CHI,MIA,Noa Essengue,active,rotation,4.1%,5.4%,1.7%,4.1%,5.2%,7.0%,2.2%,5.2%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Leonard Miller,active,rotation,3.8%,5.6%,3.3%,4.2%,4.9%,7.3%,4.1%,5.4%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Dailyn Swain,active,rotation,2.6%,2.3%,4.6%,2.8%,3.4%,3.0%,5.8%,3.7%,season share
+2026-12-23,CHI@MIA,CHI,MIA,Tobe Awaka,active,rotation,1.6%,8.3%,3.3%,3.5%,2.0%,10.8%,4.2%,4.7%,season share
 2026-12-23,CHI@MIA,MIA,CHI,Giannis Antetokounmpo,active,starter,20.5%,25.0%,16.4%,20.9%,23.2%,29.2%,18.6%,23.8%,season share
 2026-12-23,CHI@MIA,MIA,CHI,Bam Adebayo,active,starter,14.9%,17.0%,10.0%,14.7%,16.8%,19.9%,11.4%,16.7%,season share
 2026-12-23,CHI@MIA,MIA,CHI,Davion Mitchell,active,starter,11.7%,5.1%,27.2%,12.3%,13.2%,6.0%,30.9%,14.2%,season share
@@ -161,7 +160,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,CLE@WSH,WSH,CLE,Tre Johnson,risk,rotation,6.6%,3.5%,3.4%,5.5%,7.3%,3.9%,3.7%,6.0%,season share
 2026-12-23,CLE@WSH,WSH,CLE,Bilal Coulibaly,active,rotation,5.1%,7.5%,3.1%,5.5%,5.7%,8.5%,3.4%,6.1%,season share
 2026-12-23,CLE@WSH,WSH,CLE,Bub Carrington,active,rotation,3.7%,2.9%,5.8%,3.8%,4.2%,3.3%,6.3%,4.2%,season share
-2026-12-23,CLE@WSH,WSH,CLE,Will Riley,risk,rotation,3.6%,2.4%,1.9%,3.1%,4.0%,2.7%,2.0%,3.4%,season share
+2026-12-23,CLE@WSH,WSH,CLE,Will Riley,active,rotation,3.6%,2.4%,1.9%,3.1%,4.0%,2.7%,2.0%,3.4%,season share
 2026-12-23,CLE@WSH,WSH,CLE,Deandre Ayton,active,rotation,3.0%,8.9%,2.3%,4.2%,3.3%,10.0%,2.5%,4.8%,season share
 2026-12-23,CLE@WSH,WSH,CLE,Khris Middleton,active,rotation,2.9%,4.1%,4.0%,3.4%,3.3%,4.6%,4.3%,3.8%,season share
 2026-12-23,CLE@WSH,WSH,CLE,Felix Okpara,active,rotation,1.5%,1.0%,0.0%,1.2%,1.7%,1.1%,0.0%,1.3%,season share
@@ -338,14 +337,14 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,IND@PHX,PHX,IND,Duop Reath,active,rotation,2.0%,2.5%,0.0%,1.9%,2.2%,2.9%,0.0%,2.1%,season share
 2026-12-23,IND@PHX,PHX,IND,Rasheer Fleming,active,rotation,1.4%,7.0%,0.2%,3.0%,1.5%,3.4%,0.2%,1.8%,Collin Gillespie out → +5.3% Rebounds
 2026-12-23,IND@PHX,PHX,IND,Pat Spencer,active,rotation,0.6%,1.7%,3.0%,1.2%,0.7%,1.9%,3.0%,1.3%,season share
-2026-12-23,MIN@MIL,MIL,MIN,Ryan Rollins,active,starter,25.7%,7.6%,16.7%,15.9%,11.6%,9.9%,16.9%,11.9%,Jaime Jaquez Jr. out → +10.5% Points; Kyle Kuzma out → +6.1% Points; Tyler Herro out → +10.2% Points; Jaime Jaquez Jr. out → +4.9% Assists
-2026-12-23,MIN@MIL,MIL,MIN,Kel'el Ware,active,starter,18.4%,26.8%,7.1%,18.0%,10.3%,17.6%,5.0%,11.3%,Jaime Jaquez Jr. out → +7.7% Points; Tyler Herro out → +9.2% Points; Jaime Jaquez Jr. out → +6.2% Rebounds; Myles Turner out → +6.5% Rebounds; Kyle Kuzma out → +7.6% Rebounds; Jaime Jaquez Jr. out → +4.6% Assists
+2026-12-23,MIN@MIL,MIL,MIN,Ryan Rollins,active,starter,25.7%,7.6%,16.7%,15.9%,11.6%,9.9%,16.9%,11.9%,Kyle Kuzma out → +6.1% Points; Jaime Jaquez Jr. out → +10.5% Points; Tyler Herro out → +10.2% Points; Jaime Jaquez Jr. out → +4.9% Assists
+2026-12-23,MIN@MIL,MIL,MIN,Kel'el Ware,active,starter,18.4%,26.8%,7.1%,18.0%,10.3%,17.6%,5.0%,11.3%,Jaime Jaquez Jr. out → +7.7% Points; Tyler Herro out → +9.2% Points; Kyle Kuzma out → +7.6% Rebounds; Jaime Jaquez Jr. out → +6.2% Rebounds; Myles Turner out → +6.5% Rebounds; Jaime Jaquez Jr. out → +4.6% Assists
 2026-12-23,MIN@MIL,MIL,MIN,Brayden Burries,active,rotation,12.2%,10.0%,9.0%,10.3%,11.1%,13.0%,11.4%,11.6%,Kyle Kuzma out → +6.2% Points
 2026-12-23,MIN@MIL,MIL,MIN,Gary Trent Jr.,active,rotation,10.7%,1.4%,4.3%,6.9%,7.0%,1.8%,2.2%,5.1%,Jaime Jaquez Jr. out → +8.6% Points; Jaime Jaquez Jr. out → +3.8% Assists
-2026-12-23,MIN@MIL,MIL,MIN,Ousmane Dieng,active,starter,9.5%,13.9%,34.7%,18.5%,5.7%,6.5%,11.3%,6.7%,Jaime Jaquez Jr. out → +4.5% Points; Tyler Herro out → +3.8% Points; Jaime Jaquez Jr. out → +7.1% Rebounds; Tyler Herro out → +6.3% Rebounds; Jaime Jaquez Jr. out → +13.1% Assists; Myles Turner out → +11.9% Assists; Kyle Kuzma out → +13.1% Assists
+2026-12-23,MIN@MIL,MIL,MIN,Ousmane Dieng,active,starter,9.5%,13.9%,34.7%,18.5%,5.7%,6.5%,11.3%,6.7%,Jaime Jaquez Jr. out → +4.5% Points; Tyler Herro out → +3.8% Points; Jaime Jaquez Jr. out → +7.1% Rebounds; Tyler Herro out → +6.3% Rebounds; Kyle Kuzma out → +13.1% Assists; Jaime Jaquez Jr. out → +13.1% Assists; Myles Turner out → +11.9% Assists
 2026-12-23,MIN@MIL,MIL,MIN,Kasparas Jakucionis,active,rotation,5.4%,4.3%,9.5%,5.7%,7.2%,5.6%,11.9%,7.4%,season share
 2026-12-23,MIN@MIL,MIL,MIN,Nate Ament,active,starter,4.9%,10.8%,2.3%,6.7%,6.5%,7.4%,2.9%,6.2%,Kyle Kuzma out → +7.7% Rebounds
-2026-12-23,MIN@MIL,MIL,MIN,AJ Green,active,starter,4.5%,10.9%,3.9%,6.9%,6.0%,3.9%,4.9%,5.4%,Jaime Jaquez Jr. out → +4.4% Rebounds; Myles Turner out → +3.7% Rebounds; Kyle Kuzma out → +4.0% Rebounds
+2026-12-23,MIN@MIL,MIL,MIN,AJ Green,active,starter,4.5%,10.9%,3.9%,6.9%,6.0%,3.9%,4.9%,5.4%,Kyle Kuzma out → +4.0% Rebounds; Jaime Jaquez Jr. out → +4.4% Rebounds; Myles Turner out → +3.7% Rebounds
 2026-12-23,MIN@MIL,MIL,MIN,Pete Nance,active,rotation,3.9%,5.0%,8.0%,5.4%,5.2%,6.5%,5.9%,5.6%,Kyle Kuzma out → +4.9% Assists
 2026-12-23,MIN@MIL,MIL,MIN,Cormac Ryan,active,rotation,3.2%,2.2%,1.5%,2.9%,4.3%,2.9%,1.9%,3.6%,season share
 2026-12-23,MIN@MIL,MIL,MIN,Jericho Sims,active,rotation,1.1%,4.8%,1.8%,1.9%,1.5%,6.2%,2.3%,2.6%,season share
@@ -471,7 +470,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,TOR@MEM,TOR,MEM,Jamison Battle,active,rotation,11.0%,6.8%,1.7%,8.0%,8.7%,7.6%,2.0%,7.4%,Scottie Barnes out → +4.6% Points
 2026-12-23,TOR@MEM,TOR,MEM,Jamal Shead,active,starter,9.9%,3.8%,26.7%,11.4%,7.0%,4.2%,21.1%,8.6%,Scottie Barnes out → +5.1% Points; Scottie Barnes out → +13.1% Assists
 2026-12-23,TOR@MEM,TOR,MEM,Ja'Kobe Walter,active,rotation,9.2%,11.9%,6.3%,9.9%,10.6%,9.5%,7.6%,9.8%,Scottie Barnes out → +4.3% Rebounds
-2026-12-23,TOR@MEM,TOR,MEM,Alijah Martin,active,rotation,8.4%,9.8%,2.3%,7.1%,4.5%,5.3%,2.8%,4.4%,Scottie Barnes out → +6.1% Points; Scottie Barnes out → +3.6% Rebounds; Trayce Jackson-Davis out → +2.8% Rebounds
+2026-12-23,TOR@MEM,TOR,MEM,Alijah Martin,active,rotation,8.4%,9.8%,2.3%,7.1%,4.5%,5.3%,2.8%,4.4%,Scottie Barnes out → +6.1% Points; Trayce Jackson-Davis out → +2.8% Rebounds; Scottie Barnes out → +3.6% Rebounds
 2026-12-23,TOR@MEM,TOR,MEM,Jakob Poeltl,risk,starter,8.4%,16.1%,5.2%,9.7%,9.6%,17.9%,6.2%,10.9%,season share
 2026-12-23,TOR@MEM,TOR,MEM,Collin Murray-Boyles,active,rotation,8.1%,11.3%,11.7%,10.7%,9.3%,12.5%,6.9%,9.7%,Scottie Barnes out → +8.5% Assists
 2026-12-23,TOR@MEM,TOR,MEM,Allen Graves,active,starter,5.1%,9.2%,2.4%,5.7%,5.9%,10.2%,2.9%,6.4%,season share
