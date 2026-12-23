@@ -29,10 +29,10 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,CHI@MIA,CHI,MIA,Matas Buzelis,active,starter,10.8%,8.6%,5.5%,9.8%,13.7%,11.2%,6.9%,12.1%,season share
 2026-12-23,CHI@MIA,CHI,MIA,Buddy Hield,active,rotation,10.5%,9.3%,6.0%,8.9%,8.7%,7.6%,7.6%,8.2%,Caleb Wilson out → +5.5% Points; Caleb Wilson out → +5.2% Rebounds
 2026-12-23,CHI@MIA,CHI,MIA,Tre Jones,active,rotation,8.7%,4.5%,18.0%,10.1%,11.0%,5.9%,15.9%,10.6%,Caleb Wilson out → +8.1% Assists
-2026-12-23,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.5%,12.5%,5.2%,8.4%,6.7%,6.9%,6.6%,6.7%,Caleb Wilson out → +3.4% Points; Caleb Wilson out → +5.6% Rebounds; Jalen Smith out → +5.3% Rebounds
+2026-12-23,CHI@MIA,CHI,MIA,Isaac Okoro,active,starter,7.5%,12.5%,5.2%,8.4%,6.7%,6.9%,6.6%,6.7%,Caleb Wilson out → +3.4% Points; Jalen Smith out → +5.3% Rebounds; Caleb Wilson out → +5.6% Rebounds
 2026-12-23,CHI@MIA,CHI,MIA,Patrick Williams,active,rotation,7.1%,5.4%,4.3%,5.5%,5.7%,7.1%,5.4%,5.9%,Jalen Smith out → +3.9% Points
 2026-12-23,CHI@MIA,CHI,MIA,Josh Giddey,active,starter,7.1%,17.0%,24.5%,11.5%,9.0%,15.4%,30.9%,13.8%,Caleb Wilson out → +7.8% Rebounds
-2026-12-23,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,6.5%,4.0%,2.9%,4.3%,3.3%,5.3%,3.6%,3.9%,Caleb Wilson out → +3.1% Points; Jalen Smith out → +2.7% Points
+2026-12-23,CHI@MIA,CHI,MIA,Zach Collins,active,rotation,6.5%,4.0%,2.9%,4.3%,3.3%,5.3%,3.6%,3.9%,Jalen Smith out → +2.7% Points; Caleb Wilson out → +3.1% Points
 2026-12-23,CHI@MIA,CHI,MIA,Nic Claxton,active,starter,5.9%,8.5%,3.6%,6.2%,7.5%,11.1%,4.6%,7.8%,season share
 2026-12-23,CHI@MIA,CHI,MIA,Jaylin Sellers,active,rotation,4.5%,1.5%,5.8%,4.0%,5.8%,1.9%,7.3%,5.1%,season share
 2026-12-23,CHI@MIA,CHI,MIA,Jordan Hawkins,active,rotation,4.5%,2.6%,5.1%,4.7%,5.7%,3.4%,3.7%,4.9%,Caleb Wilson out → +3.3% Assists
@@ -294,8 +294,8 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-23,OKC@NO,NO,OKC,AJ Johnson,active,rotation,0.8%,1.1%,1.8%,1.0%,0.9%,1.4%,2.0%,1.2%,season share
 2026-12-23,OKC@NO,OKC,NO,Shai Gilgeous-Alexander,active,starter,27.0%,7.7%,24.2%,22.4%,27.1%,9.2%,21.8%,22.1%,season share
 2026-12-23,OKC@NO,OKC,NO,Isaiah Hartenstein,active,starter,15.4%,27.0%,16.8%,16.6%,7.5%,25.0%,15.1%,12.8%,Ajay Mitchell out → +9.3% Points; Ajay Mitchell out → +8.6% Rebounds
-2026-12-23,OKC@NO,OKC,NO,Kenrich Williams,active,starter,13.6%,7.5%,7.2%,9.6%,7.8%,8.9%,6.5%,7.9%,Alex Caruso out → +4.0% Points; Ajay Mitchell out → +2.8% Points
-2026-12-23,OKC@NO,OKC,NO,Jared McCain,active,starter,13.3%,10.1%,8.6%,12.5%,13.4%,6.3%,7.8%,10.9%,Alex Caruso out → +3.1% Rebounds; Ajay Mitchell out → +3.6% Rebounds
+2026-12-23,OKC@NO,OKC,NO,Kenrich Williams,active,starter,13.6%,7.5%,7.2%,9.6%,7.8%,8.9%,6.5%,7.9%,Ajay Mitchell out → +2.8% Points; Alex Caruso out → +4.0% Points
+2026-12-23,OKC@NO,OKC,NO,Jared McCain,active,starter,13.3%,10.1%,8.6%,12.5%,13.4%,6.3%,7.8%,10.9%,Ajay Mitchell out → +3.6% Rebounds; Alex Caruso out → +3.1% Rebounds
 2026-12-23,OKC@NO,OKC,NO,Aday Mara,active,starter,9.6%,14.4%,9.8%,10.8%,9.7%,17.2%,8.8%,11.4%,season share
 2026-12-23,OKC@NO,OKC,NO,Bennett Stirtz,active,rotation,7.5%,3.4%,14.8%,8.9%,7.6%,4.1%,7.4%,6.7%,Alex Caruso out → +7.0% Assists
 2026-12-23,OKC@NO,OKC,NO,Nikola Topic,active,rotation,4.0%,3.2%,7.2%,4.3%,4.0%,3.8%,6.5%,4.3%,season share
@@ -490,8 +490,8 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-25,OKC@MIN,MIN,OKC,Cody Williams,active,rotation,0.1%,0.8%,0.3%,0.3%,0.1%,0.9%,0.4%,0.4%,season share
 2026-12-25,OKC@MIN,OKC,MIN,Shai Gilgeous-Alexander,active,starter,27.0%,7.7%,24.2%,22.4%,27.1%,9.2%,21.8%,22.1%,season share
 2026-12-25,OKC@MIN,OKC,MIN,Isaiah Hartenstein,active,starter,15.4%,27.0%,16.8%,16.6%,7.5%,25.0%,15.1%,12.8%,Ajay Mitchell out → +9.3% Points; Ajay Mitchell out → +8.6% Rebounds
-2026-12-25,OKC@MIN,OKC,MIN,Kenrich Williams,active,starter,13.6%,7.5%,7.2%,9.6%,7.8%,8.9%,6.5%,7.9%,Alex Caruso out → +4.0% Points; Ajay Mitchell out → +2.8% Points
-2026-12-25,OKC@MIN,OKC,MIN,Jared McCain,active,starter,13.3%,10.1%,8.6%,12.5%,13.4%,6.3%,7.8%,10.9%,Alex Caruso out → +3.1% Rebounds; Ajay Mitchell out → +3.6% Rebounds
+2026-12-25,OKC@MIN,OKC,MIN,Kenrich Williams,active,starter,13.6%,7.5%,7.2%,9.6%,7.8%,8.9%,6.5%,7.9%,Ajay Mitchell out → +2.8% Points; Alex Caruso out → +4.0% Points
+2026-12-25,OKC@MIN,OKC,MIN,Jared McCain,active,starter,13.3%,10.1%,8.6%,12.5%,13.4%,6.3%,7.8%,10.9%,Ajay Mitchell out → +3.6% Rebounds; Alex Caruso out → +3.1% Rebounds
 2026-12-25,OKC@MIN,OKC,MIN,Aday Mara,active,starter,9.6%,14.4%,9.8%,10.8%,9.7%,17.2%,8.8%,11.4%,season share
 2026-12-25,OKC@MIN,OKC,MIN,Bennett Stirtz,active,rotation,7.5%,3.4%,14.8%,8.9%,7.6%,4.1%,7.4%,6.7%,Alex Caruso out → +7.0% Assists
 2026-12-25,OKC@MIN,OKC,MIN,Nikola Topic,active,rotation,4.0%,3.2%,7.2%,4.3%,4.0%,3.8%,6.5%,4.3%,season share
