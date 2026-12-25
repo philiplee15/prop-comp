@@ -264,7 +264,13 @@ function anchorHero(day, record) {
   const challengeBlock = challengeHero(day);
   if (challengeBlock) {
     const safe = el("details", "hero-fold");
-    safe.append(el("summary", "", "Safe parlay"));
+    const ticket = day && day.challenge && day.challenge.ticket;
+    const isKalshi = day && day.challenge && day.challenge.venue === "kalshi";
+    let label = isKalshi ? "Safe parlay · Kalshi" : "Safe parlay";
+    if (ticket && ticket.graded) {
+      label += ` · ${ticket.hits}/${ticket.legs.length}`;
+    }
+    safe.append(el("summary", "", label));
     safe.append(challengeBlock);
     section.append(safe);
   }
@@ -310,7 +316,11 @@ function lockedSafe(day) {
     row.append(el("span", "", `${leg.team} vs ${leg.opp}`));
     row.append(el("span", "", `${leg.short} ${formatNumber(leg.safe.line)}+`));
     row.append(el("span", "", `line ${formatNumber(leg.line)} · room ${leg.safe.room} SD`));
-    if (leg.act != null) row.append(el("span", "", `final ${formatNumber(leg.act)}`));
+    if (leg.safe.hit != null) {
+      row.append(el("span", `verdict ${leg.safe.hit ? "hit" : "miss"}`, `${leg.safe.hit ? "HIT" : "MISS"} · ${formatNumber(leg.act)}`));
+    } else if (leg.act != null) {
+      row.append(el("span", "", `final ${formatNumber(leg.act)}`));
+    }
     list.append(row);
   });
   fold.append(list);
@@ -328,15 +338,22 @@ function challengeHero(day) {
   const wrap = el("div", "challenge");
   const head = el("div", "hero-head");
   const block = el("div");
-  block.append(el("p", "eyebrow", "Challenge Double"));
+  const isKalshi = payload.venue === "kalshi";
+  block.append(el("p", "eyebrow", isKalshi ? "Challenge Double · Kalshi" : "Challenge Double"));
   block.append(el("h2", "", "Safe 2–3× climb ticket"));
   const sub = el("p", "hero-sub");
-  sub.textContent = "Season-first floors. Heavy dogs (≤ −7) out. Opp allowance ranks by position, pace, locked-minute streaks, road splits, teammate synergy/vacancy, H2H, and Shine safer rungs feed the 2.0×–3.0× ticket.";
+  sub.textContent = isKalshi
+    ? "Filtered to open Kalshi NBA player props (PTS, REB, AST, PRA) using Kalshi YES ask pricing. Season-first floors, heavy dogs out, opponent allowance, pace, streaks, road splits, and H2H feed the 2.0×–3.0× ticket."
+    : "Season-first floors. Heavy dogs (≤ −7) out. Opp allowance ranks by position, pace, locked-minute streaks, road splits, teammate synergy/vacancy, H2H, and Shine safer rungs feed the 2.0×–3.0× ticket.";
   block.append(sub);
   head.append(block);
   if (ticket) {
-    const badge = el("div", "challenge-payout");
-    badge.append(el("small", "", "Tonight’s ticket"), el("b", "", `${ticket.payout.toFixed(2)}×`), el("span", "", `${ticket.n} legs · ~${pct(ticket.gclear)} joint clear`));
+    const badgeTone = ticket.hit == null ? "" : ticket.hit ? " hit" : " miss";
+    const badge = el("div", `challenge-payout${badgeTone}`);
+    const statusText = ticket.graded
+      ? `${ticket.hit ? "HIT" : "MISS"} · ${ticket.hits}/${ticket.legs.length} legs`
+      : `${ticket.n} legs · ~${pct(ticket.gclear)} joint clear`;
+    badge.append(el("small", "", ticket.graded ? "Ticket result" : "Tonight’s ticket"), el("b", "", `${ticket.payout.toFixed(2)}×`), el("span", "", statusText));
     head.append(badge);
   }
   wrap.append(head);
@@ -351,9 +368,13 @@ function challengeHero(day) {
   }
   const shineLegs = payload.shine || [];
   if (shineLegs.length) {
-    const row = el("p", "challenge-note");
-    row.append(document.createTextNode("Shine safer in pool: "));
-    row.append(document.createTextNode(shineLegs.map((leg) => `${leg.name} ${leg.mark} ${leg.short}`).join(" · ")));
+    const row = el("div", "challenge-shine-pool");
+    row.append(el("span", "challenge-note", "Shine safer in pool:"));
+    shineLegs.forEach((leg) => {
+      const cls = `challenge-shine-chip${leg.hit == null ? "" : leg.hit ? " hit" : " miss"}`;
+      const txt = `${leg.name} ${leg.mark} ${leg.short}${leg.act != null ? ` (${leg.act})` : ""}`;
+      row.append(el("span", cls, txt));
+    });
     wrap.append(row);
   }
 
@@ -394,9 +415,17 @@ function challengeHero(day) {
 function challengeLegCard(leg, compact) {
   const card = el(compact ? "div" : "button", compact ? "challenge-leg" : "pick challenge-leg-card");
   if (!compact) card.type = "button";
+  if (leg.hit != null) card.classList.add(leg.hit ? "hit" : "miss");
   const top = el("div", "pick-top");
   if (leg.rank != null) top.append(el("span", "pick-rank", String(leg.rank)));
-  top.append(tipOn(el("span", "pill solid good", pct(leg.clear)), `Season clear of ${leg.mark}. L5 ${pct(leg.clear5)}.`));
+  if (leg.hit != null) {
+    top.append(el("span", `verdict ${leg.hit ? "hit" : "miss"}`, `${leg.hit ? "HIT" : "MISS"} · ${leg.act}`));
+  } else {
+    top.append(tipOn(el("span", "pill solid good", pct(leg.clear)), `Season clear of ${leg.mark}. L5 ${pct(leg.clear5)}.`));
+  }
+  if (leg.venue === "kalshi") {
+    top.append(el("span", "pill info kalshi-pill", "Kalshi"));
+  }
   const who = el("div");
   who.append(el("div", "pick-who", leg.name));
   who.append(el("div", "pick-where", `${leg.team} vs ${leg.opp}`));
@@ -561,6 +590,7 @@ function anchorWatch(day) {
     const chip = el("button", "watch-chip");
     chip.type = "button";
     const [first, second] = row.field;
+    if (first.led != null) chip.classList.add(first.led ? "hit" : "miss");
     chip.append(el("b", "", row.team), document.createTextNode(` ${lastName(first.name)} ${pct(first.p)} · ${lastName(second.name)} ${pct(second.p)}`));
     if (first.led != null) chip.append(el("i", first.led ? "right" : "wrong", first.led ? " held" : second.led ? " flipped" : " neither"));
     chip.addEventListener("click", () => {

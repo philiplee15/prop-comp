@@ -102,6 +102,20 @@ CREATE TABLE IF NOT EXISTS availability (
     replaces TEXT,
     PRIMARY KEY (game_id, player_id)
 );
+
+CREATE TABLE IF NOT EXISTS kalshi_props (
+    game_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    code TEXT NOT NULL,
+    line_num REAL NOT NULL,
+    ticker TEXT NOT NULL,
+    yes_ask REAL,
+    yes_bid REAL,
+    volume REAL,
+    updated_at TEXT,
+    PRIMARY KEY (game_id, player_id, code, line_num)
+);
+CREATE INDEX IF NOT EXISTS idx_kalshi_game ON kalshi_props (game_id);
 """
 
 

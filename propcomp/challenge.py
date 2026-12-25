@@ -140,9 +140,14 @@ ALGO = {
             "rule": "Assist hubs get a boost when their highest-correlated scoring teammate is active (Green↔Curry). Usage cores get the existing absence absorb when that teammate sits (Embiid without Brown).",
         },
         {
+            "id": "kalshi",
+            "title": "Kalshi availability filter",
+            "rule": "When Kalshi NBA player prop markets are open for the slate, Safe Parlay selects only from legs and thresholds actually listed on Kalshi (PTS, REB, AST, PRA) using Kalshi's YES ask price.",
+        },
+        {
             "id": "shine_merge",
             "title": "Shine safer into the ticket",
-            "rule": "Nightly Shine top-5 safer rungs that also clear Challenge gates can enter the 2–3× ticket pool.",
+            "rule": "Nightly Shine top-5 safer rungs that also clear Challenge gates (and are listed on Kalshi when Kalshi is active) can enter the 2–3× ticket pool.",
         },
         {
             "id": "price",
@@ -1084,6 +1089,65 @@ def _missing_stars(avail, hist, players, team_ids: set[str], slate: str) -> list
     return missing
 
 
+def _grade_leg(leg: dict, box: dict | None, is_final: bool) -> None:
+    """Attach retrospect actual stat & hit/miss boolean when the game is final."""
+    if not is_final:
+        return
+    stat = (box or {}).get(leg["id"])
+    if not stat or (stat.get("seconds") or 0) <= 0:
+        leg["act"] = None
+        leg["hit"] = None
+        return
+    act = value(stat, leg["code"])
+    leg["act"] = int(act) if float(act).is_integer() else round(act, 1)
+    leg["hit"] = act >= leg["line"]
+
+
+def _grade_ticket(ticket: dict | None, games_by_id: dict, stats_by_game: dict) -> dict | None:
+    if not ticket:
+        return ticket
+    legs = ticket.get("legs") or []
+    for leg in legs:
+        if leg.get("hit") is None:
+            game = games_by_id.get(leg.get("game")) or {}
+            _grade_leg(leg, stats_by_game.get(leg.get("game")), game.get("status") == "final")
+    graded = [leg for leg in legs if leg.get("hit") is not None]
+    hits = sum(1 for leg in graded if leg["hit"])
+    ticket["graded"] = len(graded)
+    ticket["hits"] = hits
+    if graded and any(not leg["hit"] for leg in graded):
+        ticket["hit"] = False
+    elif graded and len(graded) == len(legs):
+        ticket["hit"] = True
+    else:
+        ticket["hit"] = None
+    return ticket
+
+
+def _kalshi_to_milestones(kalshi_props: list[dict]) -> list[dict]:
+    out = []
+    for row in kalshi_props or []:
+        code = row.get("code")
+        ask = row.get("yes_ask")
+        line_num = row.get("line_num")
+        if not code or ask is None or ask <= 0.01 or ask >= 0.99 or line_num is None:
+            continue
+        cents = round(ask * 100)
+        bid = row.get("yes_bid")
+        out.append({
+            "kind": "milestone",
+            "code": f"{code}_ms",
+            "player_id": row["player_id"],
+            "line_num": float(line_num),
+            "price_a": f"{cents}¢",
+            "kalshi_dec": round(1.0 / ask, 4),
+            "kalshi_ticker": row.get("ticker") or "",
+            "kalshi_cents": cents,
+            "kalshi_bid": round(bid * 100) if bid is not None else None,
+        })
+    return out
+
+
 def build(
     games,
     props_by_game,
@@ -1091,9 +1155,11 @@ def build(
     teams,
     players,
     avail_by_game,
+    kalshi_by_game: dict[str, list[dict]] | None = None,
 ) -> dict[str, dict]:
     """Return {slate_date: challenge payload} for every slate that has games."""
     abbr = {tid: (row.get("abbr") or "") for tid, row in teams.items()}
+    games_by_id = {game["id"]: game for game in games}
     hist = _hist_index(games, stats_by_game)
     by_date: dict[str, list] = defaultdict(list)
     for game in games:
@@ -1110,7 +1176,7 @@ def build(
         for slate, slate_games in by_date.items()
         if slate_games and all(game.get("status") == "final" for game in slate_games)
     )
-    focus = set(open_slates) | set(final_slates[-5:])
+    focus = set(open_slates) | set(final_slates[-10:])
 
     days = {}
     for slate in sorted(by_date):
@@ -1140,7 +1206,11 @@ def build(
         role_cache: dict[tuple, tuple] = {}
         game_payloads = []
         all_candidates = []
+        used_kalshi = False
         for game in slate_games:
+            k_props = (kalshi_by_game or {}).get(game["id"]) or []
+            if k_props:
+                used_kalshi = True
             view = _game_challenge(
                 game,
                 props_by_game.get(game["id"], []),
@@ -1154,12 +1224,14 @@ def build(
                 league_allowed,
                 role_cache,
                 matchup_board,
+                k_props,
             )
             all_candidates.extend(view.pop("pool", []) or [])
             game_payloads.append(view)
-        ticket = _ticket(all_candidates)
+        ticket = _grade_ticket(_ticket(all_candidates), games_by_id, stats_by_game)
         days[slate] = {
             "algo": ALGO,
+            "venue": "kalshi" if used_kalshi else "dk",
             "games": game_payloads,
             "ticket": ticket,
         }
@@ -1179,9 +1251,12 @@ def _game_challenge(
     league_allowed: float | None,
     role_cache: dict | None = None,
     matchup_board: dict | None = None,
+    kalshi_props: list[dict] | None = None,
 ) -> dict:
     home = abbr.get(game["home_id"], "")
     away = abbr.get(game["away_id"], "")
+    use_kalshi = bool(kalshi_props)
+    active_props = _kalshi_to_milestones(kalshi_props) if use_kalshi else props
     risk, out = _risk_sets(avail)
     low_total = (game.get("total") or 220) < 215
     total = game.get("total")
@@ -1198,9 +1273,11 @@ def _game_challenge(
     }
     # Anyone with props tonight is treated as rostered if avail is thin.
     if not active_ids:
-        active_ids = {p["player_id"] for p in props}
+        active_ids = {p["player_id"] for p in active_props}
 
     notes = []
+    if use_kalshi:
+        notes.append(f"Kalshi filter active ({len(active_props)} open legs: PTS, REB, AST, PRA).")
     if risk:
         names = [((players.get(pid) or {}).get("name") or pid) for pid in risk]
         notes.append(f"Excluded as legs (Day-To-Day): {', '.join(names)} — absence still feeds core uplift")
@@ -1242,7 +1319,9 @@ def _game_challenge(
             )
 
     candidates = []
-    for prop in props:
+    is_final = game.get("status") == "final"
+    box = stats_by_game.get(game["id"])
+    for prop in active_props:
         if prop.get("kind") != "milestone":
             continue
         code = CODE_FROM_MS.get(prop.get("code") or "")
@@ -1270,7 +1349,7 @@ def _game_challenge(
         shape = _shape(vals, line)
         if not shape:
             continue
-        dec = american_dec(prop.get("price_a"))
+        dec = prop.get("kalshi_dec") if prop.get("kalshi_dec") is not None else american_dec(prop.get("price_a"))
         if dec is None:
             continue
         role, role_avg = _role_rank(hist, team_id, code, pid, slate, role_cache)
@@ -1309,6 +1388,8 @@ def _game_challenge(
             shape, line, code, is_fav, early, low_total, role, absence, facing, total_env,
             h2h, periph, matchup, min_streak, road, synergy,
         )
+        if use_kalshi and prop.get("kalshi_cents") is not None:
+            bits.insert(0, f"Kalshi · {prop['kalshi_cents']}¢")
         leg = {
             "game": game["id"],
             "id": pid,
@@ -1322,6 +1403,16 @@ def _game_challenge(
             "mark": f"{int(line) if float(line).is_integer() else line}+",
             "price": prop.get("price_a"),
             "dec": round(dec, 3),
+            "venue": "kalshi" if use_kalshi else "dk",
+            "kalshi": (
+                {
+                    "ticker": prop.get("kalshi_ticker"),
+                    "cents": prop.get("kalshi_cents"),
+                    "bid": prop.get("kalshi_bid"),
+                }
+                if use_kalshi
+                else None
+            ),
             "score": score,
             "clear": shape["clear"],
             "clear5": shape["clear5"],
@@ -1355,6 +1446,7 @@ def _game_challenge(
             "why": why,
             "bits": bits,
         }
+        _grade_leg(leg, box, is_final)
         if leg["pass"]:
             candidates.append(leg)
 
@@ -1376,9 +1468,10 @@ def _game_challenge(
             key: leg[key]
             for key in (
                 "game", "id", "name", "team", "opp", "code", "short", "label",
-                "line", "mark", "price", "dec", "score", "clear", "clear5",
-                "robust_clear", "cushion", "f80", "early", "bits", "l5", "role",
-                "matchup", "min_streak", "source",
+                "line", "mark", "price", "dec", "venue", "kalshi", "score",
+                "clear", "clear5", "robust_clear", "cushion", "f80", "early",
+                "bits", "l5", "role", "matchup", "min_streak", "source",
+                "act", "hit",
             )
             if key in leg
         }
@@ -1520,6 +1613,8 @@ def _ticket(candidates: list[dict]) -> dict | None:
                         "mark": leg["mark"],
                         "price": leg["price"],
                         "dec": leg["dec"],
+                        "venue": leg.get("venue"),
+                        "kalshi": leg.get("kalshi"),
                         "clear": leg["clear"],
                         "clear5": leg["clear5"],
                         "robust_clear": leg.get("robust_clear"),
@@ -1529,6 +1624,8 @@ def _ticket(candidates: list[dict]) -> dict | None:
                         "bits": leg["bits"],
                         "l5": leg["l5"],
                         "role": leg.get("role"),
+                        "act": leg.get("act"),
+                        "hit": leg.get("hit"),
                     }
                     for leg in combo
                 ],
@@ -1538,12 +1635,25 @@ def _ticket(candidates: list[dict]) -> dict | None:
     return best
 
 
-def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> dict | None:
+def enrich_with_shine(
+    challenge_day: dict | None,
+    anchor_day: dict | None,
+    kalshi_by_game: dict[str, list[dict]] | None = None,
+    stats_by_game: dict | None = None,
+    games_by_id: dict | None = None,
+) -> dict | None:
     """Fold Shine top-5 safer rungs into the Challenge ticket pool when they clear."""
     if not challenge_day:
         return challenge_day
     if not anchor_day:
         return challenge_day
+    kalshi_only = challenge_day.get("venue") == "kalshi"
+    kalshi_lookup: dict[tuple[str, str, str, float], dict] = {}
+    if kalshi_by_game:
+        for gid, rows in kalshi_by_game.items():
+            for row in rows:
+                if row.get("line_num") is not None and row.get("yes_ask") is not None:
+                    kalshi_lookup[(gid, row["player_id"], row["code"], float(row["line_num"]))] = row
     games = (anchor_day.get("games") or {})
     refs = anchor_day.get("picks") or []
     legs = []
@@ -1567,7 +1677,32 @@ def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> di
         pegs = leg.get("pegs") or []
         if play.get("safer") is not None and play["safer"] < len(pegs):
             safer = pegs[play["safer"]]
-        if not safer or not safer.get("dec") or safer["dec"] < DEC_MIN or safer["dec"] > DEC_MAX:
+        if not safer:
+            continue
+        mark_line = safer.get("line")
+        if mark_line is None:
+            continue
+        k_row = kalshi_lookup.get((leg["game"], leg["id"], leg["code"], float(mark_line)))
+        if kalshi_only:
+            if not k_row or not k_row.get("yes_ask") or k_row["yes_ask"] <= 0.01 or k_row["yes_ask"] >= 0.99:
+                continue
+            dec = round(1.0 / k_row["yes_ask"], 3)
+            cents = round(k_row["yes_ask"] * 100)
+            price = f"{cents}¢"
+            venue = "kalshi"
+            kalshi_meta = {
+                "ticker": k_row.get("ticker"),
+                "cents": cents,
+                "bid": round(k_row["yes_bid"] * 100) if k_row.get("yes_bid") is not None else None,
+            }
+        else:
+            if not safer.get("dec"):
+                continue
+            dec = round(float(safer["dec"]), 3)
+            price = safer.get("price")
+            venue = "dk"
+            kalshi_meta = None
+        if dec < DEC_MIN or dec > DEC_MAX:
             continue
         fav_by = leg.get("fav_by") or 0
         # Shine safer into Challenge still respects the tighter dog-volume gate.
@@ -1581,8 +1716,7 @@ def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> di
         clear = (k / n) if n and k is not None else leg.get("p_over")
         if clear is None or clear < CLEAR_MIN:
             continue
-        mark_line = safer.get("line")
-        shine_pool.append({
+        item = {
             "game": leg["game"],
             "id": leg["id"],
             "name": leg["name"],
@@ -1593,24 +1727,44 @@ def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> di
             "label": LABEL.get(leg["code"], leg.get("label")),
             "line": mark_line,
             "mark": f"{int(mark_line) if float(mark_line).is_integer() else mark_line}+",
-            "price": safer.get("price"),
-            "dec": round(float(safer["dec"]), 3),
+            "price": price,
+            "dec": dec,
+            "venue": venue,
+            "kalshi": kalshi_meta,
             "score": (leg.get("score") or 0) + 0.5,  # slight Shine priority into ticket search
             "clear": round(clear, 3),
             "clear5": safer.get("k10"),
             "robust_clear": round(clear, 3),
-            "cushion": leg.get("mean", 0) - ((mark_line or 0) - 0.5) if mark_line is not None else 0,
+            "cushion": round(leg.get("mean", 0) - ((mark_line or 0) - 0.5), 1) if mark_line is not None else 0,
             "f80": leg.get("floors", {}).get("f80") if isinstance(leg.get("floors"), dict) else None,
             "early": None,
-            "bits": [f"Shine safer · setup {(leg.get('setup') or {}).get('score')}", f"season clear {clear:.0%}"],
+            "bits": (
+                ([f"Kalshi · {kalshi_meta['cents']}¢"] if kalshi_meta else [])
+                + [f"Shine safer · setup {(leg.get('setup') or {}).get('score')}", f"season clear {clear:.0%}"]
+            ),
             "l5": (leg.get("vals") or [])[-5:],
             "role": None,
             "source": "shine",
-        })
+            "act": leg.get("act"),
+            "hit": safer.get("hit"),
+        }
+        if item["hit"] is None and games_by_id and stats_by_game:
+            g = games_by_id.get(leg["game"]) or {}
+            _grade_leg(item, stats_by_game.get(leg["game"]), g.get("status") == "final")
+        shine_pool.append(item)
 
     challenge_day = dict(challenge_day)
     challenge_day["shine"] = [
-        {"name": s["name"], "mark": s["mark"], "short": s["short"], "dec": s["dec"], "clear": s["clear"]}
+        {
+            "name": s["name"],
+            "mark": s["mark"],
+            "short": s["short"],
+            "dec": s["dec"],
+            "clear": s["clear"],
+            "venue": s.get("venue"),
+            "act": s.get("act"),
+            "hit": s.get("hit"),
+        }
         for s in shine_pool
     ]
     # Rebuild ticket from existing game pools + shine safer.
@@ -1631,5 +1785,7 @@ def enrich_with_shine(challenge_day: dict | None, anchor_day: dict | None) -> di
         pool.append(item)
     ticket = _ticket(pool)
     if ticket:
+        if games_by_id and stats_by_game:
+            ticket = _grade_ticket(ticket, games_by_id, stats_by_game)
         challenge_day["ticket"] = ticket
     return challenge_day

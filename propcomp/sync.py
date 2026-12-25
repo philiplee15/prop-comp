@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from propcomp import availability, espn, export
+from propcomp import availability, espn, export, kalshi
 from propcomp.db import DB_PATH, connect
 from propcomp.grade import (
     american_value,
@@ -727,6 +727,7 @@ def main() -> None:
     regrade_incomplete(conn)
     backfill_shooting(conn)
     availability.refresh(conn)
+    kalshi.refresh(conn)
     prune_snapshots(conn)
     print("Writing the site")
     export.build(conn)

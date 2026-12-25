@@ -36,6 +36,9 @@ def build(conn) -> None:
     avail_by_game = defaultdict(list)
     for row in conn.execute("SELECT * FROM availability"):
         avail_by_game[row["game_id"]].append(dict(row))
+    kalshi_by_game = defaultdict(list)
+    for row in conn.execute("SELECT * FROM kalshi_props"):
+        kalshi_by_game[row["game_id"]].append(dict(row))
     history = defaultdict(list)
     for row in conn.execute(
         """
@@ -78,11 +81,19 @@ def build(conn) -> None:
         DOCS / "data" / "postmortem.json",
         postmortem.build(anchor_days, anchor_record, games, stats_by_game, teams, players),
     )
+    games_by_id = {game["id"]: game for game in games}
     challenge_days = challenge.build(
-        games, props_by_game, stats_by_game, teams, players, avail_by_game
+        games, props_by_game, stats_by_game, teams, players, avail_by_game,
+        kalshi_by_game=kalshi_by_game,
     )
     for slate, payload in list(challenge_days.items()):
-        challenge_days[slate] = challenge.enrich_with_shine(payload, anchor_days.get(slate))
+        challenge_days[slate] = challenge.enrich_with_shine(
+            payload,
+            anchor_days.get(slate),
+            kalshi_by_game=kalshi_by_game,
+            stats_by_game=stats_by_game,
+            games_by_id=games_by_id,
+        )
 
     # One ESPN pull for the whole export; open / recent slates reuse it.
     wire_news = wire.fetch_espn_headlines()
