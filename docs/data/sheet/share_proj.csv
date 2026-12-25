@@ -98,7 +98,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-25,PHI@LAL,LAL,PHI,Chris Manon,active,rotation,0.7%,1.0%,0.0%,0.7%,0.8%,1.2%,0.0%,0.8%,season share
 2026-12-25,PHI@LAL,PHI,LAL,Tyrese Maxey,active,starter,18.3%,8.4%,17.7%,16.6%,22.0%,8.2%,19.9%,18.4%,Joel Embiid out → +3.8% Rebounds
 2026-12-25,PHI@LAL,PHI,LAL,Jaylen Brown,active,starter,15.2%,9.8%,12.2%,13.9%,18.3%,13.4%,13.8%,16.6%,season share
-2026-12-25,PHI@LAL,PHI,LAL,LeBron James,risk,starter,13.7%,11.5%,22.7%,14.5%,16.5%,15.8%,25.6%,17.7%,season share
+2026-12-25,PHI@LAL,PHI,LAL,LeBron James,active,starter,13.7%,11.5%,22.7%,14.5%,16.5%,15.8%,25.6%,17.7%,season share
 2026-12-25,PHI@LAL,PHI,LAL,VJ Edgecombe,active,starter,9.7%,10.4%,15.8%,10.5%,11.7%,14.2%,17.8%,13.1%,season share
 2026-12-25,PHI@LAL,PHI,LAL,Anfernee Simons,active,rotation,7.1%,2.7%,3.9%,5.9%,8.5%,3.7%,4.4%,6.8%,season share
 2026-12-25,PHI@LAL,PHI,LAL,Dominick Barlow,active,rotation,6.4%,8.3%,1.9%,6.1%,7.7%,11.4%,2.1%,7.6%,season share
@@ -281,22 +281,23 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-26,PHX@DAL,PHX,DAL,Ryan Dunn,active,rotation,3.6%,8.6%,4.1%,4.9%,3.7%,9.4%,4.2%,5.1%,season share
 2026-12-26,PHX@DAL,PHX,DAL,Duop Reath,active,rotation,2.0%,2.4%,0.0%,1.8%,2.0%,2.6%,0.0%,1.9%,season share
 2026-12-26,PHX@DAL,PHX,DAL,Pat Spencer,active,rotation,1.6%,1.9%,3.4%,1.9%,1.6%,2.1%,3.5%,1.9%,season share
-2026-12-26,POR@WSH,POR,WSH,Ja Morant,risk,starter,16.9%,5.3%,17.6%,13.4%,16.6%,6.1%,21.0%,14.5%,Damian Lillard out → +5.3% Points
-2026-12-26,POR@WSH,POR,WSH,Deni Avdija,active,starter,16.8%,14.0%,20.9%,17.0%,20.9%,16.2%,24.8%,20.3%,season share
-2026-12-26,POR@WSH,POR,WSH,Toumani Camara,active,starter,13.9%,8.3%,5.2%,10.6%,12.2%,9.6%,6.2%,10.7%,Damian Lillard out → +6.0% Points
-2026-12-26,POR@WSH,POR,WSH,Scoot Henderson,active,rotation,11.5%,5.1%,12.0%,10.3%,10.4%,5.9%,8.6%,9.0%,Damian Lillard out → +4.6% Points; Damian Lillard out → +6.6% Assists
-2026-12-26,POR@WSH,POR,WSH,Jrue Holiday,active,rotation,9.6%,7.1%,15.7%,10.0%,11.9%,8.2%,18.6%,12.0%,season share
-2026-12-26,POR@WSH,POR,WSH,Donovan Clingan,active,starter,7.9%,20.1%,7.0%,10.9%,9.9%,23.2%,8.3%,12.9%,season share
-2026-12-26,POR@WSH,POR,WSH,Sidy Cissoko,active,rotation,5.4%,6.8%,6.1%,6.0%,6.7%,7.9%,7.2%,7.1%,season share
-2026-12-26,POR@WSH,POR,WSH,Robert Williams III,active,rotation,3.8%,12.2%,2.9%,5.9%,4.8%,14.1%,3.4%,6.9%,season share
-2026-12-26,POR@WSH,POR,WSH,Jayson Kent,active,starter,3.5%,3.9%,1.4%,3.4%,4.3%,4.5%,1.6%,4.0%,season share
-2026-12-26,POR@WSH,POR,WSH,Chris Youngblood,active,rotation,2.9%,2.1%,2.7%,2.8%,3.6%,2.5%,3.2%,3.3%,season share
-2026-12-26,POR@WSH,POR,WSH,Yang Hansen,active,rotation,2.2%,4.5%,3.4%,3.0%,2.8%,5.2%,4.0%,3.6%,season share
-2026-12-26,POR@WSH,POR,WSH,Micah Potter,active,rotation,2.1%,4.6%,2.1%,2.8%,2.7%,5.3%,2.5%,3.4%,season share
-2026-12-26,POR@WSH,POR,WSH,John Tonje,active,rotation,1.8%,2.1%,1.6%,1.9%,2.3%,2.4%,1.9%,2.3%,season share
-2026-12-26,POR@WSH,POR,WSH,Branden Carlson,active,rotation,1.6%,3.8%,1.5%,2.1%,1.9%,4.4%,1.8%,2.5%,season share
+2026-12-26,POR@WSH,POR,WSH,Ja Morant,risk,starter,16.0%,5.2%,17.3%,12.8%,16.6%,6.1%,21.0%,14.5%,Damian Lillard out → +5.3% Points
+2026-12-26,POR@WSH,POR,WSH,Deni Avdija,active,starter,15.9%,13.8%,20.5%,16.3%,20.9%,16.2%,24.8%,20.3%,season share
+2026-12-26,POR@WSH,POR,WSH,Toumani Camara,active,starter,13.1%,8.2%,5.1%,10.1%,12.2%,9.6%,6.2%,10.7%,Damian Lillard out → +6.0% Points
+2026-12-26,POR@WSH,POR,WSH,Scoot Henderson,active,rotation,10.9%,5.0%,11.7%,9.8%,10.4%,5.9%,8.6%,9.0%,Damian Lillard out → +4.6% Points; Damian Lillard out → +6.6% Assists
+2026-12-26,POR@WSH,POR,WSH,Jrue Holiday,active,rotation,9.1%,7.0%,15.4%,9.5%,11.9%,8.2%,18.6%,12.0%,season share
+2026-12-26,POR@WSH,POR,WSH,Donovan Clingan,active,starter,7.5%,19.8%,6.9%,10.5%,9.9%,23.2%,8.3%,12.9%,season share
+2026-12-26,POR@WSH,POR,WSH,Gary Trent Jr.,active,rotation,5.3%,1.6%,1.8%,4.2%,7.0%,1.8%,2.2%,5.1%,season share
+2026-12-26,POR@WSH,POR,WSH,Sidy Cissoko,active,rotation,5.1%,6.7%,6.0%,5.7%,6.7%,7.9%,7.2%,7.1%,season share
+2026-12-26,POR@WSH,POR,WSH,Robert Williams III,active,rotation,3.6%,12.0%,2.8%,5.6%,4.8%,14.1%,3.4%,6.9%,season share
+2026-12-26,POR@WSH,POR,WSH,Jayson Kent,active,starter,3.3%,3.9%,1.3%,3.3%,4.3%,4.5%,1.6%,4.0%,season share
+2026-12-26,POR@WSH,POR,WSH,Chris Youngblood,active,rotation,2.8%,2.1%,2.6%,2.7%,3.6%,2.5%,3.2%,3.3%,season share
+2026-12-26,POR@WSH,POR,WSH,Yang Hansen,active,rotation,2.1%,4.4%,3.3%,2.8%,2.8%,5.2%,4.0%,3.6%,season share
+2026-12-26,POR@WSH,POR,WSH,Micah Potter,active,rotation,2.0%,4.5%,2.1%,2.7%,2.7%,5.3%,2.5%,3.4%,season share
+2026-12-26,POR@WSH,POR,WSH,John Tonje,active,rotation,1.8%,2.0%,1.6%,1.8%,2.3%,2.4%,1.9%,2.3%,season share
+2026-12-26,POR@WSH,POR,WSH,Branden Carlson,active,rotation,1.5%,3.8%,1.5%,2.1%,1.9%,4.4%,1.8%,2.5%,season share
 2026-12-26,POR@WSH,WSH,POR,Anthony Davis,risk,starter,19.9%,23.1%,9.1%,19.4%,22.2%,26.0%,9.8%,21.5%,season share
-2026-12-26,POR@WSH,WSH,POR,Kyshawn George,active,starter,14.4%,9.9%,16.0%,13.6%,16.1%,11.1%,17.3%,15.1%,season share
+2026-12-26,POR@WSH,WSH,POR,Kyshawn George,risk,starter,14.4%,9.9%,16.0%,13.6%,16.1%,11.1%,17.3%,15.1%,season share
 2026-12-26,POR@WSH,WSH,POR,AJ Dybantsa,active,starter,14.4%,15.2%,12.2%,14.3%,16.1%,17.1%,13.2%,15.9%,season share
 2026-12-26,POR@WSH,WSH,POR,Trae Young,active,starter,14.2%,5.7%,33.8%,14.6%,15.9%,6.4%,36.5%,16.4%,season share
 2026-12-26,POR@WSH,WSH,POR,Alex Sarr,active,starter,8.6%,12.7%,6.1%,9.2%,9.6%,14.4%,6.6%,10.3%,season share
@@ -315,7 +316,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-26,TOR@ORL,ORL,TOR,Anthony Black,active,rotation,10.8%,9.9%,17.4%,11.5%,11.9%,11.1%,18.8%,12.7%,season share
 2026-12-26,TOR@ORL,ORL,TOR,Wendell Carter Jr.,active,starter,9.9%,17.4%,5.1%,11.0%,10.9%,19.5%,5.6%,12.2%,season share
 2026-12-26,TOR@ORL,ORL,TOR,Kevin Porter Jr.,active,rotation,8.8%,6.6%,8.6%,8.2%,9.7%,7.3%,9.2%,9.0%,season share
-2026-12-26,TOR@ORL,ORL,TOR,Nikola Vucevic,active,starter,8.1%,20.8%,10.0%,12.4%,4.7%,10.2%,5.4%,6.2%,Franz Wagner out → +5.0% Points; Goga Bitadze out → +6.3% Rebounds; Franz Wagner out → +9.1% Rebounds; Franz Wagner out → +6.3% Assists
+2026-12-26,TOR@ORL,ORL,TOR,Nikola Vucevic,active,starter,8.1%,20.8%,10.0%,12.4%,4.7%,10.2%,5.4%,6.2%,Franz Wagner out → +5.0% Points; Franz Wagner out → +9.1% Rebounds; Goga Bitadze out → +6.3% Rebounds; Franz Wagner out → +6.3% Assists
 2026-12-26,TOR@ORL,ORL,TOR,Jase Richardson,risk,rotation,3.7%,2.8%,6.2%,3.8%,4.0%,3.1%,6.7%,4.2%,season share
 2026-12-26,TOR@ORL,ORL,TOR,Jevon Carter,active,rotation,3.5%,2.2%,5.5%,3.5%,3.9%,2.5%,6.0%,3.8%,season share
 2026-12-26,TOR@ORL,ORL,TOR,Jamal Cain,active,rotation,3.1%,7.7%,0.9%,4.2%,3.4%,4.9%,0.9%,3.5%,Goga Bitadze out → +4.4% Rebounds
@@ -346,7 +347,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-27,ATL@SA,ATL,SA,Dorian Finney-Smith,active,rotation,0.8%,1.7%,0.8%,1.0%,0.7%,1.6%,0.8%,0.9%,season share
 2026-12-27,ATL@SA,SA,ATL,Victor Wembanyama,active,starter,25.8%,23.9%,8.2%,22.6%,28.3%,27.1%,10.6%,25.5%,season share
 2026-12-27,ATL@SA,SA,ATL,Dylan Harper,active,starter,14.9%,9.2%,20.8%,15.0%,16.3%,10.5%,17.8%,15.1%,Keldon Johnson out → +10.4% Assists
-2026-12-27,ATL@SA,SA,ATL,Stephon Castle,active,starter,13.9%,9.5%,35.3%,17.8%,15.3%,10.8%,25.3%,15.5%,De'Aaron Fox out → +13.8% Assists; Keldon Johnson out → +9.7% Assists
+2026-12-27,ATL@SA,SA,ATL,Stephon Castle,active,starter,13.9%,9.5%,35.3%,17.8%,15.3%,10.8%,25.3%,15.5%,Keldon Johnson out → +9.7% Assists; De'Aaron Fox out → +13.8% Assists
 2026-12-27,ATL@SA,SA,ATL,Devin Vassell,active,starter,9.8%,7.2%,8.3%,8.6%,10.8%,8.2%,10.6%,10.1%,season share
 2026-12-27,ATL@SA,SA,ATL,Julian Champagnie,active,starter,8.2%,11.3%,4.9%,8.5%,9.0%,10.4%,6.3%,9.0%,Keldon Johnson out → +2.9% Rebounds
 2026-12-27,ATL@SA,SA,ATL,Tobias Harris,active,rotation,7.8%,13.3%,5.9%,8.7%,8.6%,15.1%,7.5%,10.2%,season share
@@ -478,25 +479,24 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-27,MEM@LAL,MEM,LAL,Olivier-Maxence Prosper,active,rotation,3.9%,3.9%,1.4%,3.6%,4.1%,4.6%,1.7%,3.9%,season share
 2026-12-27,MEM@LAL,MEM,LAL,Jahmai Mashack,active,rotation,1.0%,3.3%,4.7%,1.9%,1.1%,3.9%,5.6%,2.4%,season share
 2026-12-27,MEM@LAL,MEM,LAL,Lawson Lovering,risk,rotation,0.9%,2.8%,1.1%,1.4%,1.0%,3.3%,1.3%,1.6%,season share
-2026-12-27,MIL@ORL,MIL,ORL,Ryan Rollins,active,starter,23.8%,11.1%,16.8%,16.6%,11.9%,9.9%,17.0%,12.1%,Jaime Jaquez Jr. out → +10.8% Points; Tyler Herro out → +10.5% Points; Nate Ament out → +4.2% Rebounds; Jaime Jaquez Jr. out → +4.8% Assists
-2026-12-27,MIL@ORL,MIL,ORL,Kel'el Ware,active,starter,20.3%,26.4%,6.9%,18.5%,10.6%,18.2%,5.0%,11.7%,Jaime Jaquez Jr. out → +8.1% Points; Tyler Herro out → +9.5% Points; Jaime Jaquez Jr. out → +8.3% Rebounds; Myles Turner out → +7.9% Rebounds; Jaime Jaquez Jr. out → +4.2% Assists
-2026-12-27,MIL@ORL,MIL,ORL,Gary Trent Jr.,active,rotation,11.4%,1.5%,4.3%,7.2%,7.0%,1.8%,2.2%,5.1%,Jaime Jaquez Jr. out → +8.6% Points; Jaime Jaquez Jr. out → +3.8% Assists
-2026-12-27,MIL@ORL,MIL,ORL,Kyle Kuzma,active,starter,9.4%,12.0%,13.9%,12.3%,11.8%,10.9%,10.2%,11.3%,Nate Ament out → +4.3% Rebounds; Tyler Herro out → +8.6% Assists
-2026-12-27,MIL@ORL,MIL,ORL,Brayden Burries,active,rotation,8.9%,10.7%,9.0%,9.5%,11.3%,13.1%,11.3%,11.7%,season share
-2026-12-27,MIL@ORL,MIL,ORL,AJ Green,active,starter,7.1%,9.5%,4.0%,7.4%,6.2%,4.1%,5.1%,5.6%,Myles Turner out → +3.2% Points; Jaime Jaquez Jr. out → +4.8% Rebounds; Myles Turner out → +4.0% Rebounds
-2026-12-27,MIL@ORL,MIL,ORL,Kasparas Jakucionis,active,rotation,5.7%,4.6%,9.5%,5.9%,7.2%,5.6%,11.9%,7.4%,season share
-2026-12-27,MIL@ORL,MIL,ORL,Ousmane Dieng,active,starter,4.3%,9.4%,26.4%,12.3%,5.4%,6.3%,11.7%,6.6%,Jaime Jaquez Jr. out → +6.0% Rebounds; Jaime Jaquez Jr. out → +13.1% Assists; Myles Turner out → +12.2% Assists
-2026-12-27,MIL@ORL,MIL,ORL,Pete Nance,active,rotation,4.1%,5.3%,4.6%,4.5%,5.1%,6.5%,5.8%,5.6%,season share
-2026-12-27,MIL@ORL,MIL,ORL,Cormac Ryan,active,rotation,3.4%,2.4%,1.5%,3.0%,4.3%,2.9%,1.9%,3.6%,season share
-2026-12-27,MIL@ORL,MIL,ORL,Jericho Sims,active,rotation,1.2%,4.9%,2.2%,2.0%,1.5%,6.0%,2.7%,2.7%,season share
-2026-12-27,MIL@ORL,MIL,ORL,Bogoljub Markovic,active,rotation,0.3%,2.2%,0.8%,0.8%,0.4%,2.6%,1.0%,1.1%,season share
+2026-12-27,MIL@ORL,MIL,ORL,Ryan Rollins,active,starter,26.9%,11.2%,17.6%,18.2%,11.9%,9.9%,17.0%,12.1%,Jaime Jaquez Jr. out → +10.8% Points; Tyler Herro out → +10.5% Points; Nate Ament out → +4.2% Rebounds; Jaime Jaquez Jr. out → +4.8% Assists
+2026-12-27,MIL@ORL,MIL,ORL,Kel'el Ware,active,starter,22.9%,26.8%,7.2%,19.9%,10.6%,18.2%,5.0%,11.7%,Jaime Jaquez Jr. out → +8.1% Points; Tyler Herro out → +9.5% Points; Jaime Jaquez Jr. out → +8.3% Rebounds; Myles Turner out → +7.9% Rebounds; Jaime Jaquez Jr. out → +4.2% Assists
+2026-12-27,MIL@ORL,MIL,ORL,Kyle Kuzma,active,starter,10.6%,12.2%,14.5%,13.1%,11.8%,10.9%,10.2%,11.3%,Nate Ament out → +4.3% Rebounds; Tyler Herro out → +8.6% Assists
+2026-12-27,MIL@ORL,MIL,ORL,Brayden Burries,active,rotation,10.1%,10.9%,9.4%,10.2%,11.3%,13.1%,11.3%,11.7%,season share
+2026-12-27,MIL@ORL,MIL,ORL,AJ Green,active,starter,8.1%,9.7%,4.2%,8.0%,6.2%,4.1%,5.1%,5.6%,Myles Turner out → +3.2% Points; Jaime Jaquez Jr. out → +4.8% Rebounds; Myles Turner out → +4.0% Rebounds
+2026-12-27,MIL@ORL,MIL,ORL,Kasparas Jakucionis,active,rotation,6.4%,4.7%,10.0%,6.4%,7.2%,5.6%,11.9%,7.4%,season share
+2026-12-27,MIL@ORL,MIL,ORL,Ousmane Dieng,active,starter,4.9%,9.5%,27.6%,13.1%,5.4%,6.3%,11.7%,6.6%,Jaime Jaquez Jr. out → +6.0% Rebounds; Jaime Jaquez Jr. out → +13.1% Assists; Myles Turner out → +12.2% Assists
+2026-12-27,MIL@ORL,MIL,ORL,Pete Nance,active,rotation,4.6%,5.4%,4.9%,4.8%,5.1%,6.5%,5.8%,5.6%,season share
+2026-12-27,MIL@ORL,MIL,ORL,Cormac Ryan,active,rotation,3.8%,2.4%,1.6%,3.2%,4.3%,2.9%,1.9%,3.6%,season share
+2026-12-27,MIL@ORL,MIL,ORL,Jericho Sims,active,rotation,1.4%,5.0%,2.3%,2.2%,1.5%,6.0%,2.7%,2.7%,season share
+2026-12-27,MIL@ORL,MIL,ORL,Bogoljub Markovic,active,rotation,0.4%,2.2%,0.8%,0.9%,0.4%,2.6%,1.0%,1.1%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Jalen Suggs,active,starter,20.7%,11.0%,25.9%,17.9%,12.2%,12.3%,19.0%,13.2%,Franz Wagner out → +12.4% Points; Franz Wagner out → +10.6% Assists
 2026-12-27,MIL@ORL,ORL,MIL,Desmond Bane,active,starter,16.2%,7.1%,11.0%,13.4%,17.9%,8.0%,11.9%,14.5%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Tristan da Silva,active,starter,11.8%,7.5%,5.5%,9.9%,13.0%,8.4%,5.9%,10.8%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Anthony Black,active,rotation,10.8%,9.9%,17.4%,11.5%,11.9%,11.1%,18.8%,12.7%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Wendell Carter Jr.,active,starter,9.9%,17.4%,5.1%,11.0%,10.9%,19.5%,5.6%,12.2%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Kevin Porter Jr.,active,rotation,8.8%,6.6%,8.6%,8.2%,9.7%,7.3%,9.2%,9.0%,season share
-2026-12-27,MIL@ORL,ORL,MIL,Nikola Vucevic,active,starter,8.1%,20.8%,10.0%,12.4%,4.7%,10.2%,5.4%,6.2%,Franz Wagner out → +5.0% Points; Goga Bitadze out → +6.3% Rebounds; Franz Wagner out → +9.1% Rebounds; Franz Wagner out → +6.3% Assists
+2026-12-27,MIL@ORL,ORL,MIL,Nikola Vucevic,active,starter,8.1%,20.8%,10.0%,12.4%,4.7%,10.2%,5.4%,6.2%,Franz Wagner out → +5.0% Points; Franz Wagner out → +9.1% Rebounds; Goga Bitadze out → +6.3% Rebounds; Franz Wagner out → +6.3% Assists
 2026-12-27,MIL@ORL,ORL,MIL,Jase Richardson,risk,rotation,3.7%,2.8%,6.2%,3.8%,4.0%,3.1%,6.7%,4.2%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Jevon Carter,active,rotation,3.5%,2.2%,5.5%,3.5%,3.9%,2.5%,6.0%,3.8%,season share
 2026-12-27,MIL@ORL,ORL,MIL,Jamal Cain,active,rotation,3.1%,7.7%,0.9%,4.2%,3.4%,4.9%,0.9%,3.5%,Goga Bitadze out → +4.4% Rebounds
@@ -569,7 +569,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-27,PHI@LAC,LAC,PHI,Zeke Nnaji,active,rotation,1.7%,1.1%,0.5%,1.4%,1.8%,1.2%,0.6%,1.5%,season share
 2026-12-27,PHI@LAC,PHI,LAC,Tyrese Maxey,active,starter,18.3%,8.4%,17.7%,16.6%,22.0%,8.2%,19.9%,18.4%,Joel Embiid out → +3.8% Rebounds
 2026-12-27,PHI@LAC,PHI,LAC,Jaylen Brown,active,starter,15.2%,9.8%,12.2%,13.9%,18.3%,13.4%,13.8%,16.6%,season share
-2026-12-27,PHI@LAC,PHI,LAC,LeBron James,risk,starter,13.7%,11.5%,22.7%,14.5%,16.5%,15.8%,25.6%,17.7%,season share
+2026-12-27,PHI@LAC,PHI,LAC,LeBron James,active,starter,13.7%,11.5%,22.7%,14.5%,16.5%,15.8%,25.6%,17.7%,season share
 2026-12-27,PHI@LAC,PHI,LAC,VJ Edgecombe,active,starter,9.7%,10.4%,15.8%,10.5%,11.7%,14.2%,17.8%,13.1%,season share
 2026-12-27,PHI@LAC,PHI,LAC,Anfernee Simons,active,rotation,7.1%,2.7%,3.9%,5.9%,8.5%,3.7%,4.4%,6.8%,season share
 2026-12-27,PHI@LAC,PHI,LAC,Dominick Barlow,active,rotation,6.4%,8.3%,1.9%,6.1%,7.7%,11.4%,2.1%,7.6%,season share
@@ -596,20 +596,21 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-27,POR@DET,DET,POR,Chaz Lanier,active,rotation,2.9%,1.1%,1.0%,2.3%,3.5%,1.3%,1.2%,2.7%,season share
 2026-12-27,POR@DET,DET,POR,Elijah Harkless,active,rotation,2.7%,2.7%,8.0%,3.3%,3.2%,3.2%,9.5%,4.2%,season share
 2026-12-27,POR@DET,DET,POR,Isaac Jones,active,rotation,0.8%,2.6%,0.6%,1.0%,0.9%,3.1%,0.7%,1.3%,season share
-2026-12-27,POR@DET,POR,DET,Ja Morant,risk,starter,16.9%,5.3%,17.6%,13.4%,16.6%,6.1%,21.0%,14.5%,Damian Lillard out → +5.3% Points
-2026-12-27,POR@DET,POR,DET,Deni Avdija,active,starter,16.8%,14.0%,20.9%,17.0%,20.9%,16.2%,24.8%,20.3%,season share
-2026-12-27,POR@DET,POR,DET,Toumani Camara,active,starter,13.9%,8.3%,5.2%,10.6%,12.2%,9.6%,6.2%,10.7%,Damian Lillard out → +6.0% Points
-2026-12-27,POR@DET,POR,DET,Scoot Henderson,active,rotation,11.5%,5.1%,12.0%,10.3%,10.4%,5.9%,8.6%,9.0%,Damian Lillard out → +4.6% Points; Damian Lillard out → +6.6% Assists
-2026-12-27,POR@DET,POR,DET,Jrue Holiday,active,rotation,9.6%,7.1%,15.7%,10.0%,11.9%,8.2%,18.6%,12.0%,season share
-2026-12-27,POR@DET,POR,DET,Donovan Clingan,active,starter,7.9%,20.1%,7.0%,10.9%,9.9%,23.2%,8.3%,12.9%,season share
-2026-12-27,POR@DET,POR,DET,Sidy Cissoko,active,rotation,5.4%,6.8%,6.1%,6.0%,6.7%,7.9%,7.2%,7.1%,season share
-2026-12-27,POR@DET,POR,DET,Robert Williams III,active,rotation,3.8%,12.2%,2.9%,5.9%,4.8%,14.1%,3.4%,6.9%,season share
-2026-12-27,POR@DET,POR,DET,Jayson Kent,active,starter,3.5%,3.9%,1.4%,3.4%,4.3%,4.5%,1.6%,4.0%,season share
-2026-12-27,POR@DET,POR,DET,Chris Youngblood,active,rotation,2.9%,2.1%,2.7%,2.8%,3.6%,2.5%,3.2%,3.3%,season share
-2026-12-27,POR@DET,POR,DET,Yang Hansen,active,rotation,2.2%,4.5%,3.4%,3.0%,2.8%,5.2%,4.0%,3.6%,season share
-2026-12-27,POR@DET,POR,DET,Micah Potter,active,rotation,2.1%,4.6%,2.1%,2.8%,2.7%,5.3%,2.5%,3.4%,season share
-2026-12-27,POR@DET,POR,DET,John Tonje,active,rotation,1.8%,2.1%,1.6%,1.9%,2.3%,2.4%,1.9%,2.3%,season share
-2026-12-27,POR@DET,POR,DET,Branden Carlson,active,rotation,1.6%,3.8%,1.5%,2.1%,1.9%,4.4%,1.8%,2.5%,season share
+2026-12-27,POR@DET,POR,DET,Ja Morant,risk,starter,16.0%,5.2%,17.3%,12.8%,16.6%,6.1%,21.0%,14.5%,Damian Lillard out → +5.3% Points
+2026-12-27,POR@DET,POR,DET,Deni Avdija,active,starter,15.9%,13.8%,20.5%,16.3%,20.9%,16.2%,24.8%,20.3%,season share
+2026-12-27,POR@DET,POR,DET,Toumani Camara,active,starter,13.1%,8.2%,5.1%,10.1%,12.2%,9.6%,6.2%,10.7%,Damian Lillard out → +6.0% Points
+2026-12-27,POR@DET,POR,DET,Scoot Henderson,active,rotation,10.9%,5.0%,11.7%,9.8%,10.4%,5.9%,8.6%,9.0%,Damian Lillard out → +4.6% Points; Damian Lillard out → +6.6% Assists
+2026-12-27,POR@DET,POR,DET,Jrue Holiday,active,rotation,9.1%,7.0%,15.4%,9.5%,11.9%,8.2%,18.6%,12.0%,season share
+2026-12-27,POR@DET,POR,DET,Donovan Clingan,active,starter,7.5%,19.8%,6.9%,10.5%,9.9%,23.2%,8.3%,12.9%,season share
+2026-12-27,POR@DET,POR,DET,Gary Trent Jr.,active,rotation,5.3%,1.6%,1.8%,4.2%,7.0%,1.8%,2.2%,5.1%,season share
+2026-12-27,POR@DET,POR,DET,Sidy Cissoko,active,rotation,5.1%,6.7%,6.0%,5.7%,6.7%,7.9%,7.2%,7.1%,season share
+2026-12-27,POR@DET,POR,DET,Robert Williams III,active,rotation,3.6%,12.0%,2.8%,5.6%,4.8%,14.1%,3.4%,6.9%,season share
+2026-12-27,POR@DET,POR,DET,Jayson Kent,active,starter,3.3%,3.9%,1.3%,3.3%,4.3%,4.5%,1.6%,4.0%,season share
+2026-12-27,POR@DET,POR,DET,Chris Youngblood,active,rotation,2.8%,2.1%,2.6%,2.7%,3.6%,2.5%,3.2%,3.3%,season share
+2026-12-27,POR@DET,POR,DET,Yang Hansen,active,rotation,2.1%,4.4%,3.3%,2.8%,2.8%,5.2%,4.0%,3.6%,season share
+2026-12-27,POR@DET,POR,DET,Micah Potter,active,rotation,2.0%,4.5%,2.1%,2.7%,2.7%,5.3%,2.5%,3.4%,season share
+2026-12-27,POR@DET,POR,DET,John Tonje,active,rotation,1.8%,2.0%,1.6%,1.8%,2.3%,2.4%,1.9%,2.3%,season share
+2026-12-27,POR@DET,POR,DET,Branden Carlson,active,rotation,1.5%,3.8%,1.5%,2.1%,1.9%,4.4%,1.8%,2.5%,season share
 2026-12-27,UTAH@SAC,SAC,UTAH,Darius Acuff Jr.,active,starter,20.8%,7.6%,27.1%,18.4%,23.0%,8.5%,30.6%,20.5%,season share
 2026-12-27,UTAH@SAC,SAC,UTAH,Zach LaVine,active,starter,16.6%,7.7%,8.8%,13.7%,18.3%,8.7%,10.0%,14.9%,season share
 2026-12-27,UTAH@SAC,SAC,UTAH,De'Andre Hunter,active,starter,12.5%,9.7%,7.3%,11.2%,13.8%,10.9%,8.3%,12.3%,season share
@@ -652,7 +653,7 @@ Date,Game,Team,Opponent,Player,Avail,Role,PTS share,REB share,AST share,PRA shar
 2026-12-27,WSH@CLE,CLE,WSH,Tristan Enaruna,active,rotation,1.6%,2.7%,1.5%,1.8%,1.9%,3.6%,1.8%,2.3%,season share
 2026-12-27,WSH@CLE,CLE,WSH,Khalifa Diop,active,rotation,0.4%,0.8%,0.0%,0.5%,0.5%,1.1%,0.0%,0.6%,season share
 2026-12-27,WSH@CLE,WSH,CLE,Anthony Davis,risk,starter,19.9%,23.1%,9.1%,19.4%,22.2%,26.0%,9.8%,21.5%,season share
-2026-12-27,WSH@CLE,WSH,CLE,Kyshawn George,active,starter,14.4%,9.9%,16.0%,13.6%,16.1%,11.1%,17.3%,15.1%,season share
+2026-12-27,WSH@CLE,WSH,CLE,Kyshawn George,risk,starter,14.4%,9.9%,16.0%,13.6%,16.1%,11.1%,17.3%,15.1%,season share
 2026-12-27,WSH@CLE,WSH,CLE,AJ Dybantsa,active,starter,14.4%,15.2%,12.2%,14.3%,16.1%,17.1%,13.2%,15.9%,season share
 2026-12-27,WSH@CLE,WSH,CLE,Trae Young,active,starter,14.2%,5.7%,33.8%,14.6%,15.9%,6.4%,36.5%,16.4%,season share
 2026-12-27,WSH@CLE,WSH,CLE,Alex Sarr,active,starter,8.6%,12.7%,6.1%,9.2%,9.6%,14.4%,6.6%,10.3%,season share
