@@ -35,6 +35,7 @@ const state = {
   heroFolds: {},
   mapOpen: {},
   researchOpen: {},
+  chatgpt: null,
 };
 
 const CHART_CODES = new Set(["pts", "reb", "ast", "fg3m", "fg3a", "pra", "stl", "blk", "dd", "first", "min"]);
@@ -151,17 +152,19 @@ async function checkPublish(force) {
 }
 
 async function adoptPublish(manifest) {
-  const [logs, season, record, shares] = await Promise.all([
+  const [logs, season, record, shares, chatgpt] = await Promise.all([
     fetchJson("data/logs.json", true),
     fetchJson("data/season.json", true),
     fetchJson("data/anchor.json", true).catch(() => null),
     state.shares ? fetchJson("data/shares.json", true).catch(() => state.shares) : null,
+    fetchJson("data/chatgpt_findings.json", true).catch(() => state.chatgpt),
   ]);
   state.manifest = manifest;
   state.logs = logs;
   state.season = season;
   state.record = record;
   state.shares = shares;
+  state.chatgpt = chatgpt;
   state.lookups = null;
   state.playerIndex = null;
   state.liveDays = {};
@@ -361,12 +364,15 @@ async function showBoard() {
   const date = state.date;
   const logsPromise = state.logs ? Promise.resolve(state.logs) : fetchJson("data/logs.json");
   const recordPromise = state.record ? Promise.resolve(state.record) : fetchJson("data/anchor.json").catch(() => null);
+  const findingsPromise = state.chatgpt ? Promise.resolve(state.chatgpt) : fetchJson("data/chatgpt_findings.json").catch(() => null);
   const loaded = state.liveDays[date] || await fetchJson(`data/days/${date}.json`);
   const logs = await logsPromise;
   const record = await recordPromise;
+  const findings = await findingsPromise;
   if (state.date !== date || state.view !== "board") return;
   state.logs = logs;
   state.record = record;
+  state.chatgpt = findings;
   if (!state.liveDays[date]) state.liveDays[date] = loaded;
   state.day = state.liveDays[date];
   paintBoard();
@@ -387,8 +393,10 @@ function captureBoardChrome() {
   document.querySelectorAll("details[data-research]").forEach((node) => {
     state.researchOpen[node.dataset.research] = node.open;
   });
-  const gates = document.querySelector("details.card-block");
+  const gates = document.querySelector("details.card-block:not(.chatgpt-block)");
   if (gates) state.heroFolds.gates = gates.open;
+  const chatgpt = document.querySelector("details[data-fold='chatgpt']");
+  if (chatgpt) state.heroFolds.chatgpt = chatgpt.open;
   return y;
 }
 
@@ -406,8 +414,10 @@ function restoreBoardChrome(y) {
   document.querySelectorAll("details[data-research]").forEach((node) => {
     node.open = Boolean(state.researchOpen[node.dataset.research]);
   });
-  const gates = document.querySelector("details.card-block");
+  const gates = document.querySelector("details.card-block:not(.chatgpt-block)");
   if (gates && state.heroFolds.gates != null) gates.open = state.heroFolds.gates;
+  const chatgpt = document.querySelector("details[data-fold='chatgpt']");
+  if (chatgpt) chatgpt.open = Boolean(state.heroFolds.chatgpt);
   window.scrollTo(0, y);
 }
 
@@ -443,6 +453,7 @@ function paintBoard() {
   const topBits = [];
   if (state.day && (state.day.anchor || state.day.challenge)) topBits.push(anchorHero(state.day, state.record));
   if (state.day && state.day.card) topBits.push(clearGatesPanel(state.day.card));
+  if (state.chatgpt) topBits.push(chatgptPanel(state.chatgpt));
   if (topBits.length) app.append(heroShell(topBits));
   const gamesTitle = document.createElement("div");
   gamesTitle.className = "section-title";
@@ -1791,6 +1802,67 @@ function starReason(row, prop) {
   const why = prop.why;
   if (!why || !why.length) return "";
   return Array.isArray(why) ? why.join(" ") : String(why);
+}
+
+function chatgptPanel(store) {
+  const section = document.createElement("details");
+  section.className = "panel card-block chatgpt-block";
+  section.dataset.fold = "chatgpt";
+  section.open = Boolean(state.heroFolds.chatgpt);
+  const days = (store && store.days) || [];
+  const latest = days[0];
+  const summary = document.createElement("summary");
+  const version = latest && latest.model_version ? ` · model ${latest.model_version}` : "";
+  summary.textContent = latest
+    ? `ChatGPT findings · ${latest.date}${version} · notes only`
+    : "ChatGPT findings · notes only";
+  section.append(summary);
+  const note = document.createElement("p");
+  note.className = "card-note";
+  note.textContent = "Daily notes from the Parlay Loss thread. They sit beside the card. A finding changes a score or gate after the Report split-half test adopts it.";
+  section.append(note);
+  if (!latest) {
+    const empty = document.createElement("p");
+    empty.className = "card-note";
+    empty.textContent = "No ChatGPT findings have landed yet.";
+    section.append(empty);
+    return section;
+  }
+  if (latest.summary) {
+    const lead = document.createElement("p");
+    lead.className = "card-note";
+    lead.textContent = latest.summary;
+    section.append(lead);
+  }
+  const list = document.createElement("div");
+  list.className = "chatgpt-findings";
+  (latest.findings || []).forEach((item) => {
+    const row = document.createElement("article");
+    row.className = "chatgpt-finding";
+    const title = document.createElement("strong");
+    title.textContent = item.feature ? `${item.feature} · ${item.title}` : item.title;
+    const detail = document.createElement("p");
+    detail.textContent = item.detail || "";
+    const status = document.createElement("span");
+    status.className = "chatgpt-status";
+    status.textContent = item.status || "proposed";
+    row.append(title, status, detail);
+    list.append(row);
+  });
+  section.append(list);
+  if ((latest.results || []).length) {
+    const results = document.createElement("p");
+    results.className = "card-note";
+    results.textContent = `Graded ChatGPT forecasts: ${latest.results.map((item) => `${item.name} ${item.market} ${item.threshold} → ${item.actual} ${item.hit ? "hit" : "miss"}`).join(" · ")}`;
+    section.append(results);
+  }
+  if ((latest.forecasts || []).length) {
+    const forecasts = document.createElement("p");
+    forecasts.className = "card-note";
+    forecasts.textContent = `Open ChatGPT research forecasts: ${latest.forecasts.map((item) => `${item.name} ${item.market} ${item.threshold}`).join(" · ")}`;
+    section.append(forecasts);
+  }
+  return section;
 }
 
 function clearGatesPanel(card) {

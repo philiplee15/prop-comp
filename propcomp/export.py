@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from html import escape
 from zoneinfo import ZoneInfo
 
-from propcomp import anchor, challenge, postmortem, wire
+from propcomp import anchor, challenge, chatgpt_loop, postmortem, wire
 from propcomp.db import DOCS
 from propcomp.grade import CORE_MARKETS, parse_line
 from propcomp.signals import earlier_history, points_pause, project_call, qualifying_stars, ramp_text, slate_card
@@ -77,10 +77,12 @@ def build(conn) -> None:
     )
     anchor_record["generated_at"] = generated
     write_json(DOCS / "data" / "anchor.json", anchor_record)
-    write_json(
-        DOCS / "data" / "postmortem.json",
-        postmortem.build(anchor_days, anchor_record, games, stats_by_game, teams, players),
-    )
+    postmortem_payload = postmortem.build(anchor_days, anchor_record, games, stats_by_game, teams, players)
+    write_json(DOCS / "data" / "postmortem.json", postmortem_payload)
+    findings, brief = chatgpt_loop.refresh(postmortem_payload, generated)
+    write_json(DOCS / "data" / "chatgpt_findings.json", findings)
+    write_json(DOCS / "data" / "chatgpt_brief.json", brief)
+    print(f"ChatGPT loop: {findings.get('ingest', {}).get('detail')}")
     games_by_id = {game["id"]: game for game in games}
     challenge_days = challenge.build(
         games, props_by_game, stats_by_game, teams, players, avail_by_game,

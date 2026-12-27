@@ -243,6 +243,33 @@ function safeSection(data) {
   return wrap;
 }
 
+function chatgptSection(store) {
+  const wrap = section(
+    "ChatGPT daily findings",
+    "Notes from the Parlay Loss thread. A finding changes a Prop Comp score or gate after the split-half test adopts it."
+  );
+  const days = (store && store.days) || [];
+  if (!days.length) {
+    wrap.append(el("p", "rp-note", "No ChatGPT findings have landed yet."));
+    return wrap;
+  }
+  const list = el("div", "rp-lessons");
+  days.forEach((day) => {
+    const card = el("article", "rp-lesson");
+    card.append(el("p", "rp-date", `${prettyDate(day.date)}${day.model_version ? ` · model ${day.model_version}` : ""} · notes only`));
+    card.append(el("h3", "", day.summary || "Daily audit"));
+    (day.findings || []).forEach((item) => {
+      const block = el("div", "rp-kv");
+      block.append(el("small", "", `${item.status || "proposed"}${item.feature ? ` · ${item.feature}` : ""}`));
+      block.append(el("p", "", item.detail ? `${item.title}. ${item.detail}` : item.title));
+      card.append(block);
+    });
+    list.append(card);
+  });
+  wrap.append(list);
+  return wrap;
+}
+
 function render(data) {
   const root = document.getElementById("report");
   root.textContent = "";
@@ -265,6 +292,8 @@ function render(data) {
   if (data.nights.length) last.append(nightCard(data.nights[0], true));
   root.append(last);
 
+  root.append(chatgptSection(data.chatgpt));
+
   const lessons = section("What we got wrong and what changed", "Newest first. Each entry says what went wrong, why, what was added, and the backtest evidence.");
   const ordered = [...data.lessons].sort((a, b) => (a.date < b.date ? 1 : -1));
   const lessonList = el("div", "rp-lessons");
@@ -281,12 +310,17 @@ function render(data) {
   root.append(history);
 }
 
-fetch(`data/postmortem.json?t=${Date.now()}`)
-  .then((response) => {
+Promise.all([
+  fetch(`data/postmortem.json?t=${Date.now()}`).then((response) => {
     if (!response.ok) throw new Error(response.status);
     return response.json();
+  }),
+  fetch(`data/chatgpt_findings.json?t=${Date.now()}`).then((response) => (response.ok ? response.json() : null)).catch(() => null),
+])
+  .then(([data, chatgpt]) => {
+    data.chatgpt = chatgpt;
+    render(data);
   })
-  .then(render)
   .catch((error) => {
     document.getElementById("report").textContent = `Could not load the report (${error.message}).`;
   });

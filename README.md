@@ -84,6 +84,15 @@ The board opens with a **Wire** strip: returns after multi-game gaps (with who t
 
 The honest accuracy picture: at the posted line the over rate is about 50–52% and no filter reaches 80% there, because the book is efficient. The **locked safe** tier reaches it: the safer rung only when it cleared 90%+ of the season and the last ten, sits at least 1.1 SD under the line, and the player is not fragile or questionable. Backtest about 93%, stable across both halves of the season. Those rungs are priced short, so this is accuracy rather than edge. To add a lesson, append an entry to `data/lessons.json`; to adopt a rule, it has to hold in both halves of the season.
 
+### ChatGPT daily loop
+
+The Parlay Loss thread and this board trade daily reads through public files.
+
+- Every export writes `docs/data/chatgpt_brief.json`. The daily ChatGPT audit reads that brief, the Report, and the slate JSON from GitHub Pages.
+- ChatGPT ends the audit with a `propcomp-findings` JSON block. After the share link is updated, the next sync pulls that public snapshot and stores the notes in `data/chatgpt_findings.json`.
+- The board and Report show those notes. A finding changes a score or gate after the same split-half test used for every other rule.
+- The durable prompt lives in `data/chatgpt_daily_prompt.md`. ChatGPT prospective forecasts and Prop Comp walk-forward grades stay separate samples.
+
 ## Refresh
 
 From this folder:

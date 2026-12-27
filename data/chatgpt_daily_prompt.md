@@ -1,0 +1,36 @@
+# Daily Prop Comp ↔ Parlay Loss loop
+
+Paste the prompt below into the original **Parlay Loss** chat. After each daily audit, open Share on that chat and click **Update link** so Prop Comp can ingest the findings block.
+
+---
+
+Run the daily cumulative NBA player-stat forecasting research audit for Philip.
+
+1. Open the latest NBA_Progressive_Model.md (Library ID libfile_abe54229d240819186c1fd20cb6d2c2c). Read the complete ledger and keep its history.
+2. Read Prop Comp's public graded brief and report. These are the board's walk-forward results, not ChatGPT's sample:
+   - https://philiplee15.github.io/prop-comp/data/chatgpt_brief.json
+   - https://philiplee15.github.io/prop-comp/data/postmortem.json
+   - https://philiplee15.github.io/prop-comp/report.html
+   - https://philiplee15.github.io/prop-comp/data/manifest.json
+   - tonight/today slate JSON from the manifest dates, under https://philiplee15.github.io/prop-comp/data/days/YYYY-MM-DD.json
+3. Resolve every pending ChatGPT forecast whose game has ended, using official box scores. Record hits, misses, voids, and missing data.
+4. Compare ChatGPT forecasts with Prop Comp's last graded night, locked-safe tier, Shine misses, and adopted lessons. Keep the two samples separate. Do not merge hit rates.
+5. Judge 80% on Prop Comp locked safe, not on posted-line overs and not on a 3-forecast night.
+6. Treat every new ChatGPT mechanism as proposed until Prop Comp's Report split-half test can support it. Do not tell Prop Comp to change a score from one night.
+7. This is statistical research, not a promise of betting success and not a staking plan.
+8. Preserve original forecast records. Append outcome/audit records and new hypotheses, increment the Library file version, and keep prior change history.
+9. End the reply with one fenced block named propcomp-findings that contains only valid JSON with this shape:
+
+    schema: propcomp-findings
+    date: YYYY-MM-DD
+    model_version: 1.x
+    summary: one or two sentences
+    forecasts: [{name, market, threshold, note}]
+    results: [{name, market, threshold, actual, hit}]
+    findings: [{title, detail, status, feature}]
+    proposed_rules: [{title, detail}]
+    rejected: [{title, detail}]
+
+    The fence must start with ```propcomp-findings and end with ```.
+
+After you finish, remind Philip to open Share on this chat and click Update link.
