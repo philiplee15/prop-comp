@@ -117,7 +117,7 @@ def _note(entry) -> dict | None:
     if status not in {"proposed", "observed", "rejected", "validated"}:
         status = "proposed"
     # ChatGPT cannot mark a Prop Comp rule validated. That stays with the Report.
-    if status == "validated":
+    if status not in {"proposed", "observed", "rejected"}:
         status = "proposed"
     return {
         "title": title,
@@ -166,7 +166,8 @@ def _result(entry) -> dict | None:
 
 def extract_blocks(text: str) -> list[dict]:
     found = []
-    for match in FENCE.finditer(text or ""):
+    blob = text or ""
+    for match in FENCE.finditer(blob):
         try:
             payload = json.loads(match.group(1))
         except ValueError:
@@ -175,6 +176,27 @@ def extract_blocks(text: str) -> list[dict]:
             payload.get("schema") == SCHEMA or payload.get("date")
         ):
             found.append(payload)
+    if found:
+        return found
+    decoder = json.JSONDecoder()
+    needle = '"schema"'
+    start = 0
+    while True:
+        idx = blob.find(needle, start)
+        if idx < 0:
+            break
+        brace = blob.rfind("{", 0, idx)
+        if brace < 0:
+            start = idx + len(needle)
+            continue
+        try:
+            payload, end = decoder.raw_decode(blob[brace:])
+        except ValueError:
+            start = idx + len(needle)
+            continue
+        if isinstance(payload, dict) and payload.get("schema") == SCHEMA:
+            found.append(payload)
+        start = brace + max(end, 1)
     return found
 
 
@@ -312,6 +334,9 @@ def build_brief(postmortem: dict, findings: dict, generated: str) -> dict:
             "today": f"{SITE}/data/days/{(generated or '')[:10]}.json" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", (generated or "")[:10]) else f"{SITE}/data/manifest.json",
             "last_graded": f"{SITE}/data/days/{last['date']}.json" if last.get("date") else f"{SITE}/data/manifest.json",
             "manifest": f"{SITE}/data/manifest.json",
+            "raw_brief": "https://raw.githubusercontent.com/philiplee15/prop-comp/main/docs/data/chatgpt_brief.json",
+            "raw_findings": "https://raw.githubusercontent.com/philiplee15/prop-comp/main/docs/data/chatgpt_findings.json",
+            "raw_postmortem": "https://raw.githubusercontent.com/philiplee15/prop-comp/main/docs/data/postmortem.json",
         },
         "rules": {
             "notes_only": "ChatGPT findings are research notes. They change Prop Comp scores or gates after the Report split-half test adopts them.",
@@ -319,6 +344,12 @@ def build_brief(postmortem: dict, findings: dict, generated: str) -> dict:
             "eighty_percent": "Judge 80% on Prop Comp locked safe, not on posted-line overs or a 3-forecast night.",
         },
         "tiers": postmortem.get("tiers") or {},
+        "split_half": {
+            "locked_first": (postmortem.get("tiers") or {}).get("locked_first"),
+            "locked_second": (postmortem.get("tiers") or {}).get("locked_second"),
+            "line_first": (postmortem.get("tiers") or {}).get("line_base", {}).get("first") if isinstance((postmortem.get("tiers") or {}).get("line_base"), dict) else None,
+            "line_second": (postmortem.get("tiers") or {}).get("line_base", {}).get("second") if isinstance((postmortem.get("tiers") or {}).get("line_base"), dict) else None,
+        },
         "last_graded_night": {
             "date": last.get("date"),
             "shine": picks,
@@ -361,6 +392,8 @@ def _self_test() -> None:
     """
     blocks = extract_blocks(sample)
     assert len(blocks) == 1, blocks
+    bare = extract_blocks('notes {"schema":"propcomp-findings","date":"2026-12-27","summary":"bare"} end')
+    assert len(bare) == 1 and bare[0]["date"] == "2026-12-27"
     day = normalize_day(blocks[0])
     assert day["date"] == "2026-12-26"
     assert day["findings"][0]["status"] == "proposed"
@@ -373,6 +406,7 @@ def _self_test() -> None:
     today_brief = build_brief({"tiers": {}, "nights": [{"date": "2026-12-25"}], "lessons": []}, store, "2026-12-26T22:00:00-05:00")
     assert today_brief["read"]["today"].endswith("/data/days/2026-12-26.json")
     assert today_brief["read"]["last_graded"].endswith("/data/days/2026-12-25.json")
+    assert today_brief["split_half"]["locked_first"] is None
     print("chatgpt_loop self-test ok")
 
 

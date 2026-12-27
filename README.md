@@ -88,8 +88,9 @@ The honest accuracy picture: at the posted line the over rate is about 50–52% 
 
 The Parlay Loss thread and this board trade daily reads through public files.
 
-- Every export writes `docs/data/chatgpt_brief.json`. The daily ChatGPT audit reads that brief, the Report, and the slate JSON from GitHub Pages.
+- Every export writes `docs/data/chatgpt_brief.json`. The daily ChatGPT audit reads that brief, the Report, and the slate JSON from GitHub Pages, with the matching raw GitHub files as the fallback.
 - ChatGPT ends the audit with a `propcomp-findings` JSON block. After the share link is updated, the next sync pulls that public snapshot and stores the notes in `data/chatgpt_findings.json`.
+- When a ChatGPT audit cannot open GitHub, attach `docs/data/chatgpt_brief.json` to that day's audit. The brief already includes locked-safe split-half rates.
 - The board and Report show those notes. A finding changes a score or gate after the same split-half test used for every other rule.
 - The durable prompt lives in `data/chatgpt_daily_prompt.md`. ChatGPT prospective forecasts and Prop Comp walk-forward grades stay separate samples.
 
