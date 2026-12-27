@@ -20,6 +20,8 @@ from collections import defaultdict
 from datetime import date as _date
 from itertools import combinations
 
+from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
+
 # --- Tunable gates (approve / revise these) ---------------------------------
 ALGO = {
     "name": "Challenge Double",
@@ -138,6 +140,11 @@ ALGO = {
             "id": "synergy",
             "title": "Teammate synergy / vacancy",
             "rule": "Assist hubs get a boost when their highest-correlated scoring teammate is active (Green↔Curry). Usage cores get the existing absence absorb when that teammate sits (Embiid without Brown).",
+        },
+        {
+            "id": "ramp",
+            "title": "Graduated absence ramp",
+            "rule": "If a teammate has been out an extended stretch and a remaining player steps up over 1–3 games in minutes plus any counting stat (including 3PA/3PM), flag the early window before the book fully catches up. Cores can take a score bump; the card still lists secondary ramps.",
         },
         {
             "id": "kalshi",
@@ -969,6 +976,7 @@ def _score(
     min_streak: int = 0,
     road: dict | None = None,
     synergy: dict | None = None,
+    ramp: dict | None = None,
 ) -> float:
     early = (shape["robust_f80"] or shape["f80"] or 0) - line
     # Season dominates. Last-N is a light nudge only.
@@ -1026,6 +1034,9 @@ def _score(
         score += road.get("boost") or 0.0
     if synergy:
         score += synergy.get("boost") or 0.0
+    if ramp:
+        # Early 1–2 game windows are the unpriced edge; a 3rd game may already be in the line.
+        score += 0.85 if ramp.get("early") else 0.35
     return round(score, 3)
 
 
@@ -1291,6 +1302,14 @@ def _game_challenge(
         f"and require role #1 on any dog/toss. Rust gate: {LAYOFF_DAYS:g}+ day layoff needs "
         f"{LAYOFF_RETURN_GAMES} games back."
     )
+    ramps_by_team = {}
+    for team_id in (game["home_id"], game["away_id"]):
+        flags = detect_team_ramps(
+            hist, players, team_id, missing_by_team.get(team_id, []), slate, None,
+        )
+        ramps_by_team[team_id] = flags
+        for flag in flags[:4]:
+            notes.append(ramp_summary(flag))
 
     # Opponent profiles for each side.
     opp_home = _opp_profile(games, stats_by_game, game["home_id"], slate)
@@ -1376,17 +1395,22 @@ def _game_challenge(
         early = (shape["robust_f80"] or shape["f80"] or 0) - line
         facing = opp_home if team_id == game["away_id"] else opp_away
         absence = _absence_matrix(hist, team_id, pid, code, missing_by_team.get(team_id, []), slate)
+        ramp = ramp_for_player(ramps_by_team.get(team_id) or [], pid)
         total_env = env_by_team.get(team_id) or {"n": 0, "over_rate": None}
         score = None
         if not why:
             score = _score(
                 shape, line, code, is_fav, minutes, min_sd, low_total,
                 role, absence, facing, total_env, league_allowed, h2h, periph,
-                matchup, min_streak, road, synergy,
+                matchup, min_streak, road, synergy, ramp,
             )
         bits = _bits(
             shape, line, code, is_fav, early, low_total, role, absence, facing, total_env,
-            h2h, periph, matchup, min_streak, road, synergy,
+            h2h, periph, matchup, min_streak, road, synergy, ramp,
+        )
+        why_safe = _why_safe(
+            shape, line, code, is_fav, early, role, absence, facing, h2h, matchup,
+            min_streak, ramp, minutes, fav_by,
         )
         if use_kalshi and prop.get("kalshi_cents") is not None:
             bits.insert(0, f"Kalshi · {prop['kalshi_cents']}¢")
@@ -1435,6 +1459,8 @@ def _game_challenge(
             "min_streak": min_streak,
             "road": road if road.get("n") else None,
             "synergy": synergy if synergy.get("partner") else None,
+            "ramp": ramp,
+            "why_safe": why_safe,
             "opp_allowed": facing.get("allowed"),
             "n": shape["n"],
             "min": round(minutes, 1),
@@ -1471,7 +1497,7 @@ def _game_challenge(
                 "line", "mark", "price", "dec", "venue", "kalshi", "score",
                 "clear", "clear5", "robust_clear", "cushion", "f80", "early",
                 "bits", "l5", "role", "matchup", "min_streak", "source",
-                "act", "hit",
+                "act", "hit", "why_safe", "ramp",
             )
             if key in leg
         }
@@ -1498,6 +1524,7 @@ def _game_challenge(
 def _bits(
     shape, line, code, is_fav, early, low_total, role, absence, facing, total_env,
     h2h=None, periph=None, matchup=None, min_streak=0, road=None, synergy=None,
+    ramp=None,
 ) -> list[str]:
     bits = [
         f"season {shape['clear']:.0%} · robust {shape['robust_clear']:.0%} · L5 {shape['clear5']:.0%} (soft)",
@@ -1528,6 +1555,8 @@ def _bits(
     if absence.get("boost"):
         names = ", ".join(f"{h['out']} +{h['delta']}" for h in absence.get("hits", [])[:2])
         bits.append(f"absence absorb {names}")
+    if ramp:
+        bits.append(ramp.get("label") or "absence ramp")
     if facing.get("weak"):
         bits.append(f"soft opp D ({facing['allowed']} allowed)")
     if total_env.get("over_rate") is not None and total_env["over_rate"] >= 0.67:
@@ -1537,6 +1566,47 @@ def _bits(
     if shape.get("outlier_n"):
         bits.append(f"trimmed {shape['outlier_n']} outlier night(s)")
     return bits
+
+
+def _why_safe(
+    shape, line, code, is_fav, early, role, absence, facing, h2h, matchup,
+    min_streak, ramp, minutes, fav_by,
+) -> str:
+    """Plain-language reason this floor is on the safe ticket."""
+    bits = [
+        f"Cleared {line:g}+ in {shape['clear']:.0%} of season games "
+        f"(robust {shape['robust_clear']:.0%}), with the 20th-percentile floor at {shape['f80']} "
+        f"and median cushion {shape['cushion']}.",
+        f"Last five is a soft check only ({shape['clear5']:.0%} clear); the thesis is the season floor.",
+    ]
+    if role:
+        bits.append(f"He is a season top-{role} producer in this market, not a one-night heater.")
+    if minutes:
+        bits.append(f"Season minutes sit at {minutes:.1f}, so the volume is role-locked rather than a cameo.")
+    if min_streak >= MINUTE_STREAK_NEED:
+        bits.append(f"He has already stacked {min_streak} straight {MINUTE_STREAK_FLOOR:g}+ minute games.")
+    if is_fav:
+        bits.append("He is on the favorite, which protects fourth-quarter minutes better than a dog script.")
+    elif fav_by is not None:
+        bits.append(f"Spread is {fav_by:+.1f}; the dog filter already required this floor to survive that script.")
+    if early is not None and early >= 1:
+        bits.append(f"The early-clear gap is {early:+.0f} versus the milestone, so a normal first half already does work.")
+    if h2h and h2h.get("n"):
+        bits.append(f"Head-to-head he has {h2h.get('last')} against this opponent across {h2h['n']} meeting(s).")
+    if matchup and matchup.get("soft"):
+        bits.append(f"The opponent is a soft positional allowance ({matchup.get('label')}).")
+    if absence.get("boost"):
+        names = ", ".join(hit["out"] for hit in absence.get("hits") or [])
+        bits.append(f"Established absorb with {names} out, not a fringe usage lottery.")
+    if ramp:
+        bits.append(ramp_summary(ramp) + " That step-up is still early enough that the posted floor can lag the new role.")
+    if facing.get("weak"):
+        bits.append(f"Opponent defense is allowing {facing.get('allowed')} points, a volume-friendly environment.")
+    bits.append(
+        "The remaining risk is a cold shooting night, a freak injury exit, or an unpredicted blowout — "
+        "the stacked season, minutes, matchup, and vacancy checks are what make the floor redundant."
+    )
+    return " ".join(bits)
 
 
 def _ticket(candidates: list[dict]) -> dict | None:
@@ -1622,6 +1692,8 @@ def _ticket(candidates: list[dict]) -> dict | None:
                         "f80": leg["f80"],
                         "early": leg["early"],
                         "bits": leg["bits"],
+                        "why_safe": leg.get("why_safe"),
+                        "ramp": leg.get("ramp"),
                         "l5": leg["l5"],
                         "role": leg.get("role"),
                         "act": leg.get("act"),
@@ -1742,6 +1814,12 @@ def enrich_with_shine(
                 ([f"Kalshi · {kalshi_meta['cents']}¢"] if kalshi_meta else [])
                 + [f"Shine safer · setup {(leg.get('setup') or {}).get('score')}", f"season clear {clear:.0%}"]
             ),
+            "why_safe": (
+                f"Shine safer rung {mark_line:g}+ cleared {clear:.0%} of his season. "
+                f"Same market as the main line, one step down, with setup {(leg.get('setup') or {}).get('score')}. "
+                "Safe here means the lower rung still has season support, not that a miss is impossible."
+            ),
+            "ramp": leg.get("ramp"),
             "l5": (leg.get("vals") or [])[-5:],
             "role": None,
             "source": "shine",

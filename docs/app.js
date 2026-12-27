@@ -31,6 +31,10 @@ const state = {
   mapCode: "pts",
   anchorAll: {},
   boardShut: {},
+  heroOpen: true,
+  heroFolds: {},
+  mapOpen: {},
+  researchOpen: {},
 };
 
 const CHART_CODES = new Set(["pts", "reb", "ast", "fg3m", "fg3a", "pra", "stl", "blk", "dd", "first", "min"]);
@@ -368,7 +372,47 @@ async function showBoard() {
   paintBoard();
 }
 
+function captureBoardChrome() {
+  const y = window.scrollY;
+  const shell = document.querySelector("details.hero-shell");
+  if (shell) {
+    state.heroOpen = shell.open;
+    shell.querySelectorAll("details[data-fold]").forEach((node) => {
+      state.heroFolds[node.dataset.fold] = node.open;
+    });
+  }
+  document.querySelectorAll("details[data-map]").forEach((node) => {
+    state.mapOpen[node.dataset.map] = node.open;
+  });
+  document.querySelectorAll("details[data-research]").forEach((node) => {
+    state.researchOpen[node.dataset.research] = node.open;
+  });
+  const gates = document.querySelector("details.card-block");
+  if (gates) state.heroFolds.gates = gates.open;
+  return y;
+}
+
+function restoreBoardChrome(y) {
+  const shell = document.querySelector("details.hero-shell");
+  if (shell) {
+    shell.open = state.heroOpen !== false;
+    shell.querySelectorAll("details[data-fold]").forEach((node) => {
+      if (state.heroFolds[node.dataset.fold] != null) node.open = state.heroFolds[node.dataset.fold];
+    });
+  }
+  document.querySelectorAll("details[data-map]").forEach((node) => {
+    node.open = Boolean(state.mapOpen[node.dataset.map]);
+  });
+  document.querySelectorAll("details[data-research]").forEach((node) => {
+    node.open = Boolean(state.researchOpen[node.dataset.research]);
+  });
+  const gates = document.querySelector("details.card-block");
+  if (gates && state.heroFolds.gates != null) gates.open = state.heroFolds.gates;
+  window.scrollTo(0, y);
+}
+
 function paintBoard() {
+  const y = captureBoardChrome();
   const core = state.manifest.core;
   const coreCodes = new Set(core.map((market) => market.code));
   app.replaceChildren();
@@ -376,6 +420,7 @@ function paintBoard() {
   paintMeta();
   if (!games.length) {
     app.textContent = "No games on this slate.";
+    restoreBoardChrome(y);
     return;
   }
   const folded = foldedSet();
@@ -395,8 +440,10 @@ function paintBoard() {
   bar.append(heading, count, actions);
   app.append(bar);
   const anchorGames = (state.day && state.day.anchor && state.day.anchor.games) || {};
-  if (state.day && (state.day.anchor || state.day.challenge)) app.append(anchorHero(state.day, state.record));
-  if (state.day && state.day.card) app.append(clearGatesPanel(state.day.card));
+  const topBits = [];
+  if (state.day && (state.day.anchor || state.day.challenge)) topBits.push(anchorHero(state.day, state.record));
+  if (state.day && state.day.card) topBits.push(clearGatesPanel(state.day.card));
+  if (topBits.length) app.append(heroShell(topBits));
   const gamesTitle = document.createElement("div");
   gamesTitle.className = "section-title";
   const gamesHeading = document.createElement("h2");
@@ -514,6 +561,7 @@ function paintBoard() {
     empty.textContent = "No players match that filter.";
     app.append(empty);
   }
+  restoreBoardChrome(y);
 }
 
 async function showSeason() {
@@ -1584,6 +1632,17 @@ function longDate(iso) {
     day: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function heroShell(nodes) {
+  const shell = document.createElement("details");
+  shell.className = "hero-shell";
+  shell.open = state.heroOpen !== false;
+  const summary = document.createElement("summary");
+  summary.textContent = "Tonight’s card";
+  shell.append(summary);
+  nodes.forEach((node) => shell.append(node));
+  return shell;
 }
 
 function foldedSet() {

@@ -2,8 +2,12 @@
 // Data comes from day.anchor (propcomp/anchor.py) and data/anchor.json (the walk-forward record).
 
 const MAP_CODES = [
-  ["pts", "PTS"], ["pra", "PRA"], ["pr", "P+R"], ["pa", "P+A"], ["reb", "REB"], ["ast", "AST"], ["ra", "R+A"],
+  ["pts", "PTS"], ["reb", "REB"], ["ast", "AST"], ["fg3m", "3PM"], ["fg3a", "3PA"],
 ];
+
+function foldDefault(key, fallback) {
+  return state.heroFolds[key] == null ? fallback : state.heroFolds[key];
+}
 
 function anchorKey(leg) {
   return `${leg.game}:${leg.id}:${leg.code}`;
@@ -130,19 +134,24 @@ function heatColor(share, alpha) {
 }
 
 function openAnchorLeg(leg) {
-  state.anchorOpen = anchorKey(leg);
+  state.anchorOpen = `${leg.team}:${leg.id}:${leg.code}`;
   state.mapCode = leg.code;
+  state.mapOpen[leg.game] = true;
   foldedSet().delete(leg.game);
   paintBoard();
   requestAnimationFrame(() => {
-    const node = document.querySelector(`[data-leg="${anchorKey(leg)}"]`);
+    const node = document.querySelector(`[data-research="${leg.game}"], [data-map="${leg.game}"]`);
     if (node) node.scrollIntoView({ block: "center", behavior: "smooth" });
   });
 }
 
 function setFolds(root, open) {
-  root.querySelectorAll("details").forEach((node) => {
+  const shell = root.closest("details.hero-shell") || root;
+  shell.open = open;
+  state.heroOpen = open;
+  shell.querySelectorAll("details").forEach((node) => {
     node.open = open;
+    if (node.dataset.fold) state.heroFolds[node.dataset.fold] = open;
   });
 }
 
@@ -159,7 +168,8 @@ function wireFeed(day) {
   if (!items.length) return null;
   const counts = payload.counts || {};
   const fold = el("details", "hero-fold wire-fold");
-  fold.open = true;
+  fold.dataset.fold = "wire";
+  fold.open = foldDefault("wire", true);
   const bits = [];
   if (counts.return) bits.push(`${counts.return} back`);
   if (counts.trade) bits.push(`${counts.trade} new`);
@@ -232,7 +242,8 @@ function anchorHero(day, record) {
   const open = games.some((game) => game.status !== "final");
   const today = state.manifest && state.manifest.today === day.date;
   const board = el("details", "hero-fold");
-  board.open = true;
+  board.dataset.fold = "best";
+  board.open = foldDefault("best", true);
   board.append(el("summary", "", picks.length ? `Best ${picks.length}` : "Best chances"));
   const titles = el("div", "hero-head");
   const block = el("div");
@@ -264,6 +275,8 @@ function anchorHero(day, record) {
   const challengeBlock = challengeHero(day);
   if (challengeBlock) {
     const safe = el("details", "hero-fold");
+    safe.dataset.fold = "safe";
+    safe.open = foldDefault("safe", true);
     const ticket = day && day.challenge && day.challenge.ticket;
     const isKalshi = day && day.challenge && day.challenge.venue === "kalshi";
     let label = isKalshi ? "Safe parlay · Kalshi" : "Safe parlay";
@@ -277,13 +290,16 @@ function anchorHero(day, record) {
   const watch = anchorWatch(day);
   if (watch) {
     const watchFold = el("details", "hero-fold");
-    watchFold.open = true;
+    watchFold.dataset.fold = "watch";
+    watchFold.open = foldDefault("watch", true);
     watchFold.append(el("summary", "", "Takeover watch"));
     watchFold.append(watch);
     section.append(watchFold);
   }
   if (record) {
     const recordFold = el("details", "hero-fold");
+    recordFold.dataset.fold = "record";
+    recordFold.open = foldDefault("record", false);
     recordFold.append(el("summary", "", "Record and method"));
     recordFold.append(anchorTiles(record));
     recordFold.append(anchorMethod(record));
@@ -303,7 +319,8 @@ function lockedSafe(day) {
   const graded = items.filter((leg) => leg.safe.hit != null);
   const hits = graded.filter((leg) => leg.safe.hit).length;
   const fold = el("details", "hero-fold");
-  fold.open = true;
+  fold.dataset.fold = "locked";
+  fold.open = foldDefault("locked", true);
   fold.append(el("summary", "", `Locked safe${graded.length ? ` · ${hits}/${graded.length}` : ` · ${items.length}`}`));
   const head = el("div", "wire-head");
   head.append(el("p", "eyebrow", "Highest-accuracy rungs"));
@@ -458,6 +475,10 @@ function challengeLegCard(leg, compact) {
   card.append(top, who, line);
   if (leg.l5 && leg.l5.length) card.append(anchorSpark(leg.l5, leg.line - 0.5));
   card.append(facts);
+  if (leg.why_safe) {
+    const why = el("p", "why-safe", compact ? `Why safe: ${leg.why_safe}` : leg.why_safe);
+    card.append(why);
+  }
   if (!compact && leg.bits && leg.bits.length) {
     const pills = el("div", "pills");
     leg.bits.slice(0, 4).forEach((bit) => pills.append(el("span", "pill info", bit)));
@@ -582,19 +603,27 @@ function anchorWatch(day) {
       const carry = info.carry;
       if (carry && carry.watch && carry.field) rows.push({ team, game, field: carry.field });
     });
+    ((view.research || {}).ramps || []).forEach((flag) => {
+      rows.push({ ramp: flag, game, team: null });
+    });
   });
   if (!rows.length) return null;
   const box = el("div", "watch");
-  box.append(tipOn(el("b", "", "Takeover watch"), "Teams where the usual top scorer is under 50% to lead and a teammate is at 25% or better."));
+  box.append(tipOn(el("b", "", "Takeover watch"), "Teams where the usual top scorer is under 50% to lead and a teammate is at 25% or better. Ramp chips flag a 1–3 game minutes and stat step-up while a teammate is out."));
   rows.forEach((row) => {
     const chip = el("button", "watch-chip");
     chip.type = "button";
-    const [first, second] = row.field;
-    if (first.led != null) chip.classList.add(first.led ? "hit" : "miss");
-    chip.append(el("b", "", row.team), document.createTextNode(` ${lastName(first.name)} ${pct(first.p)} · ${lastName(second.name)} ${pct(second.p)}`));
-    if (first.led != null) chip.append(el("i", first.led ? "right" : "wrong", first.led ? " held" : second.led ? " flipped" : " neither"));
+    if (row.ramp) {
+      chip.append(el("b", "", "Ramp"), document.createTextNode(` ${lastName(row.ramp.name)} ${row.ramp.n}g · ${lastName(row.ramp.out)} out`));
+    } else {
+      const [first, second] = row.field;
+      if (first.led != null) chip.classList.add(first.led ? "hit" : "miss");
+      chip.append(el("b", "", row.team), document.createTextNode(` ${lastName(first.name)} ${pct(first.p)} · ${lastName(second.name)} ${pct(second.p)}`));
+      if (first.led != null) chip.append(el("i", first.led ? "right" : "wrong", first.led ? " held" : second.led ? " flipped" : " neither"));
+    }
     chip.addEventListener("click", () => {
       foldedSet().delete(row.game.id);
+      state.researchOpen[row.game.id] = true;
       paintBoard();
       requestAnimationFrame(() => {
         const node = document.querySelector(`[data-game="${row.game.id}"]`);
@@ -838,39 +867,70 @@ function mapRow(leg) {
   return row;
 }
 
-function anchorMap(game, view) {
-  const legs = view.legs || [];
-  const wrap = el("div", "covmap");
-  const codes = MAP_CODES.filter(([code]) => legs.some((leg) => leg.code === code));
-  if (!codes.length) return wrap;
-  if (!codes.some(([code]) => code === state.mapCode)) state.mapCode = codes[0][0];
-  const head = el("div", "covmap-head");
-  const title = el("div");
-  title.append(el("h4", "", "Coverage map"));
-  title.append(el("p", "", "Each box is a rung: how often he has cleared it this season, and the price. Green is a rung he lives above; red is one he rarely reaches. The outlined box is tonight's line."));
-  const tabs = el("div", "seg");
-  codes.forEach(([code, label]) => {
-    const button = el("button", code === state.mapCode ? "on" : "", label);
-    button.type = "button";
-    button.addEventListener("click", () => {
-      state.mapCode = code;
-      state.anchorOpen = "";
-      paintBoard();
-    });
-    tabs.append(button);
+function mapStatCell(row, code) {
+  const cellData = (row.stats || {})[code] || {};
+  const cell = el("button", "cov-stat");
+  cell.type = "button";
+  const share = cellData.clear;
+  if (share != null) cell.style.background = heatColor(share, 0.28);
+  const top = el("b", "", cellData.season == null ? "–" : formatNumber(cellData.season));
+  const sub = el("small", "", `L5 ${cellData.l5 == null ? "–" : formatNumber(cellData.l5)}`);
+  cell.append(top, sub);
+  if (cellData.line != null) cell.append(el("i", "", `o${formatNumber(cellData.line)}`));
+  else if (code === "fg3a") cell.append(el("i", "", "att"));
+  const bits = [`${row.name} ${code.toUpperCase()} season ${cellData.season}, last five ${cellData.l5}`];
+  if (cellData.line != null) bits.push(`posted ${cellData.line}`);
+  if (share != null) bits.push(`${pct(share)} clear`);
+  tipOn(cell, bits.join(" · "));
+  cell.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const key = `${row.team}:${row.id}:${code}`;
+    state.anchorOpen = state.anchorOpen === key ? "" : key;
+    state.mapOpen[row.game || ""] = true;
+    paintBoard();
   });
-  head.append(title, tabs);
-  wrap.append(head);
+  return cell;
+}
+
+function coverageGrid(game, view) {
+  const rows = ((view.research || {}).coverage) || [];
+  const wrap = el("div", "cov-grid");
+  if (!rows.length) {
+    wrap.append(el("p", "map-none", "Coverage fills in once rotation logs are in."));
+    return wrap;
+  }
   [game.away, game.home].forEach((team) => {
-    const mine = legs
-      .filter((leg) => leg.team === team && leg.code === state.mapCode)
-      .sort((a, b) => (b.line || 0) - (a.line || 0) || b.mean - a.mean);
+    const mine = rows.filter((row) => row.team === team);
     if (!mine.length) return;
     wrap.append(el("h5", "covmap-team", team));
-    mine.forEach((leg) => {
-      wrap.append(mapRow(leg));
-      if (state.anchorOpen === anchorKey(leg)) wrap.append(anchorDetail(leg));
+    const table = el("div", "cov-table");
+    const head = el("div", "cov-head");
+    head.append(el("span", "", "Player"));
+    MAP_CODES.forEach(([, label]) => head.append(el("span", "", label)));
+    table.append(head);
+    mine.forEach((row) => {
+      row.game = game.id;
+      const line = el("div", "cov-row");
+      const who = el("button", "cov-who");
+      who.type = "button";
+      who.append(el("b", "", row.name), el("small", "", `${formatNumber(row.min)} min`));
+      who.addEventListener("click", () => openPlayer(row.id));
+      line.append(who);
+      MAP_CODES.forEach(([code]) => line.append(mapStatCell(row, code)));
+      table.append(line);
+      const openKey = state.anchorOpen;
+      if (openKey && openKey.startsWith(`${team}:${row.id}:`)) {
+        const code = openKey.split(":")[2];
+        const detail = el("div", "cov-detail");
+        const cell = (row.stats || {})[code] || {};
+        detail.append(el("p", "", `${row.name} ${code.toUpperCase()} · season ${formatNumber(cell.season)} · L5 ${formatNumber(cell.l5)}${cell.line != null ? ` · line ${formatNumber(cell.line)}` : ""}`));
+        if ((cell.vals || []).length) detail.append(anchorSpark(cell.vals, cell.line != null ? cell.line : cell.season));
+        const match = (view.legs || []).find((leg) => leg.id === row.id && leg.code === code);
+        if (match) detail.append(anchorDetail(match));
+        table.append(detail);
+      }
     });
+    wrap.append(table);
   });
   const key = el("div", "rung-key");
   [[0.95, "almost always"], [0.75, "usually"], [0.5, "half the time"], [0.25, "rarely"]].forEach(([share, label]) => {
@@ -880,8 +940,79 @@ function anchorMap(game, view) {
     item.append(swatch, document.createTextNode(label));
     key.append(item);
   });
-  key.append(el("span", "", "The bar under each box is his last ten games. Tap a name for the full ladder."));
+  key.append(el("span", "", "Season average on top, last five underneath. Color is the clear rate of the posted line, or of a nearby integer floor when no line is up. 3PA is volume, not a priced ladder."));
   wrap.append(key);
+  return wrap;
+}
+
+function anchorMap(game, view) {
+  const wrap = el("details", "covmap");
+  wrap.dataset.map = game.id;
+  wrap.open = Boolean(state.mapOpen[game.id]);
+  wrap.append(el("summary", "", "Coverage map · PTS / REB / AST / 3PM / 3PA"));
+  const head = el("div", "covmap-head");
+  const title = el("div");
+  title.append(el("p", "", "All five markets stay on one grid so you can scan a player across points, boards, assists, and threes without tabbing."));
+  head.append(title);
+  wrap.append(head);
+  wrap.append(coverageGrid(game, view));
+  wrap.addEventListener("toggle", () => {
+    state.mapOpen[game.id] = wrap.open;
+  });
+  return wrap;
+}
+
+function researchFold(game, view) {
+  const research = view.research;
+  if (!research) return null;
+  const wrap = el("details", "research-fold");
+  wrap.dataset.research = game.id;
+  wrap.open = Boolean(state.researchOpen[game.id]);
+  const ramps = research.ramps || [];
+  wrap.append(el("summary", "", `Research card${ramps.length ? ` · ${ramps.length} ramp${ramps.length === 1 ? "" : "s"}` : ""}`));
+  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then stacked edges."));
+  if (ramps.length) {
+    const box = el("div", "research-block");
+    box.append(el("h5", "", "Early ramp watch"));
+    ramps.forEach((flag) => {
+      const stats = (flag.stats || []).map((stat) => `${stat.code} ${stat.season}→${stat.ramp}`).join(" · ");
+      box.append(el("p", "", `${flag.name}: minutes ${(flag.minutes || {}).season}→${(flag.minutes || {}).ramp} over ${flag.n}g with ${flag.out} out (${flag.games_out}g / ${flag.days_out}d). ${stats}`));
+    });
+    wrap.append(box);
+  }
+  Object.entries(research.teams || {}).forEach(([team, info]) => {
+    const block = el("div", "research-block");
+    block.append(el("h5", "", `${team} vs ${info.opp}`));
+    const producers = info.producers || {};
+    ["pra", "pts", "fg3m", "reb"].forEach((code) => {
+      const row = producers[code];
+      if (!row || !(row.players || []).length) return;
+      const line = row.players.map((player) => `${player.name} ${player.season} (L5 ${player.l5})`).join(" · ");
+      block.append(el("p", "", `${row.label} producers: ${line}`));
+    });
+    (info.outs || []).forEach((item) => {
+      block.append(el("p", "", `${item.name} out. Helps: ${(item.benefit || []).join("; ") || "minutes open"}. Watch: ${(item.harm || []).join("; ") || "role shuffle"}.`));
+    });
+    (info.opp_outs || []).forEach((item) => {
+      block.append(el("p", "", `${info.opp} without ${item.name}. Up: ${(item.up || []).join("; ") || "possible softer looks"}. Down: ${(item.down || []).join("; ") || "confirm the remaining defense"}.`));
+    });
+    ((info.h2h || {}).notes || []).forEach((note) => block.append(el("p", "", note)));
+    ((info.blowout || {}).notes || []).forEach((note) => block.append(el("p", "", note)));
+    if ((info.floors || []).length) {
+      const floors = info.floors.slice(0, 4).map((item) => `${item.name} ${item.floor}+ ${item.label} (${pct(item.clear)} season, L5 ${item.l5})`).join(" · ");
+      block.append(el("p", "", `65–80% floors: ${floors}`));
+    }
+    wrap.append(block);
+  });
+  if ((research.edges || []).length) {
+    const box = el("div", "research-block");
+    box.append(el("h5", "", "Stacked edges"));
+    research.edges.forEach((note) => box.append(el("p", "", note)));
+    wrap.append(box);
+  }
+  wrap.addEventListener("toggle", () => {
+    state.researchOpen[game.id] = wrap.open;
+  });
   return wrap;
 }
 
@@ -984,6 +1115,10 @@ function anchorGame(game, view) {
     if (info) bar.append(anchorLead(team, info, final));
   });
   wrap.append(bar);
-  if ((view.legs || []).length) wrap.append(anchorMap(game, view));
+  const research = researchFold(game, view);
+  if (research) wrap.append(research);
+  if ((view.research && view.research.coverage && view.research.coverage.length) || (view.legs || []).length) {
+    wrap.append(anchorMap(game, view));
+  }
   return wrap;
 }

@@ -23,6 +23,8 @@ from collections import defaultdict
 from datetime import date as _date
 
 from propcomp.db import ROOT
+from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
+from propcomp.research import game_research
 
 CODES = ("pts", "reb", "ast", "pra", "pr", "pa", "ra")
 FIELDS = {
@@ -1013,7 +1015,58 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             -(leg.get("mean") or 0),
         ))
         legs.extend(shown)
+        missing = [
+            {"id": item["id"], "name": item["name"], "team_id": team_id, "pts": item.get("pts"), "min": item.get("min")}
+            for item in outs
+        ]
+        ramps = detect_team_ramps(season.hist, players, team_id, missing, game["slate_date"], set(active))
+        for leg in team_legs:
+            flag = ramp_for_player(ramps, leg["id"])
+            if not flag:
+                continue
+            leg["ramp"] = flag
+            tags = list(leg.get("tags") or [])
+            tags.insert(0, {
+                "t": flag["label"],
+                "k": "good" if flag.get("early") else "info",
+                "tip": ramp_summary(flag) + " Flagged while the absence is still only a few games old, before the line fully catches up.",
+            })
+            leg["tags"] = tags
+            setup = dict(leg.get("setup") or {})
+            plus = list(setup.get("plus") or [])
+            if flag.get("early"):
+                plus.append({
+                    "t": f"Early ramp {flag['n']}g",
+                    "tip": ramp_summary(flag),
+                })
+                setup["score"] = (setup.get("score") or 0) + 1
+            setup["plus"] = plus
+            leg["setup"] = setup
+        view["teams"][team]["ramps"] = [
+            {"name": item["name"], "label": item["label"], "n": item["n"], "out": item["out"]}
+            for item in ramps[:5]
+        ]
     view["legs"] = legs
+    view["research"] = game_research(
+        hist=season.hist,
+        players=players,
+        game=game,
+        abbr=abbr,
+        team_meta=team_meta,
+        script=script,
+        legs=legs,
+    )
+    # Overlay posted 3PM / main lines onto the coverage grid when we have them.
+    lines = {}
+    for prop in props:
+        if prop.get("kind") == "ou" and prop.get("line_num") is not None and prop.get("code") in {"pts", "reb", "ast", "fg3m"}:
+            lines[(prop["player_id"], prop["code"])] = prop["line_num"]
+    for row in view["research"].get("coverage") or []:
+        for code, cell in (row.get("stats") or {}).items():
+            posted = lines.get((row["id"], code))
+            if posted is None:
+                continue
+            cell["line"] = posted
     return view, legs
 
 
@@ -2083,7 +2136,10 @@ def _absorb(game, props, box, season: _Season, abbr) -> None:
             "game_id": game_id, "player_id": player_id, "team_id": team_id,
             "opp_id": opp_id, "home_id": game["home_id"], "away_id": game["away_id"],
             "pts": row.get("pts") or 0, "reb": row.get("reb") or 0, "ast": row.get("ast") or 0,
+            "fg3m": row.get("fg3m") or 0, "fg3a": row.get("fg3a") or 0,
+            "blk": row.get("blk") or 0, "stl": row.get("stl") or 0, "fga": row.get("fga") or 0,
             "min": (row.get("seconds") or 0) / 60.0, "date": game["slate_date"],
+            "slate_date": game["slate_date"],
             "load": (row.get("fga") or 0) + 0.44 * (row.get("fta") or 0) + (row.get("tov") or 0),
         }
         sides[item["team_id"]].append(item)

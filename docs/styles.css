@@ -870,7 +870,45 @@ svg.chart.share-chart {
   cursor: pointer;
 }
 .hero-tools button:hover { border-color: var(--accent); }
+.hero-shell { margin: 0 0 16px; padding: 8px 0 4px; }
+.hero-shell > summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 6px 0 10px;
+}
+.hero-shell > summary:hover { color: var(--ink); }
 .hero-fold { margin-top: 8px; }
+.why-safe { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink); }
+.challenge-ticket .why-safe {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.research-fold, .covmap { margin-top: 12px; }
+.research-fold > summary, .covmap > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.research-block { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.research-block h5 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.research-block p { margin: 0 0 6px; font-size: 13px; line-height: 1.45; }
+.cov-table { display: grid; gap: 4px; }
+.cov-head, .cov-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) repeat(5, minmax(64px, 1fr)); gap: 4px; align-items: stretch; }
+.cov-head { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 4px 0; }
+.cov-who, .cov-stat { border: 0; background: var(--surface); color: var(--ink); text-align: left; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+.cov-who b, .cov-stat b { display: block; font-size: 13px; }
+.cov-who small, .cov-stat small, .cov-stat i { display: block; font-size: 10px; color: var(--muted); font-style: normal; }
+.cov-detail { grid-column: 1 / -1; padding: 8px 0 4px; }
+.cov-detail p { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
 .wire-fold { margin-bottom: 4px; }
 .wire-head { margin-bottom: 8px; }
 .wire-marquee {
@@ -1279,6 +1317,7 @@ svg.chart.share-chart {
   .pick { flex: 0 0 78%; scroll-snap-align: start; }
   .scriptbar { grid-template-columns: 1fr; }
   .covmap { padding: 12px 10px; }
+  .cov-head, .cov-row { grid-template-columns: minmax(92px, 1.2fr) repeat(5, minmax(48px, 1fr)); }
   .map-row { grid-template-columns: 1fr; gap: 2px; padding: 6px 0; }
   .map-who { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .map-cells:not(.wide) { grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
