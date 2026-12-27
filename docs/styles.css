@@ -449,6 +449,18 @@ tr.risk .name button { color: var(--warn); }
   font-size: 9px;
   line-height: 1;
 }
+td.stat.clear-line.hit { box-shadow: inset 0 0 0 2px var(--good); }
+td.stat.clear-line.miss { box-shadow: inset 0 0 0 2px var(--bad); }
+.clear-verdict {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.clear-verdict.hit { color: var(--good); }
+.clear-verdict.miss { color: var(--bad); }
+.clear-verdict.void, .clear-verdict.push { color: var(--muted); }
 .cold {
   position: absolute;
   bottom: 2px;
@@ -502,7 +514,11 @@ tr.risk .name button { color: var(--warn); }
   min-width: 220px;
   max-width: 460px;
 }
-tr.ready-row td { box-shadow: inset 3px 0 0 var(--accent); }
+tr.ready-row td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.card-block tr.hit td { background: var(--good-bg); }
+.card-block tr.miss td { background: var(--bad-bg); }
+.card-block tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--good); }
+.card-block tr.miss td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
 .tip {
   position: fixed;
   z-index: 30;

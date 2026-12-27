@@ -1163,7 +1163,30 @@ function gameLabel(item) {
   return bits.join(", ") || (item && item.game) || "";
 }
 
+function starGrade(item) {
+  const games = (state.day && state.day.games) || [];
+  for (const game of games) {
+    const row = (game.rows || []).find((player) => player.id === item.id && (!item.team || player.team === item.team));
+    if (!row) continue;
+    const prop = (row.props || []).find((entry) => entry.k !== "milestone" && entry.c === item.code);
+    if (!prop) return null;
+    const mark = tone(prop.r);
+    if (mark === "hit" || mark === "miss" || mark === "void" || mark === "push") {
+      return { mark, act: prop.act, result: prop.r };
+    }
+    return null;
+  }
+  return null;
+}
+
 function starStatus(item) {
+  const grade = item.grade || starGrade(item);
+  if (grade) {
+    const label = grade.mark === "hit" ? "HIT" : grade.mark === "miss" ? "MISS" : grade.mark.toUpperCase();
+    const actual = grade.act == null ? "" : ` · ${formatNumber(grade.act)}`;
+    const gate = item.ready ? "Clears every gate." : "";
+    return `${label}${actual}${gate ? ` · ${gate}` : ""}`;
+  }
   const tip = threeNote(item);
   if (item.ready) {
     return tip || "Clears every gate.";
@@ -1384,6 +1407,13 @@ function fillCell(cell, prop, reason) {
   strong.append(value);
   cell.append(strong, em);
   if (reason) cell.append(makeMark("star", "★", reason));
+  if (reason && (prop.r === "over" || prop.r === "under" || prop.r === "yes" || prop.r === "no" || prop.r === "void" || prop.r === "push")) {
+    cell.classList.add("clear-line");
+    const verdict = document.createElement("b");
+    verdict.className = `clear-verdict ${tone(prop.r)}`;
+    verdict.textContent = prop.r === "over" || prop.r === "yes" ? "HIT" : prop.r === "under" || prop.r === "no" ? "MISS" : prop.r.toUpperCase();
+    cell.append(verdict);
+  }
   if (prop.open) {
     const small = document.createElement("small");
     small.textContent = `opened at ${prop.open}`;
@@ -1767,14 +1797,20 @@ function clearGatesPanel(card) {
   const section = document.createElement("details");
   section.className = "panel card-block";
   const summary = document.createElement("summary");
-  const stars = clearStarsForCard(card);
+  const stars = clearStarsForCard(card).map((item) => {
+    const grade = starGrade(item);
+    return grade ? { ...item, grade } : item;
+  });
   const allStars = postedStars(card);
   const readyCount = allStars.filter((item) => item.ready).length;
   const waitingCount = allStars.filter((item) =>
     !item.ready && (item.missed || []).some((bit) => String(bit).includes("waiting on line")),
   ).length;
+  const graded = stars.filter((item) => item.ready && item.grade && (item.grade.mark === "hit" || item.grade.mark === "miss"));
+  const hits = graded.filter((item) => item.grade.mark === "hit").length;
   summary.textContent = `Clear gates · ${readyCount} posted number${readyCount === 1 ? "" : "s"} clear every gate`;
   if (waitingCount) summary.textContent += ` · ${waitingCount} waiting on a line`;
+  if (graded.length) summary.textContent += ` · ${hits}/${graded.length} hit`;
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
@@ -1835,6 +1871,8 @@ function cardTable(heading, rows, headers, cells, titleFor) {
   limited.forEach((item) => {
     const tr = document.createElement("tr");
     if (item.ready) tr.classList.add("ready-row");
+    if (item.grade && item.grade.mark === "hit") tr.classList.add("hit");
+    if (item.grade && item.grade.mark === "miss") tr.classList.add("miss");
     const prose = new Set(["Why", "Lean", "Inputs", "Status", "Game", "Note", "Matchup"]);
     const values = cells(item);
     values.forEach((value, index) => {
