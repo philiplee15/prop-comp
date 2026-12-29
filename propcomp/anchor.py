@@ -1037,9 +1037,9 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             gap = _return_gap(hist_rows, game["slate_date"])
             soak = [item for item in team_returns if item["id"] != player_id]
             shock = []
-            if player_id not in {item["id"] for item in star_arrivals}:
+            if player_id not in {item["id"] for item in (meta.get("arrivals") or [])}:
                 shock.extend({"name": item["name"], "pts": item["pts"], "kind": "in"} for item in star_arrivals)
-            shock.extend({"name": item["name"], "pts": item["pts"], "kind": "out"} for item in star_departed)
+                shock.extend({"name": item["name"], "pts": item["pts"], "kind": "out"} for item in star_departed)
             candidates.append({
                 "id": player_id, "name": name, "line": pts_line, "mean": _mean(pts_vals), "sd": _sd(pts_vals),
                 "led": _top_share(season, rows[-20:], "pts")[1], "games": len(rows),

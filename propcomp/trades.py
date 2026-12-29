@@ -22,7 +22,7 @@ def prior_rows(hist_rows: list[dict], slate: str) -> list[dict]:
 
 
 def team_rows(hist_rows: list[dict], slate: str, team_id: str) -> list[dict]:
-    return [row for row in prior_rows(hist_rows, slate) if row.get("team_id") == team_id]
+    return [row for row in prior_rows(hist_rows, slate) if _same_team(row.get("team_id"), team_id)]
 
 
 def last_played(hist_rows: list[dict], slate: str) -> dict | None:
@@ -40,16 +40,37 @@ def switched(hist_rows: list[dict], slate: str, team_id: str) -> bool:
     return bool(last and last.get("team_id") and last.get("team_id") != team_id)
 
 
+def _same_team(left, right) -> bool:
+    return left is not None and right is not None and str(left) == str(right)
+
+
 def context(hist_rows: list[dict], slate: str, team_id: str, min_sample: int = SHINE_SAMPLE) -> dict:
-    """New-team sample versus the club he last played for."""
+    """New-team sample versus the club he last played for.
+
+    The switch stays open after the debut. Until `min_sample` games on tonight's
+    club, old-team floors remain context and the player stays blocked.
+    """
     own = team_rows(hist_rows, slate, team_id)
     last = last_played(hist_rows, slate)
-    from_team = last.get("team_id") if last else None
-    moved = bool(from_team and from_team != team_id)
+    prior = prior_rows(hist_rows, slate)
     n_new = len(own)
+    last_team = last.get("team_id") if last else None
+    earlier = [
+        row for row in prior
+        if row.get("team_id") and not _same_team(row.get("team_id"), team_id)
+    ]
+    waiting_on_debut = bool(last_team and not _same_team(last_team, team_id))
+    thin_after_move = bool(earlier) and 0 < n_new < min_sample
+    moved = waiting_on_debut or thin_after_move
+    if waiting_on_debut:
+        from_team = last_team
+    elif thin_after_move:
+        from_team = earlier[-1].get("team_id")
+    else:
+        from_team = last_team
     debut = moved and n_new == 0
     thin = moved and n_new < min_sample
-    prior_team = [row for row in prior_rows(hist_rows, slate) if row.get("team_id") == from_team] if from_team else []
+    prior_team = [row for row in prior if _same_team(row.get("team_id"), from_team)] if from_team else []
     return {
         "moved": moved,
         "debut": debut,
@@ -68,7 +89,7 @@ def display_rows(hist_rows: list[dict], slate: str, team_id: str, min_sample: in
     if info["n_new"] >= min_sample:
         return own
     if info["moved"]:
-        prior = [row for row in prior_rows(hist_rows, slate) if row.get("team_id") == info["from_team"]]
+        prior = [row for row in prior_rows(hist_rows, slate) if _same_team(row.get("team_id"), info["from_team"])]
         return prior or prior_rows(hist_rows, slate)
     return own or prior_rows(hist_rows, slate)
 
