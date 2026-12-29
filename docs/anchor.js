@@ -970,7 +970,7 @@ function researchFold(game, view) {
   wrap.open = Boolean(state.researchOpen[game.id]);
   const ramps = research.ramps || [];
   wrap.append(el("summary", "", `Research card${ramps.length ? ` · ${ramps.length} ramp${ramps.length === 1 ? "" : "s"}` : ""}`));
-  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then stacked edges."));
+  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then opportunity checks — shot volume vs conversion, three-point frequencies, PRA offsets, workload sensitivity, and concurrent-absence splits. Current season only."));
   if (ramps.length) {
     const box = el("div", "research-block");
     box.append(el("h5", "", "Early ramp watch"));
@@ -1002,6 +1002,18 @@ function researchFold(game, view) {
       const floors = info.floors.slice(0, 4).map((item) => `${item.name} ${item.floor}+ ${item.label} (${pct(item.clear)} season, L5 ${item.l5})`).join(" · ");
       block.append(el("p", "", `65–80% floors: ${floors}`));
     }
+    const noteRows = [
+      ["Opportunity", info.opportunity],
+      ["Threes screen", info.threes],
+      ["PRA compensation", info.pra_offset],
+      ["Workload sensitivity", info.workload],
+      ["Absence splits", info.absences],
+    ];
+    noteRows.forEach(([label, rows]) => {
+      (rows || []).forEach((item) => {
+        if (item && item.note) block.append(el("p", "", `${label}: ${item.note}`));
+      });
+    });
     wrap.append(block);
   });
   if ((research.edges || []).length) {
@@ -1076,6 +1088,10 @@ function anchorDetail(leg) {
   fact("Tail", leg.skew >= 0.3 ? "Upside" : leg.skew <= -0.3 ? "Downside" : "Even", `Skew ${leg.skew}. Upside means his misses are small and his big nights are big.`);
   fact("Last 5", formatNumber(leg.l5), "Shown for context. It does not move the pick.");
   fact("Minutes", `${formatNumber(leg.min)} ±${formatNumber(leg.min_sd)}`);
+  if (leg.diag && leg.diag.fga != null) {
+    fact("Shots", `${formatNumber(leg.diag.fga)} FGA · L5 ${formatNumber(leg.diag.fga5)}`, "Season vs last-five field-goal attempts. Opportunity is tracked separately from conversion.");
+    fact("Season range", `${formatNumber(leg.diag.low)}–${formatNumber(leg.diag.high)}`, "Current-season low and high in this stat.");
+  }
   fact("Team rank", `#${leg.rank}`, "Rank in this stat among teammates active tonight.");
   fact("Top three", leg.top3 == null ? "–" : pct(leg.top3), "Share of recent games he finished top three on his team in this stat.");
   fact("Role", leg.grade, "Star: top three in 70%+ of games with a tight spread. Core: top three in half or more. Swing: less.");

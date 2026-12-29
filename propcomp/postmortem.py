@@ -98,6 +98,14 @@ RULES = [
      "Rejected: 74% then 47%. The first half was luck."),
     ("Usage rising (+3 pts of share)", lambda l: l.get("share5") is not None and l.get("share") is not None and l["share5"] - l["share"] >= 0.03,
      "Rejected: 20% then 54%. Too thin to use."),
+    ("Shot volume slipping (L5 FGA 15% under season)", lambda l: bool((l.get("diag") or {}).get("volume_slip")),
+     "Proposed from the v1.14 opportunity checks. Shown on the research card. Split-half did not hold, so the edge score is unchanged."),
+    ("Unstable shot volume", lambda l: bool((l.get("diag") or {}).get("unstable")),
+     "Proposed A27. Frequent low-shot nights or a wide FGA spread. Research note only until both halves agree."),
+    ("Last-five mean driven by one outlier", lambda l: bool((l.get("diag") or {}).get("outlier_l5")),
+     "Proposed workload sensitivity: recalculate the recent mean without the biggest game. Not scored yet."),
+    ("H2H collapse with a minutes or FGA cut", lambda l: bool((l.get("diag") or {}).get("h2h_collapse")),
+     "Proposed H2H diagnosis. A cold rematch counts only with minutes or attempts attached. Not scored yet."),
 ]
 
 

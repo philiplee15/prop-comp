@@ -22,12 +22,21 @@ from propcomp.db import ROOT
 EASTERN = ZoneInfo("America/New_York")
 FINDINGS = ROOT / "data" / "chatgpt_findings.json"
 PROMPT = ROOT / "data" / "chatgpt_daily_prompt.md"
-SHARE_ID = "6b303cf3-0e70-83e8-a682-149280ab1f1e"
+SHARE_ID = "6b340ed8-682c-83e8-8bc6-148dc7870fe5"
+SHARE_IDS = (
+    SHARE_ID,
+    "6b303cf3-0e70-83e8-a682-149280ab1f1e",
+    "6b340edf-6094-83e8-8b17-aaf051665085",
+)
 SHARE_API = f"https://chatgpt.com/backend-api/share/{SHARE_ID}"
 SHARE_PAGE = f"https://chatgpt.com/share/{SHARE_ID}"
 SITE = "https://philiplee15.github.io/prop-comp"
 SCHEMA = "propcomp-findings"
 USER_AGENT = "prop-comp/1.0 (personal research board)"
+BROWSER_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 FENCE = re.compile(
     r"```(?:propcomp-findings|json)\s*(\{.*?\})\s*```",
     re.DOTALL | re.IGNORECASE,
@@ -223,13 +232,20 @@ def messages_from_share(data: dict) -> list[str]:
     return texts
 
 
-def fetch_share(timeout: int = 25) -> dict:
-    request = urllib.request.Request(
-        SHARE_API,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.load(response)
+def fetch_share(timeout: int = 25, share_id: str | None = None) -> dict:
+    api = f"https://chatgpt.com/backend-api/share/{share_id or SHARE_ID}"
+    last_error = None
+    for agent in (USER_AGENT, BROWSER_UA):
+        request = urllib.request.Request(
+            api,
+            headers={"User-Agent": agent, "Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.load(response)
+        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
+            last_error = error
+    raise last_error
 
 
 def merge_days(store: dict, incoming: list[dict]) -> int:
@@ -253,16 +269,28 @@ def ingest_share(store: dict | None = None) -> dict:
     if os.environ.get("PROPCOMP_CHATGPT_INGEST", "1") == "0":
         store["ingest"] = {"ok": False, "detail": "ingest skipped"}
         return store
-    try:
-        payload = fetch_share()
-    except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as error:
-        store["ingest"] = {"ok": False, "detail": f"share fetch failed: {error}"}
-        return store
     blocks = []
-    for text in messages_from_share(payload):
-        blocks.extend(extract_blocks(text))
+    reached = 0
+    latest_update = store.get("share_updated_at")
+    errors = []
+    for share_id in SHARE_IDS:
+        try:
+            payload = fetch_share(share_id=share_id)
+        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError, TypeError) as error:
+            errors.append(f"{share_id}: {error}")
+            continue
+        reached += 1
+        update = payload.get("update_time")
+        if update and (latest_update is None or update > latest_update):
+            latest_update = update
+        for text in messages_from_share(payload):
+            blocks.extend(extract_blocks(text))
+    if not reached:
+        store["ingest"] = {"ok": False, "detail": "share fetch failed: " + "; ".join(errors)}
+        return store
     added = merge_days(store, blocks)
-    store["share_updated_at"] = payload.get("update_time")
+    store["thread"] = SHARE_PAGE
+    store["share_updated_at"] = latest_update
     store["updated_at"] = _now()
     if blocks:
         store["ingest"] = {

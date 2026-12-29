@@ -4,6 +4,12 @@ Order is the user's own process, cascading rather than a rigid checklist:
 top producers, season vs last-five, own outs (benefit vs harm), opponent outs,
 lineup-aware H2H, blowout / minute security, 65–80% floors, and stacked
 qualitative edges the book has not fully priced.
+
+The v1.10–v1.14 ChatGPT ledger adds opportunity checks on the same card:
+shot volume versus conversion, three-point attempt/make frequencies, PRA
+compensation, workload sensitivity, concurrent-absence splits, and H2H
+collapse diagnosis. Those notes stay proposed until the Report split-half
+test adopts a score or gate.
 """
 
 from __future__ import annotations
@@ -35,6 +41,10 @@ def _mean(values):
     return statistics.mean(values) if values else 0.0
 
 
+def _sd(values):
+    return statistics.pstdev(values) if len(values) >= 2 else 0.0
+
+
 def _minutes(row: dict) -> float:
     if row.get("min") is not None:
         return float(row["min"])
@@ -44,6 +54,12 @@ def _minutes(row: dict) -> float:
 def _stat(row: dict, code: str) -> float:
     if code == "pra":
         return (row.get("pts") or 0) + (row.get("reb") or 0) + (row.get("ast") or 0)
+    if code == "pr":
+        return (row.get("pts") or 0) + (row.get("reb") or 0)
+    if code == "pa":
+        return (row.get("pts") or 0) + (row.get("ast") or 0)
+    if code == "ra":
+        return (row.get("reb") or 0) + (row.get("ast") or 0)
     if code == "min":
         return _minutes(row)
     return float(row.get(code) or 0)
@@ -61,6 +77,130 @@ def _prior(rows: list[dict], slate: str, team_id: str | None = None) -> list[dic
             continue
         out.append(row)
     return out
+
+
+def _games_played(hist, pid) -> set:
+    return {row.get("game_id") for row in hist.get(pid, []) if _minutes(row) > 0 and row.get("game_id")}
+
+
+def opportunity_flags(rows: list[dict], code: str = "pra", line=None, opp_id: str | None = None) -> dict:
+    """Walk-forward opportunity profile from current-season games only."""
+    if len(rows) < MIN_GAMES:
+        return {}
+    fga = [_stat(row, "fga") for row in rows]
+    minutes = [_minutes(row) for row in rows]
+    vals = [_stat(row, code) for row in rows]
+    fgm = [_stat(row, "fgm") for row in rows]
+    fga_mean = _mean(fga)
+    fga5 = _mean(fga[-5:])
+    min_mean = _mean(minutes)
+    min5 = _mean(minutes[-5:])
+    fga36 = (fga_mean * 36.0 / min_mean) if min_mean else None
+    fga36_5 = (fga5 * 36.0 / min5) if min5 else None
+    low_cut = 0.75 * fga_mean if fga_mean else None
+    low_n = sum(1 for item in fga if low_cut is not None and item <= low_cut)
+    fg_pct = (_mean(fgm) / fga_mean) if fga_mean and any(fgm) else None
+    fg_pct5 = (_mean(fgm[-5:]) / fga5) if fga5 and any(fgm[-5:]) else None
+    season = _mean(vals)
+    l5 = vals[-5:]
+    l5_mean = _mean(l5)
+    trimmed = list(l5)
+    if trimmed:
+        trimmed.remove(max(trimmed))
+    l5_ex = _mean(trimmed) if trimmed else l5_mean
+    outlier = bool(l5) and (l5_mean - l5_ex) >= max(2.0, 0.12 * (season or 1.0))
+    if line is not None and l5:
+        outlier = outlier or (l5_mean + 1e-9 >= line and l5_ex < line)
+    h2h_rows = [row for row in rows if opp_id and row.get("opp_id") == opp_id]
+    last_h2h = h2h_rows[-1] if h2h_rows else None
+    collapse = False
+    if last_h2h and season:
+        last_val = _stat(last_h2h, code)
+        last_min = _minutes(last_h2h)
+        last_fga = _stat(last_h2h, "fga")
+        collapse = last_val <= season - max(4.0, 0.6 * _sd(vals)) and (
+            last_min <= min_mean - 6 or (fga_mean and last_fga <= 0.75 * fga_mean)
+        )
+    return {
+        "fga": round(fga_mean, 1),
+        "fga5": round(fga5, 1),
+        "fga_hold": round(fga5 / fga_mean, 3) if fga_mean else None,
+        "fga_cv": round(_sd(fga) / fga_mean, 3) if fga_mean else None,
+        "low_fga": round(low_n / len(fga), 3) if fga else None,
+        "low_fga_n": low_n,
+        "n": len(rows),
+        "fga36": None if fga36 is None else round(fga36, 1),
+        "fga36_5": None if fga36_5 is None else round(fga36_5, 1),
+        "fg_pct": None if fg_pct is None else round(fg_pct, 3),
+        "fg_pct5": None if fg_pct5 is None else round(fg_pct5, 3),
+        "min": round(min_mean, 1),
+        "min5": round(min5, 1),
+        "season": round(season, 1),
+        "l5": round(l5_mean, 1),
+        "l5_ex_max": round(l5_ex, 1),
+        "low": min(vals),
+        "high": max(vals),
+        "volume_slip": bool(fga_mean and fga5 <= 0.85 * fga_mean),
+        "unstable": bool(fga_mean and (low_n / len(fga) >= 0.30 or (_sd(fga) / fga_mean) >= 0.35)),
+        "outlier_l5": outlier,
+        "h2h_collapse": collapse,
+        "h2h_n": len(h2h_rows),
+        "h2h_last": None if not last_h2h else {
+            "date": last_h2h.get("slate_date") or last_h2h.get("date"),
+            "val": _stat(last_h2h, code),
+            "min": round(_minutes(last_h2h), 1),
+            "fga": _stat(last_h2h, "fga"),
+        },
+    }
+
+
+def pra_offset(rows: list[dict]) -> dict | None:
+    """When scoring lands in the bottom quartile, do rebounds and assists cover?"""
+    if len(rows) < MIN_GAMES:
+        return None
+    ranked = sorted(rows, key=lambda row: (_stat(row, "pts"), _minutes(row)))
+    bottom = ranked[: max(3, len(rows) // 4)]
+    cutoff = _stat(bottom[-1], "pts")
+    if len(bottom) < 3:
+        return None
+    other_all = _mean([_stat(row, "reb") + _stat(row, "ast") for row in rows])
+    other_bot = _mean([_stat(row, "reb") + _stat(row, "ast") for row in bottom])
+    pra_all = _mean([_stat(row, "pra") for row in rows])
+    pra_bot = _mean([_stat(row, "pra") for row in bottom])
+    return {
+        "n": len(bottom),
+        "cutoff": cutoff,
+        "other_all": round(other_all, 1),
+        "other_bot": round(other_bot, 1),
+        "pra_all": round(pra_all, 1),
+        "pra_bot": round(pra_bot, 1),
+        "compensates": other_bot >= other_all + 1.0 and pra_all and pra_bot >= 0.85 * pra_all,
+        "exposed": pra_all and pra_bot < 0.75 * pra_all and other_bot <= other_all + 0.3,
+    }
+
+
+def three_screen(rows: list[dict]) -> dict | None:
+    if len(rows) < MIN_GAMES:
+        return None
+    makes = [_stat(row, "fg3m") for row in rows]
+    atts = [_stat(row, "fg3a") for row in rows]
+    mean_make = _mean(makes)
+    mean_att = _mean(atts)
+    n = len(rows)
+    return {
+        "fg3a": round(mean_att, 2),
+        "fg3m": round(mean_make, 2),
+        "pct": round(mean_make / mean_att, 3) if mean_att else None,
+        "zero": sum(1 for item in makes if item <= 0),
+        "one_plus": sum(1 for item in makes if item >= 1),
+        "two_plus": sum(1 for item in makes if item >= 2),
+        "n": n,
+        "low": min(makes),
+        "high": max(makes),
+        "l5": [int(item) for item in makes[-5:]],
+        "l5_att": round(_mean(atts[-5:]), 1),
+        "screen": mean_att >= 5.0 and mean_make >= 2.0,
+    }
 
 
 def _producer_table(hist, players, active_ids, team_id, slate) -> dict:
@@ -233,7 +373,16 @@ def _h2h_notes(hist, players, team_id, opp_id, active_ids, slate) -> dict:
             if pra + 0.05 >= avg:
                 cleared.append(name)
             else:
-                cooled.append(f"{name} {pra:.0f} vs {avg:.1f}")
+                why = [f"{name} {pra:.0f} vs {avg:.1f}"]
+                minutes = _minutes(row)
+                season_min = _mean([_minutes(item) for item in _prior(hist.get(pid, []), slate, team_id)])
+                fga = _stat(row, "fga")
+                season_fga = _mean([_stat(item, "fga") for item in _prior(hist.get(pid, []), slate, team_id)])
+                if season_min and minutes <= season_min - 6:
+                    why.append(f"{minutes:.0f} min vs {season_min:.1f}")
+                if season_fga and fga <= 0.75 * season_fga:
+                    why.append(f"{fga:.0f} FGA vs {season_fga:.1f}")
+                cooled.append(" · ".join(why))
         inverse = None
         if leaders and top3:
             hot = [item for item in leaders[:3] if item[1] in top3 and season_avg.get(item[1]) and item[0] >= season_avg[item[1]]["pra"] + 4]
@@ -264,12 +413,35 @@ def _h2h_notes(hist, players, team_id, opp_id, active_ids, slate) -> dict:
             notes.append(f"{payload['date']}: usual top producers all cleared their PRA averages.")
         elif inverse:
             notes.append(f"{payload['date']}: {inverse}.")
-        elif cooled:
-            notes.append(f"{payload['date']}: {', '.join(cooled)}.")
+        if cooled:
+            notes.append(
+                f"{payload['date']}: {', '.join(cooled)}. "
+                "A collapse needs minutes, attempts, and script before it counts as a matchup fade."
+            )
+    last_gid, last_payload = ordered[-1]
+    last_box = last_payload["box"]
+    for pid in active_ids:
+        if pid in top3:
+            continue
+        row = last_box.get(pid)
+        rows = _prior(hist.get(pid, []), slate, team_id)
+        if not row or len(rows) < MIN_GAMES:
+            continue
+        season_pra = _mean([_stat(item, "pra") for item in rows])
+        season_min = _mean([_minutes(item) for item in rows])
+        pra = _stat(row, "pra")
+        minutes = _minutes(row)
+        if season_pra and pra <= season_pra - 6 and season_min and minutes <= season_min - 6:
+            name = (players.get(pid) or {}).get("name") or pid
+            notes.append(
+                f"{last_payload['date']}: {name} {pra:.0f} PRA vs {season_pra:.1f} in {minutes:.0f} min "
+                f"vs {season_min:.1f}. Read the minutes cut before treating this as a matchup fade."
+            )
+            break
     if not notes:
         notes.append("Prior meetings exist; read them with tonight's lineup, not as a carbon copy.")
-    notes.append("Season-over-season lineups change. H2H is context, not a lock.")
-    return {"n": len(ordered), "notes": notes[:5], "games": games}
+    notes.append("Current-season H2H only. Small samples shrink; H2H is context, not a lock.")
+    return {"n": len(ordered), "notes": notes[:6], "games": games}
 
 
 def _blowout_notes(script, team, last_margin, rematch_margin) -> dict:
@@ -342,6 +514,183 @@ def _floors(hist, players, active_ids, team_id, slate, legs) -> list[dict]:
     return out[:8]
 
 
+def _role_pool(hist, players, active_ids, team_id, slate):
+    pool = []
+    for pid in active_ids:
+        rows = _prior(hist.get(pid, []), slate, team_id)
+        if len(rows) < MIN_GAMES:
+            continue
+        if _mean([_minutes(row) for row in rows]) < ROLE_MINUTES:
+            continue
+        pool.append((pid, rows, (players.get(pid) or {}).get("name") or pid))
+    return pool
+
+
+def _opportunity_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
+    notes = []
+    for pid, rows, name in _role_pool(hist, players, active_ids, team_id, slate):
+        flags = opportunity_flags(rows, "pts")
+        if not flags:
+            continue
+        bits = []
+        if flags.get("volume_slip"):
+            bits.append(
+                f"last-five shots {flags['fga5']} vs season {flags['fga']} "
+                f"({flags['fga36_5']} vs {flags['fga36']} FGA/36)"
+            )
+        if flags.get("unstable"):
+            bits.append(
+                f"{flags['low_fga_n']}/{flags['n']} games at or under 75% of his shot volume"
+            )
+        if flags.get("fg_pct") is not None and flags.get("fg_pct5") is not None:
+            vol_up = flags["fga5"] >= flags["fga"] + 1.0
+            conv_down = flags["fg_pct5"] <= flags["fg_pct"] - 0.04
+            conv_up = flags["fg_pct5"] >= flags["fg_pct"] + 0.04
+            vol_flat = abs(flags["fga5"] - flags["fga"]) < 1.0
+            if vol_up and conv_down:
+                bits.append("recent scoring is attempt-driven; efficiency is down")
+            elif vol_flat and conv_up and not flags.get("volume_slip"):
+                bits.append("recent scoring is conversion-driven; attempts did not rise")
+            elif flags.get("volume_slip") and flags["fg_pct5"] + 0.02 >= flags["fg_pct"]:
+                bits.append("the dip is volume, not a sudden shooting collapse")
+        if not bits:
+            continue
+        notes.append({
+            "id": pid,
+            "name": name,
+            "note": f"{name}: {'; '.join(bits)}. Season range {flags['low']:.0f}–{flags['high']:.0f} PTS.",
+            "flags": flags,
+        })
+    notes.sort(key=lambda item: (not item["flags"].get("volume_slip"), not item["flags"].get("unstable"), item["name"]))
+    return notes[:6]
+
+
+def _three_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
+    notes = []
+    for pid, rows, name in _role_pool(hist, players, active_ids, team_id, slate):
+        screen = three_screen(rows)
+        if not screen or not screen["screen"]:
+            continue
+        notes.append({
+            "id": pid,
+            "name": name,
+            **screen,
+            "note": (
+                f"{name}: {screen['fg3m']:.2f} threes on {screen['fg3a']:.1f} attempts "
+                f"({screen['two_plus']}/{screen['n']} at 2+, {screen['zero']} zero-make games, "
+                f"range {screen['low']:.0f}–{screen['high']:.0f}, L5 makes {', '.join(str(item) for item in screen['l5'])})."
+            ),
+        })
+    notes.sort(key=lambda item: (-item["two_plus"] / item["n"], -item["fg3a"], item["name"]))
+    return notes[:6]
+
+
+def _pra_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
+    notes = []
+    for pid, rows, name in _role_pool(hist, players, active_ids, team_id, slate):
+        offset = pra_offset(rows)
+        if not offset:
+            continue
+        if offset["compensates"]:
+            text = (
+                f"{name}: in the {offset['n']} lowest-scoring games, boards+assists rose to "
+                f"{offset['other_bot']} from {offset['other_all']} and PRA held at {offset['pra_bot']} vs {offset['pra_all']}."
+            )
+        elif offset["exposed"]:
+            text = (
+                f"{name}: scoring slumps did not get a rebound/assist offset "
+                f"(PRA {offset['pra_bot']} vs {offset['pra_all']} season)."
+            )
+        else:
+            continue
+        notes.append({"id": pid, "name": name, "note": text, **offset})
+    notes.sort(key=lambda item: (not item.get("exposed"), not item.get("compensates"), item["name"]))
+    return notes[:5]
+
+
+def _workload_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
+    notes = []
+    for pid, rows, name in _role_pool(hist, players, active_ids, team_id, slate):
+        flags = opportunity_flags(rows, "pra")
+        if not flags or not flags.get("outlier_l5"):
+            continue
+        notes.append({
+            "id": pid,
+            "name": name,
+            "note": (
+                f"{name}: last-five PRA {flags['l5']} drops to {flags['l5_ex_max']} without the biggest game. "
+                f"Season {flags['season']} (range {flags['low']:.0f}–{flags['high']:.0f})."
+            ),
+            **flags,
+        })
+    return notes[:5]
+
+
+def _absence_splits(hist, players, outs, active_ids, team_id, slate) -> list[dict]:
+    """With/without splits, then a second split that holds other current outs constant."""
+    notes = []
+    notable = [
+        item for item in outs
+        if item.get("id") and ((item.get("pts") or 0) >= 12 or (item.get("min") or 0) >= 26)
+    ]
+    pool = _role_pool(hist, players, active_ids, team_id, slate)
+    pool.sort(key=lambda item: -_mean([_stat(row, "pts") for row in item[1]]))
+    for missing in notable[:3]:
+        mate_games = _games_played(hist, missing["id"])
+        other_ids = [item["id"] for item in notable if item.get("id") and item["id"] != missing["id"]]
+        other_played = {pid: _games_played(hist, pid) for pid in other_ids}
+        for pid, rows, name in pool[:4]:
+            without = [row for row in rows if row.get("game_id") not in mate_games]
+            with_him = [row for row in rows if row.get("game_id") in mate_games]
+            if len(without) < 2 or len(with_him) < 3:
+                continue
+            pts_wo = _mean([_stat(row, "pts") for row in without])
+            pts_w = _mean([_stat(row, "pts") for row in with_him])
+            fga_wo = _mean([_stat(row, "fga") for row in without])
+            fga_w = _mean([_stat(row, "fga") for row in with_him])
+            text = (
+                f"{name} without {missing['name']}: {pts_wo:.1f} PTS / {fga_wo:.1f} FGA in {len(without)}g; "
+                f"with him {pts_w:.1f} / {fga_w:.1f} in {len(with_him)}g."
+            )
+            concurrent = None
+            if other_ids:
+                held_wo = [
+                    row for row in without
+                    if all(row.get("game_id") not in other_played[oid] for oid in other_ids)
+                ]
+                held_w = [
+                    row for row in with_him
+                    if all(row.get("game_id") not in other_played[oid] for oid in other_ids)
+                ]
+                if len(held_wo) >= 2 and len(held_w) >= 2:
+                    concurrent = {
+                        "without": round(_mean([_stat(row, "pts") for row in held_wo]), 1),
+                        "with": round(_mean([_stat(row, "pts") for row in held_w]), 1),
+                        "n_without": len(held_wo),
+                        "n_with": len(held_w),
+                    }
+                    held_names = ", ".join(
+                        (players.get(oid) or {}).get("name") or oid for oid in other_ids[:2]
+                    )
+                    text += (
+                        f" Holding {held_names} also out: {concurrent['without']} vs {concurrent['with']} PTS "
+                        f"({concurrent['n_without']}g / {concurrent['n_with']}g)."
+                    )
+            if abs(pts_wo - pts_w) < 2.0 and not concurrent:
+                continue
+            notes.append({
+                "id": pid,
+                "name": name,
+                "missing": missing["name"],
+                "n_without": len(without),
+                "without": round(pts_wo, 1),
+                "with": round(pts_w, 1),
+                "concurrent": concurrent,
+                "note": text + " A teammate absence is not an automatic role bump.",
+            })
+    return notes[:6]
+
+
 def _stacked_edges(ramps, own_outs, opp_outs, script, producers, floors) -> list[str]:
     edges = []
     if ramps:
@@ -371,8 +720,11 @@ def _stacked_edges(ramps, own_outs, opp_outs, script, producers, floors) -> list
             )
     pra = ((producers or {}).get("away") or {}).get("pra", {}).get("players") or []
     if pra:
-        edges.append("Start with top PRA / PTS / 3PM / REB producers, then ask who is out and whether H2H still applies.")
-    return edges[:6]
+        edges.append(
+            "Start with top PRA / PTS / 3PM / REB producers, then check whether the opportunity behind the average is still there."
+        )
+    edges.append("Two independent supports, then the most dangerous failure. Schedule alone is not a fatigue penalty.")
+    return edges[:7]
 
 
 def coverage_rows(hist, players, active_ids, team, opp, team_id, slate, legs) -> list[dict]:
@@ -458,6 +810,11 @@ def game_research(
         team_legs = [leg for leg in (legs or []) if leg.get("team") == team]
         floors = _floors(hist, players, active, team_id, slate, team_legs)
         cover = coverage_rows(hist, players, active, team, opp, team_id, slate, team_legs)
+        opportunity = _opportunity_notes(hist, players, active, team_id, slate)
+        threes = _three_notes(hist, players, active, team_id, slate)
+        pra_offset_notes = _pra_notes(hist, players, active, team_id, slate)
+        workload = _workload_notes(hist, players, active, team_id, slate)
+        absences = _absence_splits(hist, players, outs, active, team_id, slate)
         teams[team] = {
             "opp": opp,
             "producers": producers,
@@ -467,6 +824,11 @@ def game_research(
             "blowout": blowout,
             "floors": floors,
             "ramps": ramps,
+            "opportunity": opportunity,
+            "threes": threes,
+            "pra_offset": pra_offset_notes,
+            "workload": workload,
+            "absences": absences,
         }
         all_ramps.extend(ramps)
         all_floors.extend(floors)

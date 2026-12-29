@@ -24,7 +24,7 @@ from datetime import date as _date
 
 from propcomp.db import ROOT
 from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
-from propcomp.research import game_research
+from propcomp.research import game_research, opportunity_flags
 
 CODES = ("pts", "reb", "ast", "pra", "pr", "pa", "ra")
 FIELDS = {
@@ -1747,7 +1747,41 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     if fragile:
         tags.append({"t": "Fragile favorite", "k": "warn", "tip": FRAGILE_WHY})
     if rest == 1:
-        tags.append({"t": "B2B", "k": "info", "tip": "Second night of a back-to-back."})
+        tags.append({
+            "t": "B2B",
+            "k": "info",
+            "tip": "Second night of a back-to-back. Schedule context only — no automatic fatigue penalty.",
+        })
+    team_rows = [row for row in rows if not rows or row.get("team_id") == rows[-1].get("team_id")]
+    diag = opportunity_flags(team_rows or rows, code, line=line, opp_id=opp_id)
+    if diag.get("volume_slip"):
+        tags.append({
+            "t": "Shot volume slipping",
+            "k": "warn",
+            "tip": (
+                f"Last five {diag['fga5']} FGA against {diag['fga']} on the season "
+                f"({diag.get('fga36_5')} vs {diag.get('fga36')} per 36). Proposed until split-half."
+            ),
+        })
+    if diag.get("outlier_l5"):
+        tags.append({
+            "t": "Outlier last five",
+            "k": "info",
+            "tip": (
+                f"Last-five {SHORT[code]} {diag['l5']} falls to {diag['l5_ex_max']} without the biggest game. "
+                "Proposed workload-sensitivity check."
+            ),
+        })
+    if diag.get("h2h_collapse"):
+        last = diag.get("h2h_last") or {}
+        tags.append({
+            "t": "H2H collapse",
+            "k": "warn",
+            "tip": (
+                f"Last meeting {last.get('val')} {SHORT[code]} in {last.get('min')} min / {last.get('fga')} FGA. "
+                "Needs minutes and attempts before it counts as a matchup fade."
+            ),
+        })
     if script.get("risk") == "high":
         tags.append({"t": "Blowout risk", "k": "warn", "tip": f"{round((script.get('p_blow') or 0) * 100)}% chance the margin reaches {BLOWOUT}. Starters averaged 2.7 fewer minutes in those games."})
     if player_id in risk_ids:
@@ -1800,6 +1834,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         "matchup": matchup if matchup and matchup.get("rank") else None,
         "share": _round(share, 3), "share5": _round(share5, 3),
         "h2h_mean": _round(h2h_mean), "h2h_n": h2h_n,
+        "diag": diag,
         "safe": safe,
         "return_gap": return_gap,
         "return_soak": [
@@ -2137,6 +2172,7 @@ def _absorb(game, props, box, season: _Season, abbr) -> None:
             "opp_id": opp_id, "home_id": game["home_id"], "away_id": game["away_id"],
             "pts": row.get("pts") or 0, "reb": row.get("reb") or 0, "ast": row.get("ast") or 0,
             "fg3m": row.get("fg3m") or 0, "fg3a": row.get("fg3a") or 0,
+            "fgm": row.get("fgm") or 0, "fta": row.get("fta") or 0,
             "blk": row.get("blk") or 0, "stl": row.get("stl") or 0, "fga": row.get("fga") or 0,
             "min": (row.get("seconds") or 0) / 60.0, "date": game["slate_date"],
             "slate_date": game["slate_date"],

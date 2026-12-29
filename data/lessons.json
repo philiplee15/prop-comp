@@ -82,6 +82,18 @@
         "Coverage map keeps PTS, REB, AST, 3PM, and 3PA on one grid and starts collapsed."
       ],
       "evidence": "Detector is prospective. Early 1–2 game ramps get the score bump; a third game is tagged because the line may already have moved."
+    },
+    {
+      "date": "2026-12-29",
+      "title": "Opportunity checks from the living model",
+      "missed": "A season average can hide a slipping shot diet, a one-game workload spike, a three-point zero, or an H2H collapse that was really a minutes cut. Mitchell's 10+ points fell from 28/31 to 3/5 as minutes and shot share dropped. Sengun's last-five PRA was inflated by one 58-PRA game. Randle sat the fourth in the last Portland meeting.",
+      "why": "The NBA Model Learning, Parlay Loss, and opening-lines threads now screen current-season opportunity separately from conversion: FGA and FGA/36, three-point attempts with 0/1+/2+ frequencies, PRA compensation in scoring slumps, last-five means without the biggest game, concurrent-absence splits, and H2H collapses diagnosed with minutes and attempts. Automatic role uplift from teammate absences stays rejected. Back-to-backs stay schedule context, not a fatigue penalty. ChatGPT's 5% H2H overlay stays a separate challenger.",
+      "added": [
+        "Research cards now show opportunity vs conversion, the 5 3PA / 2 3PM screen with zero-make counts, PRA offsets, workload sensitivity, and concurrent-absence splits.",
+        "Legs carry unscored tags for slipping shot volume, outlier last fives, and H2H collapses that came with fewer minutes or shots.",
+        "Those proposed rules sit on the Report split-half table. None held in both halves, so Shine scores and locked-safe gates are unchanged."
+      ],
+      "evidence": "Report split-half on role scoring legs: shot-volume slip 66.7% then 40.5% (n=448); H2H collapse 63.1% then 43.0% (n=363); outlier last five 48.3% then 48.0% (n=2427). None held in both halves."
     }
   ]
 }
