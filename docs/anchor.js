@@ -172,13 +172,14 @@ function wireFeed(day) {
   fold.open = foldDefault("wire", true);
   const bits = [];
   if (counts.return) bits.push(`${counts.return} back`);
-  if (counts.trade) bits.push(`${counts.trade} new`);
+  if (counts.trade) bits.push(`${counts.trade} trade`);
+  if (counts.talk) bits.push(`${counts.talk} talk`);
   if (counts.injury) bits.push(`${counts.injury} out`);
   if (counts.news) bits.push(`${counts.news} news`);
   fold.append(el("summary", "", `Wire${bits.length ? ` · ${bits.join(" · ")}` : ` · ${items.length}`}`));
   const head = el("div", "wire-head");
   head.append(el("p", "eyebrow", "Tonight’s changes"));
-  head.append(el("p", "hero-sub", "Returns, trades, debuts, big outs, and ESPN headlines that can move volume before tip. Scan this before the card."));
+  head.append(el("p", "hero-sub", "Returns, trades, debuts, trade talks, big outs, and ESPN headlines that can move volume before tip. Scan this before the card."));
   fold.append(head);
   const marquee = el("div", "wire-marquee");
   const track = el("div", "wire-track");
@@ -970,7 +971,7 @@ function researchFold(game, view) {
   wrap.open = Boolean(state.researchOpen[game.id]);
   const ramps = research.ramps || [];
   wrap.append(el("summary", "", `Research card${ramps.length ? ` · ${ramps.length} ramp${ramps.length === 1 ? "" : "s"}` : ""}`));
-  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then opportunity checks — shot volume vs conversion, three-point frequencies, PRA offsets, workload sensitivity, concurrent-absence splits, and veteran minutes with earlier fourth-quarter sits. Current season only."));
+  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then opportunity checks — shot volume vs conversion, three-point frequencies, PRA offsets, workload sensitivity, concurrent-absence splits, veteran minutes with earlier fourth-quarter sits, and trades or debuts that can move a stat line. Current season only."));
   if (ramps.length) {
     const box = el("div", "research-block");
     box.append(el("h5", "", "Early ramp watch"));
@@ -1009,6 +1010,7 @@ function researchFold(game, view) {
       ["Workload sensitivity", info.workload],
       ["Absence splits", info.absences],
       ["Veteran minutes", info.veterans],
+      ["Trades and debuts", info.trades],
     ];
     noteRows.forEach(([label, rows]) => {
       (rows || []).forEach((item) => {

@@ -110,6 +110,12 @@ RULES = [
      "Held as over: 53.3% then 58.6%. Current-season minutes already cap the mean. Do not fade or change locked-safe gates. Research note only."),
     ("Veteran 35+ early fourth-quarter sits", lambda l: bool((l.get("diag") or {}).get("q4_early")),
      "Flipped between halves (45.3% then 59.7%). Earlier Q4 sits stay a research note. Scores and locked-safe gates unchanged."),
+    ("Debut game on a new team", lambda l: bool((l.get("diag") or {}).get("debut") or l.get("debut")),
+     "Sample is still thin. Old-team floors stay context. Debut legs stay off Shine picks, locked safe, and Challenge Double until a new-team sample exists."),
+    ("Thin new-team sample after a trade", lambda l: bool((l.get("diag") or {}).get("new_team") or l.get("new_team")),
+     "Fewer than 10 games on the new club. Research note and parlay block until the sample exists. Score unchanged unless both halves agree."),
+    ("Roster shock: star arrived or left", lambda l: bool((l.get("diag") or {}).get("roster_shock") or l.get("roster_shock")),
+     "Teammate usage can move on the first night. Automatic role uplift stays rejected. Research note only."),
 ]
 
 

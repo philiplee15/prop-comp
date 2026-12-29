@@ -25,6 +25,7 @@ from datetime import date as _date
 from propcomp.db import ROOT
 from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
 from propcomp.research import game_research, opportunity_flags, veteran_profile
+from propcomp import trades
 
 CODES = ("pts", "reb", "ast", "pra", "pr", "pa", "ra")
 FIELDS = {
@@ -820,6 +821,41 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
     team_meta = {}
     for team_id in (game["away_id"], game["home_id"]):
         regs = _regulars(season, team_id)
+        departed = []
+        if not final:
+            # Live roster is the source of truth. Last night's box score still
+            # lists a traded player on the old club until he debuts.
+            kept = {}
+            for player_id, rows in regs.items():
+                night = trades.tonight_team(player_id, avail, players, team_id)
+                if night and night != team_id:
+                    pts = _season_pts(season, player_id)
+                    if pts >= 8:
+                        departed.append({
+                            "id": player_id,
+                            "name": (players.get(player_id) or {}).get("name") or player_id,
+                            "pts": pts,
+                            "to": night,
+                        })
+                    continue
+                kept[player_id] = rows
+            regs = kept
+            for player_id, rows in list(season.hist.items()):
+                if not rows or rows[-1]["team_id"] != team_id:
+                    continue
+                night = trades.tonight_team(player_id, avail, players)
+                if not night or night == team_id:
+                    continue
+                if any(item["id"] == player_id for item in departed):
+                    continue
+                pts = _season_pts(season, player_id)
+                if pts >= 8:
+                    departed.append({
+                        "id": player_id,
+                        "name": (players.get(player_id) or {}).get("name") or player_id,
+                        "pts": pts,
+                        "to": night,
+                    })
         if final:
             out_ids = [player_id for player_id in regs if player_id not in played_now]
             risk_ids = set()
@@ -899,6 +935,42 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             active_set.add(player_id)
             if status == "risk":
                 risk_ids.add(player_id)
+        # Traded players are not regulars on the new club until they have a sample.
+        # Put them on tonight's board with old-team context and a debut block.
+        arrivals = []
+        for player_id in candidates:
+            if player_id in out_set:
+                continue
+            if not final:
+                night = trades.tonight_team(player_id, avail, players, team_id)
+                if night and night != team_id:
+                    continue
+                status = (avail.get(player_id) or {}).get("status") or "active"
+                if status == "out":
+                    continue
+            else:
+                status = "active"
+            hist = season.hist.get(player_id) or []
+            info = trades.context(hist, game["slate_date"], team_id, MIN_GAMES)
+            if not info["moved"] or len(hist) < MIN_GAMES:
+                continue
+            own = trades.display_rows(hist, game["slate_date"], team_id, MIN_GAMES)
+            regs[player_id] = own
+            if player_id not in active_set:
+                active.append(player_id)
+                active_set.add(player_id)
+            if status == "risk":
+                risk_ids.add(player_id)
+            arrivals.append({
+                "id": player_id,
+                "name": (players.get(player_id) or {}).get("name") or player_id,
+                "pts": _season_pts(season, player_id),
+                "from": info["from_team"],
+                "n_new": info["n_new"],
+                "debut": info["debut"],
+            })
+        arrivals.sort(key=lambda item: -item["pts"])
+        departed.sort(key=lambda item: -item["pts"])
         # Active returners: gap since last box score, used for comeback boost + teammate soak.
         returns = []
         for player_id in active:
@@ -916,6 +988,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             "regs": regs, "active": active, "outs": outs, "miss_pts": miss_pts,
             "rest": rest, "risk_ids": risk_ids, "returns": returns,
             "last_margin": last_margin, "rematch_margin": rematch,
+            "arrivals": arrivals, "departed": departed,
         }
 
     for team_id in (game["away_id"], game["home_id"]):
@@ -942,8 +1015,12 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
         candidates = []
         couplings = {}
         packs = {}
+        star_arrivals = [item for item in (meta.get("arrivals") or []) if (item.get("pts") or 0) >= trades.STAR_PTS]
+        star_departed = [item for item in (meta.get("departed") or []) if (item.get("pts") or 0) >= trades.STAR_PTS]
         for player_id in active:
-            rows = season.hist[player_id]
+            hist_rows = season.hist[player_id]
+            trade = trades.context(hist_rows, game["slate_date"], team_id, MIN_GAMES)
+            rows = trades.display_rows(hist_rows, game["slate_date"], team_id, MIN_GAMES)
             minutes = [row["min"] for row in rows]
             person = players.get(player_id) or {}
             name = person.get("name") or player_id
@@ -957,8 +1034,12 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
             ]
             share = _mean(shares)
             share5 = _mean(shares[-5:]) if len(shares) >= 5 else None
-            gap = _return_gap(rows, game["slate_date"])
+            gap = _return_gap(hist_rows, game["slate_date"])
             soak = [item for item in team_returns if item["id"] != player_id]
+            shock = []
+            if player_id not in {item["id"] for item in star_arrivals}:
+                shock.extend({"name": item["name"], "pts": item["pts"], "kind": "in"} for item in star_arrivals)
+            shock.extend({"name": item["name"], "pts": item["pts"], "kind": "out"} for item in star_departed)
             candidates.append({
                 "id": player_id, "name": name, "line": pts_line, "mean": _mean(pts_vals), "sd": _sd(pts_vals),
                 "led": _top_share(season, rows[-20:], "pts")[1], "games": len(rows),
@@ -978,7 +1059,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                     by_player.get(player_id, []), rank.get((player_id, code)), season, final, box,
                     outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id,
                     narratives, record, team_id == game["away_id"], matchup, share, share5,
-                    gap, soak, rematch_margin, last_margin, person,
+                    gap, soak, rematch_margin, last_margin, person, trade, shock,
                 )
                 if leg:
                     team_legs.append(leg)
@@ -1042,6 +1123,14 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                 setup["score"] = (setup.get("score") or 0) + 1
             setup["plus"] = plus
             leg["setup"] = setup
+        for leg in team_legs:
+            if (leg.get("debut") or leg.get("new_team")) and leg["status"] == "pool":
+                leg["status"] = "watch"
+                why = list(leg.get("why_not") or [])
+                note = "Debut or thin new-team sample stays off the pick pool"
+                if note not in why:
+                    why.append(note)
+                leg["why_not"] = why
         view["teams"][team]["ramps"] = [
             {"name": item["name"], "label": item["label"], "n": item["n"], "out": item["out"]}
             for item in ramps[:5]
@@ -1550,7 +1639,7 @@ def _apply_coupling(legs, couplings, packs, outs, opp_outs, script) -> None:
 def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, rank, season, final, box,
          outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives,
          record, is_away, matchup, share, share5, return_gap=None, return_soak=None,
-         rematch_margin=None, last_margin=None, person=None):
+         rematch_margin=None, last_margin=None, person=None, trade=None, shock=None):
     vals = [value(row, code) for row in rows]
     count = len(vals)
     mid = _mean(vals)
@@ -1606,11 +1695,13 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
                 record["raised"].add(hit, best[2])
             if role and not raised and code not in PICK_CODES:
                 record["boards"].add(hit, best[2])
+    trade = trade or {}
+    shock = shock or []
     map_ok = bool(
         rank and rank <= MAP_RANK and min_mean >= MAP_MINUTES
         and (line is not None or role)
     )
-    if not role and not map_ok:
+    if not role and not map_ok and not trade.get("thin"):
         return None
 
     open_line = _to_float(main.get("line_open")) if main else None
@@ -1665,6 +1756,13 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     why_not = []
     if points < SETUP_MIN:
         why_not.append(f"Edge score {points:+d}. A pick needs {SETUP_MIN:+d} or better")
+    if trade.get("block"):
+        if trade.get("debut"):
+            why_not.append("Debut game on a new team. Old-team floors stay context until a new-team sample exists")
+        else:
+            why_not.append(
+                f"Only {trade.get('n_new')} games on this team. Need {MIN_GAMES} before the floor is trusted"
+            )
     if player_id in risk_ids:
         why_not.append("Listed as questionable")
     if not role:
@@ -1678,6 +1776,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     status = "pool" if (
         role and points >= SETUP_MIN and player_id not in risk_ids
         and grade != "Swing" and code in PICK_CODES and not fragile
+        and not trade.get("block")
     ) else "watch"
 
     # Locked safe: the rung below the line, only when there is real room under it.
@@ -1689,8 +1788,8 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         room = (line - sp["line"]) / spread if line is not None else None
         locked = bool(
             role and code in PICK_CODES and room is not None and player_id not in risk_ids
-            and not fragile and clear_share >= SAFE_CLEAR and room >= SAFE_CUSHION
-            and sp["k10"] >= SAFE_K10
+            and not fragile and not trade.get("block") and clear_share >= SAFE_CLEAR
+            and room >= SAFE_CUSHION and sp["k10"] >= SAFE_K10
         )
         safe = {
             "line": sp["line"], "price": sp.get("price"), "dec": sp.get("dec"),
@@ -1703,7 +1802,7 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
                 record["locked"].add(safe["hit"], sp["dec"])
     floor_ok = bool(
         role and best and not raised and line is not None and player_id not in risk_ids
-        and grade != "Swing" and code in PICK_CODES
+        and grade != "Swing" and code in PICK_CODES and not trade.get("block")
     )
 
     rung_out = None
@@ -1805,6 +1904,34 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         tags.append({"t": "Blowout risk", "k": "warn", "tip": f"{round((script.get('p_blow') or 0) * 100)}% chance the margin reaches {BLOWOUT}. Starters averaged 2.7 fewer minutes in those games."})
     if player_id in risk_ids:
         tags.append({"t": "Questionable", "k": "warn", "tip": "Listed at risk on the availability report."})
+    if trade.get("debut"):
+        tags.append({
+            "t": "Debut",
+            "k": "warn",
+            "tip": (
+                "First game on this team. The card still shows his previous-team sample as context. "
+                "Minutes, usage, and counting stats can all move. Held off Shine picks, locked safe, and parlays until a new-team sample exists."
+            ),
+        })
+    elif trade.get("thin"):
+        tags.append({
+            "t": f"New team · {trade.get('n_new')}g",
+            "k": "warn",
+            "tip": (
+                f"Only {trade.get('n_new')} games on this club. Floors still lean on the previous team. "
+                f"Need {MIN_GAMES} games here before picks or parlays."
+            ),
+        })
+    if shock:
+        names = ", ".join(item["name"] for item in shock[:2])
+        kinds = {item.get("kind") for item in shock}
+        if "in" in kinds and "out" in kinds:
+            tip = f"{names} just changed the roster. Usage and minutes can move on the debut and the first few games."
+        elif "in" in kinds:
+            tip = f"{names} debuts tonight. Watch whether his usage comes out of this role."
+        else:
+            tip = f"{names} is off this roster. Remaining minutes and shots can move before the book fully catches up."
+        tags.append({"t": "Roster shock", "k": "info", "tip": tip})
     former = {row["team_id"] for row in rows if row["team_id"] != rows[-1]["team_id"]}
     if opp_id in former:
         tags.append({"t": "Former team", "k": "story", "tip": f"Played for {opp} earlier this season."})
@@ -1863,7 +1990,18 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         "fragile": fragile,
         "rematch_margin": rematch_margin,
         "last_margin": last_margin,
+        "debut": bool(trade.get("debut")),
+        "new_team": bool(trade.get("thin")),
+        "roster_shock": bool(shock),
     }
+    diag = dict(leg.get("diag") or {})
+    if trade.get("debut"):
+        diag["debut"] = True
+    if trade.get("thin"):
+        diag["new_team"] = True
+    if shock:
+        diag["roster_shock"] = True
+    leg["diag"] = diag
     if final:
         leg["act"] = act
         if line is not None:
@@ -2122,6 +2260,8 @@ def _fill_ok(leg: dict) -> bool:
     if not leg.get("coupled") or not leg.get("role") or leg.get("grade") == "Swing":
         return False
     if any("questionable" in why.lower() for why in (leg.get("why_not") or [])):
+        return False
+    if leg.get("debut") or leg.get("new_team"):
         return False
     setup = (leg.get("setup") or {}).get("score") or 0
     if setup < 2 or not _equity_ok(leg):

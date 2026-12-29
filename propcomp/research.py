@@ -15,6 +15,9 @@ Veterans 35 and older are read as a separate minutes case: restricted,
 controlled loads, and earlier fourth-quarter sits for health, fatigue, and
 injury risk. Current-season minutes already cap the mean; the card still
 has to stop treating a former star as a 36-minute closer.
+
+Trades and debuts are a roster shock: old-team floors do not travel cleanly,
+and remaining teammates can see usage move on the first night.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import statistics
 from datetime import date
 
 from propcomp.ramp import detect_team_ramps, ramp_summary
+from propcomp import trades
 
 PRODUCER_CODES = (
     ("pra", "PRA"),
@@ -774,6 +778,54 @@ def _younger_stars(hist, players, active_ids, team_id, slate) -> list[dict]:
     return stars
 
 
+def _trade_notes(hist, players, meta, team_id, slate, abbr) -> list[dict]:
+    """Debuts, thin new-team samples, and stars who just left the roster."""
+    notes = []
+    abbr = abbr or {}
+    for item in meta.get("arrivals") or []:
+        pid = item.get("id")
+        person = players.get(pid) or {}
+        info = trades.context(hist.get(pid, []), slate, team_id, trades.SHINE_SAMPLE)
+        from_abbr = abbr.get(info.get("from_team") or item.get("from") or "", info.get("from_team") or "")
+        prior = trades.display_rows(hist.get(pid, []), slate, team_id, trades.SHINE_SAMPLE)
+        pts = round(_mean([_stat(row, "pts") for row in prior]), 1) if prior else item.get("pts")
+        mins = round(_mean([_minutes(row) for row in prior]), 1) if prior else None
+        if info.get("debut"):
+            lead = f"{item.get('name') or person.get('name')} debuts from {from_abbr}"
+            body = (
+                f"Previous-team sample {pts} PTS"
+                + (f" in {mins} min" if mins is not None else "")
+                + f" over {info.get('prior_n') or len(prior)} games. "
+                "Treat that as context, not a new-team floor. Debut minutes and usage can move."
+            )
+        else:
+            lead = f"{item.get('name') or person.get('name')} has {info.get('n_new')} games on this team"
+            body = (
+                f"Still short of a trusted new-team sample. Previous club {from_abbr} was {pts} PTS. "
+                "Keep him off parlays until the new role settles."
+            )
+        notes.append({
+            "id": pid,
+            "name": item.get("name") or person.get("name") or pid,
+            "note": f"{lead}: {body}",
+            "debut": bool(info.get("debut")),
+            "n_new": info.get("n_new"),
+        })
+    for item in meta.get("departed") or []:
+        to_abbr = abbr.get(item.get("to") or "", item.get("to") or "")
+        notes.append({
+            "id": item.get("id"),
+            "name": item.get("name"),
+            "note": (
+                f"{item.get('name')} left for {to_abbr} after {item.get('pts')} PTS a night. "
+                "Remaining usage can move, especially on the first game without him. "
+                "Do not auto-boost a teammate until a with/without split shows the absorb."
+            ),
+            "departed": True,
+        })
+    return notes[:8]
+
+
 def _veteran_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
     """Restricted veteran loads and earlier Q4 sits versus younger stars."""
     notes = []
@@ -936,7 +988,13 @@ def coverage_rows(hist, players, active_ids, team, opp, team_id, slate, legs) ->
     for pid in active_ids:
         own = _prior(hist.get(pid, []), slate, team_id)
         if len(own) < MIN_GAMES:
-            continue
+            # Debut / thin new-team sample: keep the previous-club row visible as context.
+            info = trades.context(hist.get(pid, []), slate, team_id, trades.SHINE_SAMPLE)
+            if not info.get("thin"):
+                continue
+            own = trades.display_rows(hist.get(pid, []), slate, team_id, trades.SHINE_SAMPLE)
+            if len(own) < MIN_GAMES:
+                continue
         minutes = _mean([_minutes(row) for row in own])
         if minutes < ROLE_MINUTES:
             continue
@@ -1016,6 +1074,7 @@ def game_research(
         workload = _workload_notes(hist, players, active, team_id, slate)
         absences = _absence_splits(hist, players, outs, active, team_id, slate)
         veterans = _veteran_notes(hist, players, active, team_id, slate)
+        trade_notes = _trade_notes(hist, players, meta, team_id, slate, abbr)
         teams[team] = {
             "opp": opp,
             "producers": producers,
@@ -1031,6 +1090,7 @@ def game_research(
             "workload": workload,
             "absences": absences,
             "veterans": veterans,
+            "trades": trade_notes,
         }
         all_ramps.extend(ramps)
         all_floors.extend(floors)
@@ -1056,6 +1116,19 @@ def game_research(
             + " — use the current capped load and earlier fourth-quarter sits, not a prime-star close."
         )
         edges = edges[:7]
+    trade_names = [
+        item["name"]
+        for team in teams.values()
+        for item in team.get("trades") or []
+        if item.get("name")
+    ]
+    if trade_names:
+        edges.append(
+            "Roster shock: "
+            + ", ".join(trade_names[:4])
+            + " — debut and first games on a new team can move minutes and counting stats. Keep thin new-team samples off parlays."
+        )
+        edges = edges[:8]
     return {
         "teams": teams,
         "ramps": all_ramps,

@@ -21,6 +21,7 @@ from datetime import date as _date
 from itertools import combinations
 
 from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
+from propcomp import trades
 
 # --- Tunable gates (approve / revise these) ---------------------------------
 ALGO = {
@@ -35,6 +36,11 @@ ALGO = {
             "id": "avail",
             "title": "Active only",
             "rule": "Skip Out / Day-To-Day / Questionable as legs. Their absence still feeds the opportunity matrix for teammates.",
+        },
+        {
+            "id": "new_team",
+            "title": "New-team sample",
+            "rule": "Skip debut and early new-team games until the player has 8 games on tonight's club. Old-team floors do not travel with a trade, and the first games can move minutes and usage.",
         },
         {
             "id": "season_first",
@@ -837,6 +843,12 @@ def _absence_total_env(games, stats_by_game, hist, team_id: str, missing_ids: se
         # Require at least one of tonight's missing stars to have been out that night.
         sat = False
         for star_id in missing_ids:
+            played_here = any(
+                r.get("team_id") == team_id and r.get("slate_date", "") < slate
+                for r in hist.get(star_id, [])
+            )
+            if not played_here:
+                continue
             rows = [r for r in hist.get(star_id, []) if r["game_id"] == game["id"]]
             minutes = ((rows[0].get("seconds") or 0) / 60.0) if rows else 0.0
             if minutes < 12:
@@ -1295,6 +1307,27 @@ def _game_challenge(
     if out:
         names = [((players.get(pid) or {}).get("name") or pid) for pid in out]
         notes.append(f"Out: {', '.join(names)}")
+    debut_names = []
+    avail_team = {row["player_id"]: row.get("team_id") for row in (avail or [])}
+    is_final_game = game.get("status") == "final"
+    for pid, person in players.items():
+        prior_all = [r for r in hist.get(pid, []) if r["slate_date"] < slate]
+        last_team = prior_all[-1].get("team_id") if prior_all else None
+        if is_final_game:
+            night = last_team or avail_team.get(pid) or person.get("team_id")
+        else:
+            night = avail_team.get(pid) or person.get("team_id") or last_team
+        if night not in {game["home_id"], game["away_id"]}:
+            continue
+        info = trades.context(hist.get(pid, []), slate, night, MIN_GAMES)
+        if info.get("thin") and (person.get("name") or pid):
+            debut_names.append(person.get("name") or pid)
+    if debut_names:
+        notes.append(
+            "New-team sample still thin: "
+            + ", ".join(debut_names[:6])
+            + " — old-team floors stay off the ticket until 8 games on this club."
+        )
     if low_total:
         notes.append(f"Low total ({total}): prefer combo / peripheral floors over raw points.")
     notes.append(
@@ -1352,14 +1385,23 @@ def _game_challenge(
         pid = prop["player_id"]
         if pid in risk or pid in out:
             continue
-        raw_rows = [r for r in hist.get(pid, []) if r["slate_date"] < slate]
-        rows = _usable_rows(raw_rows)
-        if len(rows) < MIN_GAMES:
-            continue
         person = players.get(pid) or {}
-        team_id = rows[-1].get("team_id") or person.get("team_id")
+        avail_row = next((row for row in (avail or []) if row.get("player_id") == pid), {})
+        prior_all = [r for r in hist.get(pid, []) if r["slate_date"] < slate]
+        last_team = prior_all[-1].get("team_id") if prior_all else None
+        if is_final:
+            team_id = last_team or avail_row.get("team_id") or person.get("team_id")
+        else:
+            team_id = avail_row.get("team_id") or person.get("team_id") or last_team
         team = abbr.get(team_id, "")
         if team not in (home, away):
+            continue
+        info = trades.context(prior_all, slate, team_id, MIN_GAMES)
+        if info.get("block"):
+            continue
+        raw_rows = [r for r in prior_all if r.get("team_id") == team_id] or prior_all
+        rows = _usable_rows(raw_rows)
+        if len(rows) < MIN_GAMES:
             continue
         vals = [value(r, code) for r in rows]
         minutes_list = [(r.get("seconds") or 0) / 60.0 for r in rows]

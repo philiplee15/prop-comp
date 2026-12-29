@@ -108,7 +108,7 @@ def _last_played(stats_by_game, games, before: str) -> dict[str, dict]:
     return last
 
 
-def _team_scorers(stats_by_game, games, team_id: str, before: str, n: int = 8) -> list[dict]:
+def _team_scorers(stats_by_game, games, team_id: str, before: str, n: int = 8, players: dict | None = None) -> list[dict]:
     totals = defaultdict(list)
     for game in games:
         if game.get("status") != "final" or (game.get("slate_date") or "") >= before:
@@ -117,6 +117,8 @@ def _team_scorers(stats_by_game, games, team_id: str, before: str, n: int = 8) -
             continue
         for player_id, row in (stats_by_game.get(game["id"]) or {}).items():
             if row.get("team_id") != team_id or (row.get("seconds") or 0) <= 0:
+                continue
+            if players is not None and (players.get(player_id) or {}).get("team_id") not in {None, team_id}:
                 continue
             totals[player_id].append(row.get("pts") or 0)
     ranked = sorted(
@@ -163,7 +165,7 @@ def _roster_flips(
                     continue
                 from_abbr = _abbr(teams, prior["team_id"])
                 to_abbr = _abbr(teams, side)
-                scorers = _team_scorers(stats_by_game, games, side, slate)
+                scorers = _team_scorers(stats_by_game, games, side, slate, players=players)
                 # Who he is most likely to soak: same-bucket lead scorers still on the roster.
                 bucket = _pos_bucket(person.get("position"))
                 soaked = []
@@ -196,7 +198,9 @@ def _roster_flips(
                     "title": title,
                     "note": (
                         f"Last played for {from_abbr} on {prior['date']} "
-                        f"({prior['pts']} / {prior['reb']} / {prior['ast']})."
+                        f"({prior['pts']} / {prior['reb']} / {prior['ast']}). "
+                        "Debut and first games on a new team can move minutes and counting stats. "
+                        "Old-team floors stay off Shine picks and parlays until a new-team sample exists."
                         f"{soak_bit}"
                     ),
                     "game": game_id,
@@ -311,10 +315,12 @@ def _return_hits(
                 avg = _mean(season_pts.get(player_id) or [])
                 if avg is None or avg < 8:
                     continue
-                scorers = _team_scorers(stats_by_game, games, side, slate)
+                scorers = _team_scorers(stats_by_game, games, side, slate, players=players)
                 soaked = []
                 for mate in scorers:
                     if mate["id"] == player_id or mate["pts"] < BIG_PTS:
+                        continue
+                    if (players.get(mate["id"]) or {}).get("team_id") not in {None, side}:
                         continue
                     mate_status = (avail.get(mate["id"]) or {}).get("status") or "active"
                     if mate_status == "out":
@@ -353,6 +359,118 @@ def _return_hits(
                     "rank": 0 if avg >= RETURN_STAR else 1,
                 })
     items.sort(key=lambda item: (item["rank"], -(item.get("pts") or 0), -item.get("gap", 0)))
+    return items
+
+
+TRADE_WORDS = (
+    "trade", "traded", "trading", "deal", "acquire", "acquired", "swap",
+    "rumor", "rumour", "talks", "buzz", "pending", "sign-off", "sign off",
+)
+
+
+def _trade_talks(news: list[dict], players: dict, teams: dict) -> list[dict]:
+    """Important trade headlines, including talks that have not flipped a roster yet."""
+    names = sorted(
+        (
+            ((person.get("name") or "").strip(), player_id)
+            for player_id, person in players.items()
+            if (person.get("name") or "").strip()
+        ),
+        key=lambda item: -len(item[0]),
+    )
+    items = []
+    for article in news or []:
+        blob = " ".join([
+            article.get("title") or "",
+            article.get("note") or "",
+            " ".join(article.get("teams") or []),
+        ])
+        low = blob.lower()
+        if not any(word in low for word in TRADE_WORDS):
+            continue
+        mentioned = []
+        for name, player_id in names:
+            if name.lower() in low:
+                mentioned.append({
+                    "id": player_id,
+                    "name": name,
+                    "team": _abbr(teams, (players.get(player_id) or {}).get("team_id")),
+                })
+            if len(mentioned) >= 4:
+                break
+        title = article.get("title") or "Trade talk"
+        note = article.get("note") or "Trade talks can move usage before the roster officially flips."
+        if mentioned:
+            who = ", ".join(
+                f"{item['name']}" + (f" ({item['team']})" if item.get("team") else "")
+                for item in mentioned[:3]
+            )
+            note = f"{note} Watch {who} and the teammates whose usage would move."
+        items.append({
+            "id": f"talk:{article.get('id') or title}",
+            "kind": "trade",
+            "tag": "Trade talk",
+            "title": title,
+            "note": note[:280],
+            "url": article.get("url"),
+            "player": mentioned[0]["name"] if mentioned else None,
+            "rank": 0,
+        })
+    return items[:6]
+
+
+def _incoming_no_sample(
+    slate: str,
+    slate_games: list[dict],
+    teams: dict,
+    players: dict,
+    stats_by_game,
+    games,
+    news: list[dict],
+    avail_by_game,
+) -> list[dict]:
+    """Rostered names with no games this season who show up in trade headlines."""
+    last = _last_played(stats_by_game, games, slate)
+    blob = " ".join(
+        f"{item.get('title') or ''} {item.get('note') or ''}"
+        for item in (news or [])
+    ).lower()
+    if not blob:
+        return []
+    items = []
+    for game in slate_games:
+        away = _abbr(teams, game["away_id"])
+        home = _abbr(teams, game["home_id"])
+        avail = {row["player_id"]: row for row in avail_by_game.get(game["id"], [])}
+        for side in (game["away_id"], game["home_id"]):
+            for player_id, person in players.items():
+                if person.get("team_id") != side:
+                    continue
+                if last.get(player_id):
+                    continue
+                name = (person.get("name") or "").strip()
+                if not name or name.lower() not in blob:
+                    continue
+                status = (avail.get(player_id) or {}).get("status") or "active"
+                if status == "out":
+                    title = f"{name} joins {_abbr(teams, side)} — listed out"
+                else:
+                    title = f"{name} joins {_abbr(teams, side)} with no games this season"
+                items.append({
+                    "id": f"join:{player_id}:{game['id']}",
+                    "kind": "trade",
+                    "tag": "New teammate",
+                    "title": title,
+                    "note": (
+                        "No current-season sample on this club. Keep him off parlays "
+                        "until a role and minutes show up."
+                    ),
+                    "game": game["id"],
+                    "matchup": f"{away} @ {home}",
+                    "player": name,
+                    "team": _abbr(teams, side),
+                    "rank": 1,
+                })
     return items
 
 
@@ -395,12 +513,18 @@ def build(
     injuries = _availability_hits(slate_games, teams, players, avail_by_game, stats_by_game, games, slate)
     if news is None:
         news = fetch_espn_headlines()
+    talks = _trade_talks(news, players, teams)
+    joins = _incoming_no_sample(
+        slate, slate_games, teams, players, stats_by_game, games, news, avail_by_game,
+    )
     news = _filter_news(news, slate_games, teams)
 
     # Cap so the marquee stays scannable.
     items = []
     items.extend(returns[:8])
     items.extend(flips[:6])
+    items.extend(joins[:4])
+    items.extend(talks[:4])
     items.extend(injuries[:10])
     for article in news[:8]:
         items.append({
@@ -424,6 +548,7 @@ def build(
         "counts": {
             "return": sum(1 for item in unique if item["kind"] == "return"),
             "trade": sum(1 for item in unique if item["kind"] == "trade"),
+            "talk": sum(1 for item in unique if item.get("tag") == "Trade talk"),
             "injury": sum(1 for item in unique if item["kind"] == "injury"),
             "news": sum(1 for item in unique if item["kind"] == "news"),
         },

@@ -89,6 +89,15 @@ def absence_window(
     calendar = calendar if calendar is not None else team_calendar(hist, team_id, slate)
     if not calendar:
         return None
+    # A debut or newly traded star has not played for this club yet. Counting
+    # every prior team game as an absence invents a fake 30-game ramp.
+    played_here = any(
+        row.get("team_id") == team_id and _minutes(row) >= STAR_MINUTES
+        for row in hist.get(star_id, [])
+        if _date_of(row) and _date_of(row) < slate
+    )
+    if not played_here:
+        return None
     missed = []
     for game in reversed(calendar):
         if _star_minutes(hist, star_id, game["game_id"]) >= STAR_MINUTES:

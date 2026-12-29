@@ -36,7 +36,7 @@ Each game then shows:
 - **Game script.** Favorite win chance, chance it stays in single digits, chance it reaches 18 or more.
 - **Who leads each team.** Every scorer is treated as a bell curve around his points line (his season average when no line is posted), and the card gives each one's chance of finishing with the team high. A team gets a takeover watch when the usual top scorer is under 50% and a teammate is at 25% or better. The card also shows each player's share of the team's shots, free throws and turnovers, season against last five.
 - **Coverage map.** A heat map of the alternate ladder: one row per rotation player, one box per rung, coloured by how often he has cleared that rung this season, with tonight's line outlined in the same column on every row. A line sitting in green is low for him; a line in amber is a coin flip. Tabs switch between points, PRA, P+R, P+A, rebounds, assists and R+A. Tap a name for the setup checks, the full ladder and his profile.
-- **Research card.** Each game also carries the manual stack plus current-season opportunity checks: shot volume versus conversion, three-point attempt/make frequencies, PRA compensation, last-five means without the biggest game, concurrent-absence splits, H2H collapses read with minutes and attempts, and veteran minutes. Players 35 and older with a capped load are read as an alternative role, and earlier fourth-quarter sits for health and fatigue are tracked against younger stars. Those checks are notes until the Report split-half test adopts a score.
+- **Research card.** Each game also carries the manual stack plus current-season opportunity checks: shot volume versus conversion, three-point attempt/make frequencies, PRA compensation, last-five means without the biggest game, concurrent-absence splits, H2H collapses read with minutes and attempts, veteran minutes, and trades or debuts. Players 35 and older with a capped load are read as an alternative role, and earlier fourth-quarter sits for health and fatigue are tracked against younger stars. Those checks are notes until the Report split-half test adopts a score.
 
 ### What the backtest shows
 
@@ -77,7 +77,9 @@ Add an entry to `data/narratives.json` to tag a player, team, or matchup on a da
 
 ### Nightly wire
 
-The board opens with a **Wire** strip: returns after multi-game gaps (with who they may soak), trades and debuts, big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. Star-back soaks move the Shine edge score; a bare "Returning" tag does not (the backtest showed no lift, 37% over, n=62).
+The board opens with a **Wire** strip: returns after multi-game gaps (with who they may soak), trades and debuts, trade talks, big outs and day-to-day names, and ESPN headlines for tonight’s teams. Built in `propcomp/wire.py` on each export. Star-back soaks move the Shine edge score; a bare "Returning" tag does not (the backtest showed no lift, 37% over, n=62).
+
+A traded player is priced on tonight’s roster, not last night’s box score. Until he has 10 games on the new club, the card shows the previous-team sample as context, tags the debut, and keeps him off Shine picks, locked safe, and Challenge Double. Remaining teammates get a roster-shock note. Automatic role uplift from a star arriving or leaving stays rejected.
 
 ### Locked safe tier and the Report
 
