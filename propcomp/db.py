@@ -20,7 +20,10 @@ CREATE TABLE IF NOT EXISTS players (
     name TEXT NOT NULL,
     short_name TEXT,
     team_id TEXT,
-    position TEXT
+    position TEXT,
+    birth_date TEXT,
+    age INTEGER,
+    exp_years INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS games (
@@ -140,8 +143,19 @@ def migrate(conn: sqlite3.Connection) -> None:
         "fg3a": "INTEGER",
         "oreb": "INTEGER",
         "plus_minus": "INTEGER",
+        "q4_seconds": "INTEGER",
+        "q4_finish": "INTEGER",
     }
     for name, kind in additions.items():
         if name not in columns:
             conn.execute(f"ALTER TABLE player_games ADD COLUMN {name} {kind}")
+    player_cols = {row[1] for row in conn.execute("PRAGMA table_info(players)")}
+    player_adds = {
+        "birth_date": "TEXT",
+        "age": "INTEGER",
+        "exp_years": "INTEGER",
+    }
+    for name, kind in player_adds.items():
+        if name not in player_cols:
+            conn.execute(f"ALTER TABLE players ADD COLUMN {name} {kind}")
     conn.commit()

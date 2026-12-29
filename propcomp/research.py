@@ -10,11 +10,17 @@ shot volume versus conversion, three-point attempt/make frequencies, PRA
 compensation, workload sensitivity, concurrent-absence splits, and H2H
 collapse diagnosis. Those notes stay proposed until the Report split-half
 test adopts a score or gate.
+
+Veterans 35 and older are read as a separate minutes case: restricted,
+controlled loads, and earlier fourth-quarter sits for health, fatigue, and
+injury risk. Current-season minutes already cap the mean; the card still
+has to stop treating a former star as a 36-minute closer.
 """
 
 from __future__ import annotations
 
 import statistics
+from datetime import date
 
 from propcomp.ramp import detect_team_ramps, ramp_summary
 
@@ -35,6 +41,11 @@ FLOOR_LOW = 0.65
 FLOOR_HIGH = 0.80
 ROLE_MINUTES = 20.0
 MIN_GAMES = 8
+VETERAN_AGE = 35
+YOUNGER_STAR_AGE = 32
+RESTRICTED_MINUTES = 33.0
+Q4_EARLY_SECONDS = 6 * 60
+Q4_CLOSE_MARGIN = 12
 
 
 def _mean(values):
@@ -81,6 +92,116 @@ def _prior(rows: list[dict], slate: str, team_id: str | None = None) -> list[dic
 
 def _games_played(hist, pid) -> set:
     return {row.get("game_id") for row in hist.get(pid, []) if _minutes(row) > 0 and row.get("game_id")}
+
+
+def age_on(person: dict | None, slate: str) -> int | None:
+    """Age on the slate date from birth date, falling back to the stored ESPN age."""
+    person = person or {}
+    raw = person.get("birth_date") or ""
+    if raw and slate:
+        try:
+            born = date.fromisoformat(str(raw)[:10])
+            day = date.fromisoformat(str(slate)[:10])
+            years = day.year - born.year - ((day.month, day.day) < (born.month, born.day))
+            return years
+        except ValueError:
+            pass
+    if person.get("age") is not None:
+        try:
+            return int(person["age"])
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _q4_minutes(row: dict) -> float | None:
+    if row.get("q4_seconds") is None:
+        return None
+    return float(row["q4_seconds"]) / 60.0
+
+
+def _margin(row: dict) -> float | None:
+    if row.get("margin") is not None:
+        return float(row["margin"])
+    home = row.get("home_score")
+    away = row.get("away_score")
+    team_id = row.get("team_id")
+    home_id = row.get("home_id")
+    if home is None or away is None or not team_id or not home_id:
+        return None
+    if str(team_id) == str(home_id):
+        return float(home) - float(away)
+    return float(away) - float(home)
+
+
+def veteran_profile(rows: list[dict], person: dict | None, slate: str) -> dict:
+    """Current-season load for a 35+ player. Empty when he is younger or unaged."""
+    age = age_on(person, slate)
+    if age is None or age < VETERAN_AGE or not rows:
+        return {}
+    minutes = [_minutes(row) for row in rows]
+    pts = [_stat(row, "pts") for row in rows]
+    min_mean = _mean(minutes)
+    min_max = max(minutes) if minutes else 0.0
+    short_share = sum(1 for item in minutes if item <= 30) / len(minutes)
+    restricted = bool(
+        min_mean <= RESTRICTED_MINUTES
+        or min_max <= 34
+        or short_share >= 0.40
+    )
+    q4_vals = [_q4_minutes(row) for row in rows]
+    q4_known = [item for item in q4_vals if item is not None]
+    q4_mean = _mean(q4_known) if q4_known else None
+    early_n = 0
+    close_early_n = 0
+    close_n = 0
+    finish_n = 0
+    for row, q4 in zip(rows, q4_vals):
+        if q4 is None:
+            continue
+        sat_q4 = q4 <= 0.05
+        short_q4 = q4 * 60 <= Q4_EARLY_SECONDS
+        if short_q4 or sat_q4:
+            early_n += 1
+        if row.get("q4_finish"):
+            finish_n += 1
+        margin = _margin(row)
+        if margin is not None and abs(margin) < Q4_CLOSE_MARGIN:
+            close_n += 1
+            # Close-game sits are the health/fatigue case, not garbage-time rest.
+            if short_q4 or sat_q4 or row.get("q4_finish") == 0:
+                close_early_n += 1
+    early_share = (early_n / len(q4_known)) if q4_known else None
+    close_early_share = (close_early_n / close_n) if close_n else None
+    sat_share = (sum(1 for item in q4_known if item <= 0.05) / len(q4_known)) if q4_known else None
+    q4_early = bool(
+        q4_known
+        and (
+            (q4_mean is not None and q4_mean <= 7.0)
+            or (sat_share is not None and sat_share >= 0.25)
+            or (close_early_share is not None and close_n >= 4 and close_early_share >= 0.40)
+        )
+    )
+    pts_mean = _mean(pts)
+    role_line = bool(restricted and (pts_mean < 16 or min_mean < 28))
+    return {
+        "age": age,
+        "n": len(rows),
+        "min": round(min_mean, 1),
+        "min_max": round(min_max, 1),
+        "pts": round(pts_mean, 1),
+        "short_share": round(short_share, 3),
+        "restricted": restricted,
+        "role_line": role_line,
+        "q4_n": len(q4_known),
+        "q4": None if q4_mean is None else round(q4_mean, 1),
+        "q4_early": q4_early,
+        "early_share": None if early_share is None else round(early_share, 3),
+        "sat_share": None if sat_share is None else round(sat_share, 3),
+        "close_n": close_n,
+        "close_early_share": None if close_early_share is None else round(close_early_share, 3),
+        "finish_share": round(finish_n / len(q4_known), 3) if q4_known else None,
+    }
 
 
 def opportunity_flags(rows: list[dict], code: str = "pra", line=None, opp_id: str | None = None) -> dict:
@@ -626,6 +747,85 @@ def _workload_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
     return notes[:5]
 
 
+def _younger_stars(hist, players, active_ids, team_id, slate) -> list[dict]:
+    stars = []
+    for pid in active_ids:
+        person = players.get(pid) or {}
+        age = age_on(person, slate)
+        if age is None or age >= YOUNGER_STAR_AGE:
+            continue
+        rows = _prior(hist.get(pid, []), slate, team_id)
+        if len(rows) < 6:
+            continue
+        minutes = _mean([_minutes(row) for row in rows])
+        pts = _mean([_stat(row, "pts") for row in rows])
+        if minutes < 28 or pts < 16:
+            continue
+        q4_vals = [_q4_minutes(row) for row in rows]
+        q4_known = [item for item in q4_vals if item is not None]
+        stars.append({
+            "id": pid,
+            "name": person.get("name") or pid,
+            "age": age,
+            "min": round(minutes, 1),
+            "q4": round(_mean(q4_known), 1) if q4_known else None,
+        })
+    stars.sort(key=lambda item: -item["min"])
+    return stars
+
+
+def _veteran_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
+    """Restricted veteran loads and earlier Q4 sits versus younger stars."""
+    notes = []
+    younger = _younger_stars(hist, players, active_ids, team_id, slate)
+    younger_q4 = [item["q4"] for item in younger if item.get("q4") is not None]
+    younger_mean = _mean(younger_q4) if younger_q4 else None
+    for pid in active_ids:
+        person = players.get(pid) or {}
+        rows = _prior(hist.get(pid, []), slate, team_id)
+        if len(rows) < 2:
+            continue
+        profile = veteran_profile(rows, person, slate)
+        if not profile:
+            continue
+        name = person.get("name") or pid
+        bits = [
+            f"age {profile['age']}, {profile['min']} min (max {profile['min_max']}) and {profile['pts']} PTS"
+        ]
+        if profile["restricted"]:
+            bits.append("minutes are capped and controlled")
+        if profile["role_line"]:
+            bits.append("treat the current line as an alternative role, not a prime-star workload")
+        elif profile["restricted"]:
+            bits.append("scoring can still be star-level, but the night is a shorter shift")
+        if profile.get("q4") is not None:
+            bits.append(
+                f"Q4 {profile['q4']} min, finished {int(round((profile.get('finish_share') or 0) * profile['q4_n']))}/{profile['q4_n']}"
+            )
+        if younger_mean is not None and profile.get("q4") is not None and profile["q4"] + 1.0 < younger_mean:
+            names = ", ".join(item["name"] for item in younger[:2])
+            bits.append(
+                f"younger stars ({names}) average {younger_mean:.1f} Q4 min; he is pulled earlier"
+            )
+        if profile.get("close_early_share") is not None and profile["close_n"] >= 3:
+            bits.append(
+                f"in {profile['close_n']} close games he sat most of Q4 or left early "
+                f"{profile['close_early_share']:.0%} of the time"
+            )
+        if not (profile["restricted"] or profile["q4_early"] or (
+            younger_mean is not None and profile.get("q4") is not None and profile["q4"] + 1.0 < younger_mean
+        )):
+            continue
+        notes.append({
+            "id": pid,
+            "name": name,
+            "note": f"{name}: {'; '.join(bits)}. Health, fatigue, and leftover energy come before a late counting-stat chase.",
+            **profile,
+        })
+    notes.sort(key=lambda item: (not item.get("role_line"), not item.get("q4_early"), item["name"]))
+    return notes[:6]
+
+
 def _absence_splits(hist, players, outs, active_ids, team_id, slate) -> list[dict]:
     """With/without splits, then a second split that holds other current outs constant."""
     notes = []
@@ -815,6 +1015,7 @@ def game_research(
         pra_offset_notes = _pra_notes(hist, players, active, team_id, slate)
         workload = _workload_notes(hist, players, active, team_id, slate)
         absences = _absence_splits(hist, players, outs, active, team_id, slate)
+        veterans = _veteran_notes(hist, players, active, team_id, slate)
         teams[team] = {
             "opp": opp,
             "producers": producers,
@@ -829,6 +1030,7 @@ def game_research(
             "pra_offset": pra_offset_notes,
             "workload": workload,
             "absences": absences,
+            "veterans": veterans,
         }
         all_ramps.extend(ramps)
         all_floors.extend(floors)
@@ -841,6 +1043,19 @@ def game_research(
         {"away": teams.get(abbr.get(game["away_id"], ""), {})},
         all_floors,
     )
+    veteran_roles = [
+        item["name"]
+        for team in teams.values()
+        for item in team.get("veterans") or []
+        if item.get("restricted") or item.get("q4_early")
+    ]
+    if veteran_roles:
+        edges.append(
+            "Veteran minutes: "
+            + ", ".join(veteran_roles[:4])
+            + " — use the current capped load and earlier fourth-quarter sits, not a prime-star close."
+        )
+        edges = edges[:7]
     return {
         "teams": teams,
         "ramps": all_ramps,

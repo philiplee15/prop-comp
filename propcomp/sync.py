@@ -15,6 +15,7 @@ from propcomp.grade import (
     consume_play,
     first_baskets,
     first_three,
+    fourth_quarter,
     grade_prop,
     kind_for,
     parse_box_stats,
@@ -66,15 +67,21 @@ def refresh_teams(conn) -> None:
         )
         for athlete in espn.roster(str(team["id"])):
             position = (athlete.get("position") or {}).get("abbreviation")
+            birth = _birth_date(athlete.get("dateOfBirth"))
+            experience = athlete.get("experience") or {}
+            exp_years = experience.get("years") if isinstance(experience, dict) else None
             conn.execute(
                 """
-                INSERT INTO players (id, name, short_name, team_id, position)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO players (id, name, short_name, team_id, position, birth_date, age, exp_years)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     name=excluded.name,
                     short_name=excluded.short_name,
                     team_id=excluded.team_id,
-                    position=excluded.position
+                    position=excluded.position,
+                    birth_date=COALESCE(excluded.birth_date, players.birth_date),
+                    age=COALESCE(excluded.age, players.age),
+                    exp_years=COALESCE(excluded.exp_years, players.exp_years)
                 """,
                 (
                     str(athlete["id"]),
@@ -82,34 +89,82 @@ def refresh_teams(conn) -> None:
                     athlete.get("shortName"),
                     str(team["id"]),
                     position,
+                    birth,
+                    athlete.get("age"),
+                    exp_years,
                 ),
             )
 
 
+def _birth_date(raw) -> str | None:
+    if not raw:
+        return None
+    text = str(raw)
+    return text[:10] if len(text) >= 10 else None
+
+
+def _store_athlete_bio(conn, player_id: str, payload: dict | None) -> None:
+    if not payload:
+        return
+    experience = payload.get("experience") or {}
+    exp_years = experience.get("years") if isinstance(experience, dict) else None
+    conn.execute(
+        """
+        UPDATE players
+        SET birth_date=COALESCE(?, birth_date),
+            age=COALESCE(?, age),
+            exp_years=COALESCE(?, exp_years),
+            name=COALESCE(?, name)
+        WHERE id=?
+        """,
+        (
+            _birth_date(payload.get("dateOfBirth")),
+            payload.get("age"),
+            exp_years,
+            payload.get("displayName"),
+            player_id,
+        ),
+    )
+
+
 def ensure_player(conn, player_id: str, name: str | None = None, team_id: str | None = None) -> None:
-    existing = conn.execute("SELECT id FROM players WHERE id=?", (player_id,)).fetchone()
+    existing = conn.execute("SELECT id, birth_date FROM players WHERE id=?", (player_id,)).fetchone()
     if existing and name:
         conn.execute(
             "UPDATE players SET name=COALESCE(?, name), team_id=COALESCE(?, team_id) WHERE id=?",
             (name, team_id, player_id),
         )
+        if existing["birth_date"]:
+            return
+    elif existing and existing["birth_date"]:
         return
-    if existing:
-        return
-    if not name:
+    payload = None
+    if not existing or not name or not (existing and existing["birth_date"]):
         payload = espn.athlete(player_id)
-        if payload:
+        if payload and not name:
             name = payload.get("displayName")
             team_ref = (payload.get("team") or {}).get("$ref") or ""
             if "/teams/" in team_ref and not team_id:
                 team_id = team_ref.split("/teams/")[1].split("?")[0]
+    if existing:
+        _store_athlete_bio(conn, player_id, payload)
+        return
+    experience = (payload or {}).get("experience") or {}
+    exp_years = experience.get("years") if isinstance(experience, dict) else None
     conn.execute(
         """
-        INSERT INTO players (id, name, short_name, team_id, position)
-        VALUES (?, ?, NULL, ?, NULL)
+        INSERT INTO players (id, name, short_name, team_id, position, birth_date, age, exp_years)
+        VALUES (?, ?, NULL, ?, NULL, ?, ?, ?)
         ON CONFLICT(id) DO NOTHING
         """,
-        (player_id, name or f"Player {player_id}", team_id),
+        (
+            player_id,
+            name or f"Player {player_id}",
+            team_id,
+            _birth_date((payload or {}).get("dateOfBirth")),
+            (payload or {}).get("age"),
+            exp_years,
+        ),
     )
 
 
@@ -280,6 +335,12 @@ def parse_summary(payload: dict) -> tuple[dict, dict]:
                 "quarters": quarters.get(player_id) or {},
                 **parsed,
             }
+    stints = fourth_quarter(payload)
+    if stints:
+        for player_id, player in players.items():
+            stint = stints.get(player_id) or {}
+            player["q4_seconds"] = stint.get("seconds", 0 if player.get("played") else None)
+            player["q4_finish"] = stint.get("finish", 0)
     return players, {
         "first_basket": first_player,
         "first_team_fg": by_team,
@@ -371,8 +432,9 @@ def store_game(conn, game: dict, fetched: dict) -> None:
         INSERT INTO player_games (
             game_id, player_id, team_id, minutes, seconds, starter,
             pts, reb, ast, fg3m, stl, blk, tov,
-            fgm, fga, ftm, fta, fg3a, oreb, plus_minus
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            fgm, fga, ftm, fta, fg3a, oreb, plus_minus,
+            q4_seconds, q4_finish
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         [
             (
@@ -396,6 +458,8 @@ def store_game(conn, game: dict, fetched: dict) -> None:
                 player.get("fg3a"),
                 player.get("oreb"),
                 player.get("plus_minus"),
+                player.get("q4_seconds"),
+                player.get("q4_finish"),
             )
             for player in players.values()
         ],
@@ -644,6 +708,95 @@ def backfill_shooting(conn) -> None:
             print(f"[{done}/{len(game_ids)}] {game_id} shooting stored", flush=True)
 
 
+def backfill_ages(conn) -> None:
+    """Roster refresh covers current clubs. Everyone else still needs a birth date."""
+    missing = [
+        row[0]
+        for row in conn.execute(
+            "SELECT id FROM players WHERE birth_date IS NULL OR birth_date=''"
+        )
+    ]
+    if not missing:
+        print("Player ages already stored")
+        return
+    print(f"Backfilling ages for {len(missing)} players")
+    done = 0
+    for player_id in missing:
+        done += 1
+        try:
+            payload = espn.athlete(player_id)
+        except Exception as error:
+            print(f"[{done}/{len(missing)}] {player_id} age error {error}", flush=True)
+            continue
+        _store_athlete_bio(conn, player_id, payload)
+        if done % 40 == 0:
+            conn.commit()
+    conn.commit()
+    left = conn.execute(
+        "SELECT COUNT(*) FROM players WHERE birth_date IS NULL OR birth_date=''"
+    ).fetchone()[0]
+    print(f"Ages stored; {left} players still missing a birth date")
+
+
+def backfill_q4(conn) -> None:
+    """Final games were stored before fourth-quarter minutes were kept."""
+    game_ids = [
+        row[0]
+        for row in conn.execute(
+            """
+            SELECT DISTINCT g.id
+            FROM games g
+            JOIN player_games pg ON pg.game_id = g.id
+            WHERE g.status='final' AND pg.seconds > 0 AND pg.q4_seconds IS NULL
+            """
+        )
+    ]
+    if not game_ids:
+        print("Fourth-quarter minutes already stored")
+        return
+    workers = int(os.environ.get("PROPCOMP_WORKERS") or "5")
+    print(f"Backfilling fourth-quarter minutes for {len(game_ids)} games")
+    done = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        future_map = {pool.submit(espn.summary, game_id): game_id for game_id in game_ids}
+        for future in as_completed(future_map):
+            game_id = future_map[future]
+            done += 1
+            try:
+                payload = future.result()
+            except Exception as error:
+                print(f"[{done}/{len(game_ids)}] {game_id} q4 error {error}", flush=True)
+                continue
+            if not payload:
+                print(f"[{done}/{len(game_ids)}] {game_id} q4 missing", flush=True)
+                continue
+            players, _context = parse_summary(payload)
+            updates = []
+            for player in players.values():
+                if player.get("q4_seconds") is None and player.get("played"):
+                    # Reconstruction failed for this summary; retry on a later sync.
+                    continue
+                updates.append(
+                    (
+                        player.get("q4_seconds") if player.get("played") else 0,
+                        player.get("q4_finish") if player.get("played") else 0,
+                        game_id,
+                        player["player_id"],
+                    )
+                )
+            if updates:
+                conn.executemany(
+                    """
+                    UPDATE player_games
+                    SET q4_seconds=?, q4_finish=?
+                    WHERE game_id=? AND player_id=?
+                    """,
+                    updates,
+                )
+                conn.commit()
+            print(f"[{done}/{len(game_ids)}] {game_id} q4 stored", flush=True)
+
+
 def first_open_date(conn, today: date) -> date:
     """Finished games are frozen, so the schedule only needs reading from the oldest open one."""
     if not conn.execute("SELECT 1 FROM games LIMIT 1").fetchone():
@@ -726,6 +879,8 @@ def main() -> None:
             )
     regrade_incomplete(conn)
     backfill_shooting(conn)
+    backfill_ages(conn)
+    backfill_q4(conn)
     availability.refresh(conn)
     kalshi.refresh(conn)
     prune_snapshots(conn)

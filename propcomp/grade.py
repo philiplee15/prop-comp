@@ -430,3 +430,106 @@ def first_baskets(plays: list[dict]) -> tuple[str | None, dict[str, str]]:
         if first_player and len(by_team) >= 2:
             break
     return first_player, by_team
+
+
+def _clock_left(display) -> float | None:
+    if display is None or display == "":
+        return None
+    text = str(display)
+    try:
+        if ":" in text:
+            minutes, seconds = text.split(":", 1)
+            return int(minutes) * 60 + float(seconds)
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _period_length(period: int) -> float:
+    return 300.0 if period > 4 else 720.0
+
+
+def fourth_quarter(payload: dict) -> dict[str, dict]:
+    """Reconstruct fourth-quarter seconds from starters and substitutions.
+
+    Box-score minutes stay the source of truth for the night. This only tracks
+    who was on the floor in Q4, so a veteran sit can be separated from a short
+    first half. Overtime is ignored: the health pull the model cares about is
+    the fourth.
+    """
+    plays = payload.get("plays") or []
+    if not plays:
+        return {}
+    starters: set[str] = set()
+    for team_block in (payload.get("boxscore") or {}).get("players") or []:
+        groups = team_block.get("statistics") or []
+        if not groups:
+            continue
+        for athlete in groups[0].get("athletes") or []:
+            player_id = str((athlete.get("athlete") or {}).get("id") or "")
+            if player_id and athlete.get("starter"):
+                starters.add(player_id)
+    if len(starters) < 8:
+        return {}
+
+    # ESPN sequence numbers are not always chronological. The payload order is.
+    ordered = plays
+    on_court = set(starters)
+    q4 = {player_id: 0.0 for player_id in starters}
+    finish: set[str] = set()
+    period = 1
+    last = 720.0
+
+    def credit(elapsed: float, current_period: int) -> None:
+        if elapsed <= 0 or current_period != 4:
+            return
+        for player_id in on_court:
+            q4[player_id] = q4.get(player_id, 0.0) + elapsed
+
+    for play in ordered:
+        nxt = int((play.get("period") or {}).get("number") or period)
+        clock = _clock_left((play.get("clock") or {}).get("displayValue"))
+        if clock is None:
+            clock = last if nxt == period else _period_length(nxt)
+        while period < nxt:
+            credit(max(0.0, last), period)
+            if period == 4:
+                finish = set(on_court)
+            period += 1
+            last = _period_length(period)
+        credit(max(0.0, last - clock), period)
+        last = clock
+        type_text = ((play.get("type") or {}).get("text") or "")
+        if type_text != "Substitution":
+            continue
+        parts = [
+            str((item.get("athlete") or {}).get("id") or "")
+            for item in (play.get("participants") or [])
+            if (item.get("athlete") or {}).get("id")
+        ]
+        if len(parts) >= 2:
+            incoming, outgoing = parts[0], parts[1]
+            on_court.discard(outgoing)
+            on_court.add(incoming)
+            q4.setdefault(incoming, 0.0)
+            q4.setdefault(outgoing, 0.0)
+        elif len(parts) == 1:
+            player_id = parts[0]
+            if player_id in on_court:
+                on_court.discard(player_id)
+            else:
+                on_court.add(player_id)
+                q4.setdefault(player_id, 0.0)
+    credit(max(0.0, last), period)
+    if period == 4:
+        finish = set(on_court)
+    elif period > 4:
+        # Q4 already closed when the period advanced.
+        pass
+    return {
+        player_id: {
+            "seconds": int(round(seconds)),
+            "finish": 1 if player_id in finish else 0,
+        }
+        for player_id, seconds in q4.items()
+    }

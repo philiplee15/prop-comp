@@ -24,7 +24,7 @@ from datetime import date as _date
 
 from propcomp.db import ROOT
 from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
-from propcomp.research import game_research, opportunity_flags
+from propcomp.research import game_research, opportunity_flags, veteran_profile
 
 CODES = ("pts", "reb", "ast", "pra", "pr", "pa", "ra")
 FIELDS = {
@@ -978,7 +978,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                     by_player.get(player_id, []), rank.get((player_id, code)), season, final, box,
                     outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id,
                     narratives, record, team_id == game["away_id"], matchup, share, share5,
-                    gap, soak, rematch_margin, last_margin,
+                    gap, soak, rematch_margin, last_margin, person,
                 )
                 if leg:
                     team_legs.append(leg)
@@ -1550,7 +1550,7 @@ def _apply_coupling(legs, couplings, packs, outs, opp_outs, script) -> None:
 def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, rank, season, final, box,
          outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives,
          record, is_away, matchup, share, share5, return_gap=None, return_soak=None,
-         rematch_margin=None, last_margin=None):
+         rematch_margin=None, last_margin=None, person=None):
     vals = [value(row, code) for row in rows]
     count = len(vals)
     mid = _mean(vals)
@@ -1754,6 +1754,9 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
         })
     team_rows = [row for row in rows if not rows or row.get("team_id") == rows[-1].get("team_id")]
     diag = opportunity_flags(team_rows or rows, code, line=line, opp_id=opp_id)
+    veteran = veteran_profile(team_rows or rows, person, game["slate_date"])
+    if veteran:
+        diag = {**diag, **veteran}
     if diag.get("volume_slip"):
         tags.append({
             "t": "Shot volume slipping",
@@ -1771,6 +1774,22 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
                 f"Last-five {SHORT[code]} {diag['l5']} falls to {diag['l5_ex_max']} without the biggest game. "
                 "Proposed workload-sensitivity check."
             ),
+        })
+    if veteran.get("restricted") or veteran.get("q4_early"):
+        bits = [f"Age {veteran['age']}, {veteran['min']} min, max {veteran['min_max']}."]
+        if veteran.get("role_line"):
+            bits.append("Current counting stats sit in an alternative-role band.")
+        elif veteran.get("restricted"):
+            bits.append("Minutes are capped even if scoring is still high.")
+        if veteran.get("q4") is not None:
+            bits.append(f"Fourth quarter {veteran['q4']} min.")
+        if veteran.get("q4_early"):
+            bits.append("He is often sat or pulled early in the fourth for health and fatigue.")
+        bits.append("Current-season load, not a prime-star close. Overs on capped veteran minutes held over in both halves, so this does not cut the score.")
+        tags.append({
+            "t": "Veteran minutes",
+            "k": "info",
+            "tip": " ".join(bits),
         })
     if diag.get("h2h_collapse"):
         last = diag.get("h2h_last") or {}
@@ -2176,6 +2195,18 @@ def _absorb(game, props, box, season: _Season, abbr) -> None:
             "blk": row.get("blk") or 0, "stl": row.get("stl") or 0, "fga": row.get("fga") or 0,
             "min": (row.get("seconds") or 0) / 60.0, "date": game["slate_date"],
             "slate_date": game["slate_date"],
+            "q4_seconds": row.get("q4_seconds"),
+            "q4_finish": row.get("q4_finish"),
+            "home_id": game["home_id"],
+            "home_score": game.get("home_score"),
+            "away_score": game.get("away_score"),
+            "margin": (
+                (game.get("home_score") - game.get("away_score"))
+                if team_id == game["home_id"] and game.get("home_score") is not None and game.get("away_score") is not None
+                else (game.get("away_score") - game.get("home_score"))
+                if game.get("home_score") is not None and game.get("away_score") is not None
+                else None
+            ),
             "load": (row.get("fga") or 0) + 0.44 * (row.get("fta") or 0) + (row.get("tov") or 0),
         }
         sides[item["team_id"]].append(item)

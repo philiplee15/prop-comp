@@ -106,6 +106,10 @@ RULES = [
      "Proposed workload sensitivity: recalculate the recent mean without the biggest game. Not scored yet."),
     ("H2H collapse with a minutes or FGA cut", lambda l: bool((l.get("diag") or {}).get("h2h_collapse")),
      "Proposed H2H diagnosis. A cold rematch counts only with minutes or attempts attached. Not scored yet."),
+    ("Veteran 35+ with restricted minutes", lambda l: bool((l.get("diag") or {}).get("restricted")),
+     "Held as over: 53.3% then 58.6%. Current-season minutes already cap the mean. Do not fade or change locked-safe gates. Research note only."),
+    ("Veteran 35+ early fourth-quarter sits", lambda l: bool((l.get("diag") or {}).get("q4_early")),
+     "Flipped between halves (45.3% then 59.7%). Earlier Q4 sits stay a research note. Scores and locked-safe gates unchanged."),
 ]
 
 

@@ -970,7 +970,7 @@ function researchFold(game, view) {
   wrap.open = Boolean(state.researchOpen[game.id]);
   const ramps = research.ramps || [];
   wrap.append(el("summary", "", `Research card${ramps.length ? ` · ${ramps.length} ramp${ramps.length === 1 ? "" : "s"}` : ""}`));
-  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then opportunity checks — shot volume vs conversion, three-point frequencies, PRA offsets, workload sensitivity, and concurrent-absence splits. Current season only."));
+  wrap.append(el("p", "hero-sub", "Same stack as the manual card: top producers, season vs last five, own outs, opponent outs, lineup-aware H2H, blowout / minutes, 65–80% floors, then opportunity checks — shot volume vs conversion, three-point frequencies, PRA offsets, workload sensitivity, concurrent-absence splits, and veteran minutes with earlier fourth-quarter sits. Current season only."));
   if (ramps.length) {
     const box = el("div", "research-block");
     box.append(el("h5", "", "Early ramp watch"));
@@ -1008,6 +1008,7 @@ function researchFold(game, view) {
       ["PRA compensation", info.pra_offset],
       ["Workload sensitivity", info.workload],
       ["Absence splits", info.absences],
+      ["Veteran minutes", info.veterans],
     ];
     noteRows.forEach(([label, rows]) => {
       (rows || []).forEach((item) => {

@@ -94,6 +94,18 @@
         "Those proposed rules sit on the Report split-half table. None held in both halves, so Shine scores and locked-safe gates are unchanged."
       ],
       "evidence": "Report split-half on role scoring legs: shot-volume slip 66.7% then 40.5% (n=448); H2H collapse 63.1% then 43.0% (n=363); outlier last five 48.3% then 48.0% (n=2427). None held in both halves."
+    },
+    {
+      "date": "2026-12-29",
+      "title": "Veteran minutes and earlier fourth-quarter sits",
+      "missed": "A former star can still be priced like a 36-minute closer after the club has already capped the night. Brook Lopez is at 24.2 minutes and 4.9 fourth-quarter minutes; Al Horford is at 16.7 and 3.0; Stephen Curry is at 28.6 with 6.6 in the fourth; Kevin Durant still plays 33.3 overall but only 4.5 in the fourth, well behind Houston's younger stars.",
+      "why": "Players 35 and older are often on conservative, controlled minutes, and some are pulled earlier in the fourth for health, fatigue, and leftover energy. The research card now reads that current-season load as an alternative role when the counting stats have already dropped, and it compares fourth-quarter minutes with younger stars. Current-season means already use the capped minutes. A fade on top of that is a separate question.",
+      "added": [
+        "Rosters now store birth date and age. Fourth-quarter minutes are reconstructed from substitutions and stored on every finished game.",
+        "Research cards and legs flag 35+ players with restricted minutes or earlier fourth-quarter sits, including close-game sits that are not just garbage time.",
+        "Shine scores and locked-safe gates stay unchanged: capped-minute veteran overs held over in both halves, and early fourth-quarter sits flipped."
+      ],
+      "evidence": "Report split-half on role scoring legs: veteran 35+ restricted minutes 53.3% then 58.6% (n=192, holds over); early fourth-quarter sits 45.3% then 59.7% (n=189, inconclusive). Locked safe on restricted-minute veterans: 11 of 11."
     }
   ]
 }
