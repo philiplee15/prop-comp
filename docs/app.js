@@ -1819,8 +1819,26 @@ function chatgptPanel(store) {
   section.append(summary);
   const note = document.createElement("p");
   note.className = "card-note";
-  note.textContent = "Daily notes from the Parlay Loss thread. They sit beside the card. A finding changes a score or gate after the Report split-half test adopts it.";
+  note.textContent = "Daily notes from the NBA Model Progressive Daily Learning chat. They sit beside the card. A finding changes a score or gate after the Report split-half test adopts it.";
   section.append(note);
+  if (store && store.thread) {
+    const link = document.createElement("p");
+    link.className = "card-note";
+    const anchor = document.createElement("a");
+    anchor.href = store.thread;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.textContent = store.thread_title || "Open the ChatGPT source of truth";
+    link.append(anchor);
+    section.append(link);
+  }
+  if (store && store.board && ((store.board.lines || []).length || store.board.decision)) {
+    const board = document.createElement("p");
+    board.className = "card-note";
+    const lines = (store.board.lines || []).map((item) => `${item.name} ${item.threshold}`).join(" · ");
+    board.textContent = `ChatGPT paper board${store.board.date ? ` ${store.board.date}` : ""}${store.board.decision ? `: ${store.board.decision}` : ""}${lines ? `. ${lines}` : ""}. Separate from Prop Comp Challenge Double and walk-forward grades.`;
+    section.append(board);
+  }
   if (!latest) {
     const empty = document.createElement("p");
     empty.className = "card-note";

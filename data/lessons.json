@@ -118,6 +118,18 @@
         "Until 10 new-team games, old-team floors stay context. Those legs stay off Shine picks, locked safe, and Challenge Double. Scores stay unchanged: debut overs flipped in a thin sample."
       ],
       "evidence": "Posted-line debut overs 4/7 (57%), first half 2/2 then 2/5. First three new-team games 11/23 (48%), 33% then 57%. Remaining 12+ PPG teammates on a 12+ PPG debut 6/16 (38%). All below the split-half sample bar, so no fade and no score change."
+    },
+    {
+      "date": "2026-12-29",
+      "title": "Living-model chat and usage displacement",
+      "missed": "The Siakam/Oubre night showed a star floor can fail when a teammate takes the shots. The ChatGPT work then moved into one living-model chat, so the old Parlay Loss snapshots were no longer the daily source of truth.",
+      "why": "NBA Model Progressive Daily Learning is now the ChatGPT source of truth. Prop Comp still keeps ChatGPT paper boards and walk-forward grades as separate samples. Conditional usage displacement is a current-season research note: a star's production on nights a teammate spiked, versus otherwise. A fade needs both halves of the Report split-half test.",
+      "added": [
+        "The daily loop now reads the living-model share first, keeps older snapshots for historical findings, and shows the latest ChatGPT paper board as notes.",
+        "Research cards and legs flag usage displacement when a teammate spike has pulled a star's scoring floor down.",
+        "Shine scores and locked-safe gates stay unchanged: displacement overs sat near the posted-line base rate and did not hold in both halves."
+      ],
+      "evidence": "Report split-half on role scoring legs: usage displacement 51.1% then 46.8% (n=1409). Base rate 50.5% then 48.0%. Inconclusive, so no score or gate change. Locked safe remains 617 of 663 (93.1%)."
     }
   ]
 }

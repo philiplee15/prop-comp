@@ -246,8 +246,26 @@ function safeSection(data) {
 function chatgptSection(store) {
   const wrap = section(
     "ChatGPT daily findings",
-    "Notes from the Parlay Loss thread. A finding changes a Prop Comp score or gate after the split-half test adopts it."
+    "Notes from the NBA Model Progressive Daily Learning chat. A finding changes a Prop Comp score or gate after the split-half test adopts it."
   );
+  if (store && store.thread) {
+    const link = el("p", "rp-note");
+    const anchor = document.createElement("a");
+    anchor.href = store.thread;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.textContent = store.thread_title || "Open the ChatGPT source of truth";
+    link.append(anchor);
+    wrap.append(link);
+  }
+  if (store && store.board && ((store.board.lines || []).length || store.board.decision)) {
+    const lines = (store.board.lines || []).map((item) => `${item.name} ${item.threshold}`).join(" · ");
+    wrap.append(el(
+      "p",
+      "rp-note",
+      `ChatGPT paper board${store.board.date ? ` ${store.board.date}` : ""}${store.board.decision ? `: ${store.board.decision}` : ""}${lines ? `. ${lines}` : ""}. Separate from Prop Comp Challenge Double and walk-forward grades.`
+    ));
+  }
   const days = (store && store.days) || [];
   if (!days.length) {
     wrap.append(el("p", "rp-note", "No ChatGPT findings have landed yet."));

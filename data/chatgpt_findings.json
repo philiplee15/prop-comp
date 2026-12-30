@@ -1,15 +1,85 @@
 {
   "about": "ChatGPT daily findings for Prop Comp. Notes only. A finding can show on the board and Report immediately. It changes a score or gate only after the same split-half test used for every other rule.",
   "schema": "propcomp-findings",
-  "thread": "https://chatgpt.com/share/6b340ed8-682c-83e8-8bc6-148dc7870fe5",
+  "thread": "https://chatgpt.com/share/6b3436aa-7fd0-83e8-bf3e-dfb855bf5085",
+  "thread_title": "NBA Model Progressive Daily Learning",
   "library_file": "NBA_Progressive_Model.md",
   "library_id": "libfile_abe54229d240819186c1fd20cb6d2c2c",
   "site": "https://philiplee15.github.io/prop-comp",
-  "updated_at": "2026-12-29T20:08:14-05:00",
-  "share_updated_at": 1798573794.022036,
+  "updated_at": "2026-12-29T20:25:14-05:00",
+  "share_updated_at": 1798583982.658282,
   "ingest": {
     "ok": true,
-    "detail": "read 4 findings blocks, updated 2 days"
+    "detail": "read 8 findings blocks, updated 0 days"
+  },
+  "board": {
+    "date": "2026-12-29",
+    "updated": "12:09 PM PST · Kalshi",
+    "decision": "PASS for now",
+    "lines": [
+      {
+        "rank": 1,
+        "name": "Desmond Bane",
+        "threshold": "2+ threes",
+        "price": "84¢"
+      },
+      {
+        "rank": 2,
+        "name": "Tristan da Silva",
+        "threshold": "2+ threes",
+        "price": "77¢"
+      },
+      {
+        "rank": 3,
+        "name": "Alperen Şengün",
+        "threshold": "35+ PRA",
+        "price": "63¢"
+      },
+      {
+        "rank": 4,
+        "name": "Tristan da Silva",
+        "threshold": "10+ points",
+        "price": "70¢"
+      },
+      {
+        "rank": 5,
+        "name": "Deni Avdija",
+        "threshold": "6+ assists",
+        "price": "50¢"
+      },
+      {
+        "rank": 6,
+        "name": "Desmond Bane",
+        "threshold": "4+ threes",
+        "price": "46¢"
+      },
+      {
+        "rank": 7,
+        "name": "Stephon Castle",
+        "threshold": "15+ points",
+        "price": "65¢"
+      },
+      {
+        "rank": 8,
+        "name": "Julius Randle",
+        "threshold": "30+ PRA",
+        "price": "60¢"
+      },
+      {
+        "rank": 9,
+        "name": "Giannis Antetokounmpo",
+        "threshold": "40+ PRA",
+        "price": "64¢"
+      },
+      {
+        "rank": 10,
+        "name": "Zach LaVine",
+        "threshold": "15+ points",
+        "price": "69¢"
+      }
+    ],
+    "source": "chatgpt-paper",
+    "note": "ChatGPT paper research from the living model. Separate from Prop Comp Challenge Double, locked safe, and walk-forward grades."
   },
   "days": [
     {
@@ -55,6 +125,18 @@
         {
           "title": "Castle concurrent absences",
           "detail": "With Fox absent, Castle averaged 25.67 points without Wembanyama versus 16.67 with him.",
+          "status": "proposed",
+          "feature": "F06/F12"
+        },
+        {
+          "title": "Single ChatGPT source of truth",
+          "detail": "Daily audits and paper boards now live in NBA Model Progressive Daily Learning. Older Parlay Loss snapshots stay historical. ChatGPT paper parlays stay a separate sample.",
+          "status": "observed",
+          "feature": "F14"
+        },
+        {
+          "title": "Conditional usage displacement",
+          "detail": "A star floor can fail when a teammate absorbs the night's shots, as in the Siakam/Oubre miss. Prop Comp now shows that as a current-season research note. It changes a score only after split-half holds.",
           "status": "proposed",
           "feature": "F06/F12"
         }

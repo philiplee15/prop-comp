@@ -116,6 +116,8 @@ RULES = [
      "Fewer than 10 games on the new club. Research note and parlay block until the sample exists. Score unchanged unless both halves agree."),
     ("Roster shock: star arrived or left", lambda l: bool((l.get("diag") or {}).get("roster_shock") or l.get("roster_shock")),
      "Teammate usage can move on the first night. Automatic role uplift stays rejected. Research note only."),
+    ("Usage displacement after a teammate spike", lambda l: bool((l.get("diag") or {}).get("displacement")),
+     "Flipped around the base rate (51.1% then 46.8%). Research note only. Scores and locked-safe gates unchanged."),
 ]
 
 

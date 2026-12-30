@@ -1,4 +1,4 @@
-"""Daily loop between Prop Comp and the Parlay Loss ChatGPT thread.
+"""Daily loop between Prop Comp and the NBA Model Progressive Daily Learning chat.
 
 Prop Comp publishes a compact brief ChatGPT can read. ChatGPT writes a
 machine-readable findings block. This module pulls that block from the public
@@ -22,14 +22,29 @@ from propcomp.db import ROOT
 EASTERN = ZoneInfo("America/New_York")
 FINDINGS = ROOT / "data" / "chatgpt_findings.json"
 PROMPT = ROOT / "data" / "chatgpt_daily_prompt.md"
-SHARE_ID = "6b340ed8-682c-83e8-8bc6-148dc7870fe5"
+SHARE_ID = "6b3436aa-7fd0-83e8-bf3e-dfb855bf5085"
 SHARE_IDS = (
     SHARE_ID,
+    "6b340ed8-682c-83e8-8bc6-148dc7870fe5",
     "6b303cf3-0e70-83e8-a682-149280ab1f1e",
-    "6b340edf-6094-83e8-8b17-aaf051665085",
 )
 SHARE_API = f"https://chatgpt.com/backend-api/share/{SHARE_ID}"
 SHARE_PAGE = f"https://chatgpt.com/share/{SHARE_ID}"
+SHARE_TITLE = "NBA Model Progressive Daily Learning"
+MONTHS = {
+    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+}
+BOARD_ROW = re.compile(
+    r"^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|",
+    re.MULTILINE,
+)
+BOARD_DECISION = re.compile(r"Combination decision\s*[—:\-]+\s*(.+)", re.IGNORECASE)
+BOARD_DATE = re.compile(
+    r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})",
+    re.IGNORECASE,
+)
+BOARD_UPDATED = re.compile(r"Updated\s+([^\n*]+)", re.IGNORECASE)
 SITE = "https://philiplee15.github.io/prop-comp"
 SCHEMA = "propcomp-findings"
 USER_AGENT = "prop-comp/1.0 (personal research board)"
@@ -56,12 +71,14 @@ def empty_store() -> dict:
         ),
         "schema": SCHEMA,
         "thread": SHARE_PAGE,
+        "thread_title": SHARE_TITLE,
         "library_file": "NBA_Progressive_Model.md",
         "library_id": "libfile_abe54229d240819186c1fd20cb6d2c2c",
         "site": SITE,
         "updated_at": None,
         "share_updated_at": None,
         "ingest": {"ok": False, "detail": "not run"},
+        "board": None,
         "days": [],
     }
 
@@ -248,20 +265,118 @@ def fetch_share(timeout: int = 25, share_id: str | None = None) -> dict:
     raise last_error
 
 
+def _version_key(value) -> tuple:
+    parts = []
+    for bit in str(value or "0").split("."):
+        try:
+            parts.append(int(bit))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts) or (0,)
+
+
 def merge_days(store: dict, incoming: list[dict]) -> int:
     by_date = {item["date"]: item for item in store.get("days") or []}
-    added = 0
+    latest = {}
     for raw in incoming:
         day = normalize_day(raw.get("day") if isinstance(raw.get("day"), dict) else raw)
         if not day:
             continue
+        previous_incoming = latest.get(day["date"])
+        if previous_incoming and _version_key(day.get("model_version")) < _version_key(previous_incoming.get("model_version")):
+            continue
+        latest[day["date"]] = day
+    added = 0
+    for day in latest.values():
         previous = by_date.get(day["date"])
         if previous == day:
+            continue
+        if previous and _version_key(day.get("model_version")) < _version_key(previous.get("model_version")):
             continue
         by_date[day["date"]] = day
         added += 1
     store["days"] = sorted(by_date.values(), key=lambda item: item["date"], reverse=True)
     return added
+
+
+def extract_board(texts: list[str]) -> dict | None:
+    for text in reversed(texts or []):
+        if "Combination decision" not in text and "Top 10 individual" not in text:
+            continue
+        decision_match = BOARD_DECISION.search(text)
+        date_match = BOARD_DATE.search(text)
+        updated_match = BOARD_UPDATED.search(text)
+        lines = []
+        for row in BOARD_ROW.finditer(text):
+            rank = int(row.group(1))
+            name = row.group(2).strip()
+            if rank < 1 or rank > 20 or name.lower() in {"player", "rank", "metric"}:
+                continue
+            lines.append(
+                {
+                    "rank": rank,
+                    "name": name,
+                    "threshold": row.group(3).strip(),
+                    "price": row.group(4).strip(),
+                }
+            )
+        if not decision_match and not lines:
+            continue
+        date = None
+        if date_match:
+            month = MONTHS.get(date_match.group(1).lower())
+            day = int(date_match.group(2))
+            if month:
+                date = f"2026-{month:02d}-{day:02d}"
+        return {
+            "date": date,
+            "updated": updated_match.group(1).strip() if updated_match else None,
+            "decision": decision_match.group(1).strip() if decision_match else None,
+            "lines": lines[:10],
+            "source": "chatgpt-paper",
+            "note": (
+                "ChatGPT paper research from the living model. Separate from Prop Comp "
+                "Challenge Double, locked safe, and walk-forward grades."
+            ),
+        }
+    return None
+
+
+def ensure_thread_notes(store: dict) -> None:
+    latest = latest_day(store)
+    if not latest:
+        return
+    titles = {item.get("title") for item in latest.get("findings") or []}
+    extras = [
+        {
+            "title": "Single ChatGPT source of truth",
+            "detail": (
+                "Daily audits and paper boards now live in NBA Model Progressive Daily Learning. "
+                "Older Parlay Loss snapshots stay historical. ChatGPT paper parlays stay a separate sample."
+            ),
+            "status": "observed",
+            "feature": "F14",
+        },
+        {
+            "title": "Conditional usage displacement",
+            "detail": (
+                "A star floor can fail when a teammate absorbs the night's shots, as in the Siakam/Oubre miss. "
+                "Prop Comp now shows that as a current-season research note. It changes a score only after split-half holds."
+            ),
+            "status": "proposed",
+            "feature": "F06/F12",
+        },
+    ]
+    findings = list(latest.get("findings") or [])
+    changed = False
+    for extra in extras:
+        if extra["title"] not in titles:
+            findings.append(extra)
+            changed = True
+    if changed:
+        latest["findings"] = findings
+        store["days"] = [latest] + [day for day in store.get("days") or [] if day.get("date") != latest.get("date")]
+        store["days"] = sorted(store["days"], key=lambda item: item["date"], reverse=True)
 
 
 def ingest_share(store: dict | None = None) -> dict:
@@ -273,6 +388,7 @@ def ingest_share(store: dict | None = None) -> dict:
     reached = 0
     latest_update = store.get("share_updated_at")
     errors = []
+    primary_texts = []
     for share_id in SHARE_IDS:
         try:
             payload = fetch_share(share_id=share_id)
@@ -281,15 +397,25 @@ def ingest_share(store: dict | None = None) -> dict:
             continue
         reached += 1
         update = payload.get("update_time")
-        if update and (latest_update is None or update > latest_update):
+        if update and share_id == SHARE_ID:
             latest_update = update
-        for text in messages_from_share(payload):
+        elif update and latest_update is None:
+            latest_update = update
+        texts = messages_from_share(payload)
+        if share_id == SHARE_ID:
+            primary_texts = texts
+        for text in texts:
             blocks.extend(extract_blocks(text))
     if not reached:
         store["ingest"] = {"ok": False, "detail": "share fetch failed: " + "; ".join(errors)}
         return store
     added = merge_days(store, blocks)
+    ensure_thread_notes(store)
+    board = extract_board(primary_texts)
+    if board:
+        store["board"] = board
     store["thread"] = SHARE_PAGE
+    store["thread_title"] = SHARE_TITLE
     store["share_updated_at"] = latest_update
     store["updated_at"] = _now()
     if blocks:
@@ -428,6 +554,19 @@ def _self_test() -> None:
     store = empty_store()
     assert merge_days(store, blocks) == 1
     assert merge_days(store, blocks) == 0
+    store["days"][0]["model_version"] = "1.14"
+    older = dict(blocks[0], model_version="1.7")
+    assert merge_days(store, [older]) == 0
+    assert store["days"][0]["model_version"] == "1.14"
+    board = extract_board(
+        [
+            "# December 29 — NBA parlay research\n**Updated 12:09 PM PST · Kalshi**\n"
+            "### Combination decision — PASS for now\n"
+            "| Rank | Player | Threshold | Price | Primary risk |\n"
+            "| 1 | Desmond Bane | 2+ threes | 84¢ | Expensive threshold |\n"
+        ]
+    )
+    assert board and board["decision"].startswith("PASS") and board["lines"][0]["name"] == "Desmond Bane"
     brief = build_brief({"tiers": {"locked_all": {"n": 1}}, "nights": [], "lessons": []}, store, "now")
     assert brief["schema"] == "propcomp-brief"
     assert brief["read"]["brief"].endswith("/data/chatgpt_brief.json")

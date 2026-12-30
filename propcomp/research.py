@@ -11,6 +11,10 @@ compensation, workload sensitivity, concurrent-absence splits, and H2H
 collapse diagnosis. Those notes stay proposed until the Report split-half
 test adopts a score or gate.
 
+The living-model chat also asks for conditional usage displacement: a star
+floor can fail when a teammate takes the night's shots. That stays a
+current-season research note until both halves agree.
+
 Veterans 35 and older are read as a separate minutes case: restricted,
 controlled loads, and earlier fourth-quarter sits for health, fatigue, and
 injury risk. Current-season minutes already cap the mean; the card still
@@ -23,6 +27,7 @@ and remaining teammates can see usage move on the first night.
 from __future__ import annotations
 
 import statistics
+from collections import Counter, defaultdict
 from datetime import date
 
 from propcomp.ramp import detect_team_ramps, ramp_summary
@@ -50,6 +55,11 @@ YOUNGER_STAR_AGE = 32
 RESTRICTED_MINUTES = 33.0
 Q4_EARLY_SECONDS = 6 * 60
 Q4_CLOSE_MARGIN = 12
+SPIKE_PRIOR = 5
+SPIKE_POINTS = 8.0
+SPIKE_FLOOR = 18.0
+SPIKE_GAMES = 4
+STAR_POINTS = 16.0
 
 
 def _mean(values):
@@ -276,6 +286,87 @@ def opportunity_flags(rows: list[dict], code: str = "pra", line=None, opp_id: st
             "min": round(_minutes(last_h2h), 1),
             "fga": _stat(last_h2h, "fga"),
         },
+    }
+
+
+def displacement_index(hist, slate: str) -> dict:
+    """Map (team, game) to teammate points using only games before the slate."""
+    index = defaultdict(dict)
+    for pid, rows in (hist or {}).items():
+        for row in rows:
+            day = row.get("slate_date") or row.get("date") or ""
+            if day and day >= slate:
+                continue
+            if _minutes(row) <= 0:
+                continue
+            team_id = row.get("team_id")
+            game_id = row.get("game_id")
+            if team_id and game_id:
+                index[(team_id, game_id)][pid] = float(row.get("pts") or 0)
+    return index
+
+
+def _teammate_spike(hist, mate_id: str, team_id: str, game_day: str, pts: float) -> bool:
+    prior = [_stat(row, "pts") for row in _prior(hist.get(mate_id, []), game_day, team_id)]
+    if len(prior) < SPIKE_PRIOR:
+        return False
+    mean = _mean(prior)
+    return pts >= max(SPIKE_FLOOR, mean + max(SPIKE_POINTS, _sd(prior)))
+
+
+def displacement_profile(
+    hist,
+    player_id: str,
+    code: str,
+    slate: str,
+    team_id: str,
+    index: dict | None = None,
+    players: dict | None = None,
+) -> dict:
+    """Walk-forward star production on nights a teammate spiked."""
+    own = _prior((hist or {}).get(player_id, []), slate, team_id)
+    if len(own) < MIN_GAMES or not team_id:
+        return {}
+    index = index if index is not None else displacement_index(hist, slate)
+    spike_vals = []
+    other_vals = []
+    partners = Counter()
+    for row in own:
+        game_day = row.get("slate_date") or row.get("date") or ""
+        mates = index.get((team_id, row.get("game_id")), {})
+        spiked = False
+        for mate_id, mate_pts in mates.items():
+            if mate_id == player_id:
+                continue
+            if _teammate_spike(hist, mate_id, team_id, game_day, mate_pts):
+                spiked = True
+                partners[mate_id] += 1
+        value = _stat(row, code)
+        if spiked:
+            spike_vals.append(value)
+        else:
+            other_vals.append(value)
+    if len(spike_vals) < SPIKE_GAMES or not other_vals:
+        return {
+            "displacement": False,
+            "disp_n": len(spike_vals),
+            "disp_other_n": len(other_vals),
+        }
+    spike_mean = _mean(spike_vals)
+    other_mean = _mean(other_vals)
+    gap = other_mean - spike_mean
+    fragile = gap >= max(2.0, 0.10 * other_mean) if other_mean else False
+    names = []
+    for mate_id, _count in partners.most_common(3):
+        names.append(((players or {}).get(mate_id) or {}).get("name") or mate_id)
+    return {
+        "displacement": fragile,
+        "disp_n": len(spike_vals),
+        "disp_other_n": len(other_vals),
+        "disp_spike": round(spike_mean, 1),
+        "disp_other": round(other_mean, 1),
+        "disp_gap": round(gap, 1),
+        "disp_mates": names,
     }
 
 
@@ -826,6 +917,30 @@ def _trade_notes(hist, players, meta, team_id, slate, abbr) -> list[dict]:
     return notes[:8]
 
 
+def _displacement_notes(hist, players, active_ids, team_id, slate, index) -> list[dict]:
+    notes = []
+    for pid, rows, name in _role_pool(hist, players, active_ids, team_id, slate):
+        pts_mean = _mean([_stat(row, "pts") for row in rows])
+        if pts_mean < STAR_POINTS:
+            continue
+        profile = displacement_profile(hist, pid, "pts", slate, team_id, index, players)
+        if not profile.get("displacement"):
+            continue
+        mates = ", ".join(profile.get("disp_mates") or []) or "a teammate"
+        notes.append({
+            "id": pid,
+            "name": name,
+            "note": (
+                f"{name}: {profile['disp_spike']} PTS on {profile['disp_n']} nights a teammate spiked, "
+                f"against {profile['disp_other']} otherwise. Watch {mates}. "
+                "A season average can hide that floor. Proposed until split-half."
+            ),
+            "flags": profile,
+        })
+    notes.sort(key=lambda item: (-(item["flags"].get("disp_gap") or 0), item["name"]))
+    return notes[:4]
+
+
 def _veteran_notes(hist, players, active_ids, team_id, slate) -> list[dict]:
     """Restricted veteran loads and earlier Q4 sits versus younger stars."""
     notes = []
@@ -1046,6 +1161,7 @@ def game_research(
     all_ramps = []
     all_floors = []
     coverage = []
+    disp_index = displacement_index(hist, slate)
     for team_id in (game["away_id"], game["home_id"]):
         opp_id = game["home_id"] if team_id == game["away_id"] else game["away_id"]
         meta = team_meta[team_id]
@@ -1075,6 +1191,7 @@ def game_research(
         absences = _absence_splits(hist, players, outs, active, team_id, slate)
         veterans = _veteran_notes(hist, players, active, team_id, slate)
         trade_notes = _trade_notes(hist, players, meta, team_id, slate, abbr)
+        displacement = _displacement_notes(hist, players, active, team_id, slate, disp_index)
         teams[team] = {
             "opp": opp,
             "producers": producers,
@@ -1091,6 +1208,7 @@ def game_research(
             "absences": absences,
             "veterans": veterans,
             "trades": trade_notes,
+            "displacement": displacement,
         }
         all_ramps.extend(ramps)
         all_floors.extend(floors)
@@ -1129,6 +1247,19 @@ def game_research(
             + " — debut and first games on a new team can move minutes and counting stats. Keep thin new-team samples off parlays."
         )
         edges = edges[:8]
+    disp_names = [
+        item["name"]
+        for team in teams.values()
+        for item in team.get("displacement") or []
+        if item.get("name")
+    ]
+    if disp_names:
+        edges.append(
+            "Usage displacement: "
+            + ", ".join(disp_names[:4])
+            + " — a teammate spike has pulled this floor down before. Treat the season average as fragile until split-half says otherwise."
+        )
+        edges = edges[:9]
     return {
         "teams": teams,
         "ramps": all_ramps,

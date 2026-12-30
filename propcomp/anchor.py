@@ -24,7 +24,7 @@ from datetime import date as _date
 
 from propcomp.db import ROOT
 from propcomp.ramp import detect_team_ramps, ramp_for_player, ramp_summary
-from propcomp.research import game_research, opportunity_flags, veteran_profile
+from propcomp.research import displacement_index, displacement_profile, game_research, opportunity_flags, veteran_profile
 from propcomp import trades
 
 CODES = ("pts", "reb", "ast", "pra", "pr", "pa", "ra")
@@ -609,6 +609,8 @@ class _Season:
         self.team_load = {}                      # (game, team) -> shots and turnovers used
         self.lead_cal = defaultdict(lambda: [0, 0.0, 0])   # chance bucket -> [seen, chance summed, led]
         self.lead_fav = [0, 0]                   # [team games, most likely scorer led]
+        self.disp_index = None
+        self.disp_slate = None
 
 
 def build(games, props_by_game, stats_by_game, teams, players, avail_by_game) -> tuple[dict, dict]:
@@ -1059,7 +1061,7 @@ def _read_game(game, props, box, avail_rows, season: _Season, abbr, players, nar
                     by_player.get(player_id, []), rank.get((player_id, code)), season, final, box,
                     outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id,
                     narratives, record, team_id == game["away_id"], matchup, share, share5,
-                    gap, soak, rematch_margin, last_margin, person, trade, shock,
+                    gap, soak, rematch_margin, last_margin, person, trade, shock, players,
                 )
                 if leg:
                     team_legs.append(leg)
@@ -1639,7 +1641,7 @@ def _apply_coupling(legs, couplings, packs, outs, opp_outs, script) -> None:
 def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, rank, season, final, box,
          outs, miss_pts, opp_miss, rest, fav_by, script, risk_ids, league_allowed, opp_id, narratives,
          record, is_away, matchup, share, share5, return_gap=None, return_soak=None,
-         rematch_margin=None, last_margin=None, person=None, trade=None, shock=None):
+         rematch_margin=None, last_margin=None, person=None, trade=None, shock=None, players=None):
     vals = [value(row, code) for row in rows]
     count = len(vals)
     mid = _mean(vals)
@@ -1856,6 +1858,16 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
     veteran = veteran_profile(team_rows or rows, person, game["slate_date"])
     if veteran:
         diag = {**diag, **veteran}
+    team_id = (team_rows or rows)[-1].get("team_id") if (team_rows or rows) else None
+    if team_id:
+        if season.disp_slate != game["slate_date"]:
+            season.disp_index = displacement_index(season.hist, game["slate_date"])
+            season.disp_slate = game["slate_date"]
+        disp = displacement_profile(
+            season.hist, player_id, code, game["slate_date"], team_id, season.disp_index, players
+        )
+        if disp:
+            diag = {**diag, **disp}
     if diag.get("volume_slip"):
         tags.append({
             "t": "Shot volume slipping",
@@ -1889,6 +1901,17 @@ def _leg(game, player_id, name, team, opp, code, rows, minutes, main, props, ran
             "t": "Veteran minutes",
             "k": "info",
             "tip": " ".join(bits),
+        })
+    if diag.get("displacement"):
+        mates = ", ".join(diag.get("disp_mates") or []) or "a teammate"
+        tags.append({
+            "t": "Usage displacement",
+            "k": "warn",
+            "tip": (
+                f"{SHORT[code]} averaged {diag.get('disp_spike')} on {diag.get('disp_n')} nights "
+                f"a teammate spiked, against {diag.get('disp_other')} otherwise. Watch {mates}. "
+                "Proposed until split-half."
+            ),
         })
     if diag.get("h2h_collapse"):
         last = diag.get("h2h_last") or {}

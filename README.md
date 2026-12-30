@@ -36,7 +36,7 @@ Each game then shows:
 - **Game script.** Favorite win chance, chance it stays in single digits, chance it reaches 18 or more.
 - **Who leads each team.** Every scorer is treated as a bell curve around his points line (his season average when no line is posted), and the card gives each one's chance of finishing with the team high. A team gets a takeover watch when the usual top scorer is under 50% and a teammate is at 25% or better. The card also shows each player's share of the team's shots, free throws and turnovers, season against last five.
 - **Coverage map.** A heat map of the alternate ladder: one row per rotation player, one box per rung, coloured by how often he has cleared that rung this season, with tonight's line outlined in the same column on every row. A line sitting in green is low for him; a line in amber is a coin flip. Tabs switch between points, PRA, P+R, P+A, rebounds, assists and R+A. Tap a name for the setup checks, the full ladder and his profile.
-- **Research card.** Each game also carries the manual stack plus current-season opportunity checks: shot volume versus conversion, three-point attempt/make frequencies, PRA compensation, last-five means without the biggest game, concurrent-absence splits, H2H collapses read with minutes and attempts, veteran minutes, and trades or debuts. Players 35 and older with a capped load are read as an alternative role, and earlier fourth-quarter sits for health and fatigue are tracked against younger stars. Those checks are notes until the Report split-half test adopts a score.
+- **Research card.** Each game also carries the manual stack plus current-season opportunity checks: shot volume versus conversion, three-point attempt/make frequencies, PRA compensation, last-five means without the biggest game, concurrent-absence splits, H2H collapses read with minutes and attempts, veteran minutes, trades or debuts, and conditional usage displacement when a teammate spike has historically pulled a star's floor down. Players 35 and older with a capped load are read as an alternative role, and earlier fourth-quarter sits for health and fatigue are tracked against younger stars. Those checks are notes until the Report split-half test adopts a score.
 
 ### What the backtest shows
 
@@ -89,10 +89,10 @@ The honest accuracy picture: at the posted line the over rate is about 50–52% 
 
 ### ChatGPT daily loop
 
-The Parlay Loss thread and this board trade daily reads through public files.
+The NBA Model Progressive Daily Learning chat and this board trade daily reads through public files. That chat is the single ChatGPT source of truth: https://chatgpt.com/share/6b3436aa-7fd0-83e8-bf3e-dfb855bf5085
 
 - Every export writes `docs/data/chatgpt_brief.json`. The daily ChatGPT audit reads that brief, the Report, and the slate JSON from GitHub Pages, with the matching raw GitHub files as the fallback.
-- ChatGPT ends the audit with a `propcomp-findings` JSON block. After the share link is updated, the next sync pulls the public Parlay Loss and opening-lines snapshots and stores the notes in `data/chatgpt_findings.json`.
+- ChatGPT ends the audit with a `propcomp-findings` JSON block. After the share link is updated, the next sync pulls the public living-model snapshot, keeps older Parlay Loss snapshots for historical findings, and stores the notes in `data/chatgpt_findings.json`. ChatGPT paper boards stay labeled as a separate sample.
 - When a ChatGPT audit cannot open GitHub, attach `docs/data/chatgpt_brief.json` to that day's audit. The brief already includes locked-safe split-half rates.
 - The board and Report show those notes. A finding changes a score or gate after the same split-half test used for every other rule.
 - The durable prompt lives in `data/chatgpt_daily_prompt.md`. ChatGPT prospective forecasts and Prop Comp walk-forward grades stay separate samples.
